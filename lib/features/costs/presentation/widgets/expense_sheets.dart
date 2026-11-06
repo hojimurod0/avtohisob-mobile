@@ -19,16 +19,12 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet
 );
 
 /// Mashinaga xarajat: tez tanlanadigan nomlar (Ta'mir, Ehtiyot qism...), summa va sana.
-Future<ExpenseInput?> showCarExpenseSheet(BuildContext context) => _sheet(
-  context,
-  const _ExpenseSheet(title: 'Mashinaga xarajat', options: expensePresets, freeTitle: true, saveLabel: 'Qo‘shish'),
-);
+Future<ExpenseInput?> showCarExpenseSheet(BuildContext context) =>
+    _sheet(context, const _ExpenseSheet(title: 'Mashinaga xarajat', options: expensePresets, freeTitle: true, saveLabel: 'Qo‘shish'));
 
 /// Umumiy xarajat: turi (Ijara, Xodimlar oyligi...), summa, sana va izoh.
-Future<ExpenseInput?> showOverheadSheet(BuildContext context) => _sheet(
-  context,
-  const _ExpenseSheet(title: 'Umumiy xarajat', options: overheadCategories, freeTitle: false, saveLabel: 'Qo‘shish'),
-);
+Future<ExpenseInput?> showOverheadSheet(BuildContext context) =>
+    _sheet(context, const _ExpenseSheet(title: 'Umumiy xarajat', options: overheadCategories, freeTitle: false, saveLabel: 'Qo‘shish'));
 
 /// Mashina olingan narxi (0 yoki bo'sh — o'chiriladi).
 Future<int?> showPurchasePriceSheet(BuildContext context, {required int current}) => _sheet(context, _PurchaseSheet(current: current));
@@ -228,11 +224,17 @@ class _DateRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.muted)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: c.muted),
+          ),
         ),
         Material(
           color: c.card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: c.line)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: c.line),
+          ),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: onTap,
@@ -243,7 +245,10 @@ class _DateRow extends StatelessWidget {
                 children: [
                   Icon(Icons.event_outlined, size: 18, color: c.accent),
                   const SizedBox(width: 8),
-                  Text(formatDate(date), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
+                  Text(
+                    formatDate(date),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink),
+                  ),
                 ],
               ),
             ),

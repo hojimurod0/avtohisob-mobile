@@ -70,13 +70,17 @@ class CarCostsCubit extends Cubit<CarCostsState> {
     }
   }
 
-  Future<bool> addExpense({required String title, required int amount, required DateTime date}) =>
-      _run(() => _addExpense!(carId: carId, title: title, amount: amount, date: date), success: 'Xarajat qo‘shildi');
+  Future<bool> addExpense({required String title, required int amount, required DateTime date}) => _run(
+    () => _addExpense!(carId: carId, title: title, amount: amount, date: date),
+    success: 'Xarajat qo‘shildi',
+  );
 
   Future<bool> deleteExpense(CarExpense expense) => _run(() => _deleteExpense!(expense), success: 'Xarajat o‘chirildi');
 
-  Future<bool> setPurchasePrice(int amount, {required DateTime date}) =>
-      _run(() => _setPurchasePrice!(carId: carId, amount: amount, date: date), success: 'Olingan narxi saqlandi');
+  Future<bool> setPurchasePrice(int amount, {required DateTime date}) => _run(
+    () => _setPurchasePrice!(carId: carId, amount: amount, date: date),
+    success: 'Olingan narxi saqlandi',
+  );
 
   Future<bool> _run(Future<void> Function() task, {required String success}) async {
     if (state.action.isBusy) return false;
@@ -84,7 +88,15 @@ class CarCostsCubit extends Cubit<CarCostsState> {
     try {
       await task();
       final list = await _getExpenses(carId, refresh: true);
-      if (!isClosed) emit(state.copyWith(expenses: list, error: () => null, action: state.action.next(ActionStatus.success, message: success)));
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            expenses: list,
+            error: () => null,
+            action: state.action.next(ActionStatus.success, message: success),
+          ),
+        );
+      }
       return true;
     } on AppFailure catch (e) {
       if (!isClosed) emit(state.copyWith(action: state.action.next(ActionStatus.failure, message: e.message)));

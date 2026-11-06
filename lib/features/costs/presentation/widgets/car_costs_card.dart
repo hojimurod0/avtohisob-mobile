@@ -216,7 +216,12 @@ class _CostRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                 ),
-                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: c.muted)),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: c.muted),
+                ),
               ],
             ),
           ),
@@ -247,13 +252,19 @@ class _CalcRow extends StatelessWidget {
     final c = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(border: total ? Border(top: BorderSide(color: c.divider)) : null),
+      decoration: BoxDecoration(
+        border: total ? Border(top: BorderSide(color: c.divider)) : null,
+      ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: total ? 15 : 14, fontWeight: total ? FontWeight.w700 : FontWeight.w500, color: total ? c.ink : c.muted),
+              style: TextStyle(
+                fontSize: total ? 15 : 14,
+                fontWeight: total ? FontWeight.w700 : FontWeight.w500,
+                color: total ? c.ink : c.muted,
+              ),
             ),
           ),
           Text(

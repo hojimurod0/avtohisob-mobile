@@ -61,10 +61,7 @@ class _MemoryExpenses implements CarExpensesRepository {
 void main() {
   group('Tannarx', () {
     test('olingan narx — "Mashina olingan narxi" yozuvi, qolgani xarajat', () {
-      final cost = carCostOf(
-        car: _car(1),
-        expenses: [_buy(1, 8000), _exp(1, 'Ta’mir', 300), _exp(1, 'Hujjat rasmiylashtirish', 200)],
-      );
+      final cost = carCostOf(car: _car(1), expenses: [_buy(1, 8000), _exp(1, 'Ta’mir', 300), _exp(1, 'Hujjat rasmiylashtirish', 200)]);
       expect(cost.purchase, 8000);
       expect(cost.extra, 500);
       expect(cost.total, 8500);
@@ -108,7 +105,9 @@ void main() {
   });
 
   group('Davr foydasi', () {
-    final cars = {for (final id in [1, 2, 3, 4]) id: _car(id)};
+    final cars = {
+      for (final id in [1, 2, 3, 4]) id: _car(id),
+    };
     final expenses = {
       1: [_buy(1, 8000), _exp(1, 'Ta’mir', 300, DateTime(2026, 9, 20))],
       2: [_buy(2, 5000)],
@@ -127,13 +126,8 @@ void main() {
       Overhead(id: 'c', date: DateTime(2026, 10, 7), category: 'Reklama', note: 'Instagram', amount: 50),
     ];
 
-    ProfitSummary october() => summarizeProfit(
-      sales: sales,
-      cars: cars,
-      expenses: expenses,
-      overheads: overheads,
-      period: const ProfitPeriod.month(2026, 10),
-    );
+    ProfitSummary october() =>
+        summarizeProfit(sales: sales, cars: cars, expenses: expenses, overheads: overheads, period: const ProfitPeriod.month(2026, 10));
 
     test('olingan narxi + xarajatlar → sotilgan narxi = foyda', () {
       final s = october();
@@ -195,7 +189,13 @@ void main() {
     });
 
     test('yil va butun davr', () {
-      final year = summarizeProfit(sales: sales, cars: cars, expenses: expenses, overheads: overheads, period: const ProfitPeriod.year(2026));
+      final year = summarizeProfit(
+        sales: sales,
+        cars: cars,
+        expenses: expenses,
+        overheads: overheads,
+        period: const ProfitPeriod.year(2026),
+      );
       expect(year.overheads, 450);
       final all = summarizeProfit(sales: sales, cars: cars, expenses: expenses, overheads: overheads, period: const ProfitPeriod.all());
       expect(all.rows.length, year.rows.length);

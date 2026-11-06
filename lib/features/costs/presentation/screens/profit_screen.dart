@@ -80,7 +80,10 @@ class _ProfitViewState extends State<_ProfitView> {
     final state = context.watch<ProfitCubit>().state;
     final cars = context.watch<InventoryBloc>().state.cars;
     final sales = context.watch<SalesBloc>().state.sales;
-    final carsById = {for (final c in cars) if (c.id != null) c.id!: c};
+    final carsById = {
+      for (final c in cars)
+        if (c.id != null) c.id!: c,
+    };
     final period = state.period;
     final summary = summarizeProfit(sales: sales, cars: carsById, expenses: state.expenses, overheads: state.overheads, period: period);
     final now = today();
@@ -92,6 +95,7 @@ class _ProfitViewState extends State<_ProfitView> {
       months: chartMonths(period, now),
     );
     final stock = stockExpenses(stock: cars.where((c) => c.inStock), expenses: state.expenses);
+    final narrow = MediaQuery.sizeOf(context).width < 640;
 
     return MultiBlocListener(
       listeners: [
@@ -110,63 +114,61 @@ class _ProfitViewState extends State<_ProfitView> {
                 children: [
                   _PeriodBar(period: period, now: now),
                   const SizedBox(height: 14),
-                  _Formula(summary: summary, period: period),
-                  if (state.loading) ...[
-                    const SizedBox(height: 10),
-                    const LinearProgressIndicator(minHeight: 2),
-                  ],
-                  const SizedBox(height: 12),
-                  _Note(stockAmount: stock.amount, stockCars: stock.cars),
-                  if (summary.missingPurchaseCount > 0) ...[
-                    const SizedBox(height: 10),
-                    ToneBanner(
-                      tone: Tone.warn,
-                      icon: Icons.info_outline_rounded,
-                      text:
-                          '${summary.missingPurchaseCount} ta sotilgan mashinaning olingan narxi kiritilmagan, shuning uchun ular hisobga '
-                          'qo‘shilmadi. Jadvaldagi mashinani bosib, olingan narxini kiriting.',
+                  if (!state.ready)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 60),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else ...[
+                    // Telefonda — tartibli hisob ro'yxati; keng ekranda — to'rt quti bir qatorda.
+                    if (narrow) _SummaryCard(summary: summary, period: period) else _Formula(summary: summary, period: period),
+                    if (state.loading) ...[const SizedBox(height: 10), const LinearProgressIndicator(minHeight: 2)],
+                    if (summary.missingPurchaseCount > 0) ...[
+                      const SizedBox(height: 12),
+                      ToneBanner(
+                        tone: Tone.warn,
+                        icon: Icons.info_outline_rounded,
+                        text:
+                            '${summary.missingPurchaseCount} ta mashinaning olingan narxi yo‘q — hisobga kirmadi. '
+                            'Mashinani bosib, narxini kiriting.',
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Panel(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionTitle('Oyma-oy foyda', size: 16),
+                          const SizedBox(height: 10),
+                          ProfitBars(
+                            items: months,
+                            height: narrow ? 100 : 150,
+                            selected: period.mode == ProfitMode.month ? period : null,
+                            onPick: cubit.openPeriod,
+                          ),
+                          const SizedBox(height: 6),
+                          Text('Ustunni bossangiz, o‘sha oy ochiladi.', style: TextStyle(fontSize: 12.5, color: context.colors.muted)),
+                        ],
+                      ),
                     ),
-                  ],
-                  if (summary.legacyCount > 0) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      '${summary.legacyCount} ta avvalgi (ilovadan oldin sotilgan) mashina foydaga qo‘shilmaydi — '
-                      'ularning olingan narxi yo‘q.',
-                      style: TextStyle(fontSize: 13, color: context.colors.muted, height: 1.4),
+                    const SizedBox(height: 16),
+                    if (narrow)
+                      _SoldCards(summary: summary, onOpen: (id) => _openCar(context, id))
+                    else
+                      _SoldTable(summary: summary, onOpen: (id) => _openCar(context, id)),
+                    const SizedBox(height: 16),
+                    _ExpensesPanel(
+                      summary: summary,
+                      period: period,
+                      canDelete: canDeleteCosts(context),
+                      onAdd: () => _addOverhead(context),
+                      onDelete: (l) => _deleteOverhead(context, l),
+                      onOpenCar: (id) => _openCar(context, id),
                     ),
+                    const SizedBox(height: 16),
+                    _HowItWorks(stockAmount: stock.amount, stockCars: stock.cars, legacyCount: summary.legacyCount),
                   ],
-                  const SizedBox(height: 16),
-                  Panel(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SectionTitle('Oyma-oy foyda', size: 16),
-                        const SizedBox(height: 12),
-                        ProfitBars(
-                          items: months,
-                          selected: period.mode == ProfitMode.month ? period : null,
-                          onPick: cubit.openPeriod,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Ustunni bossangiz, o‘sha oy hisoboti ochiladi.',
-                          style: TextStyle(fontSize: 12.5, color: context.colors.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _SoldTable(summary: summary, onOpen: (id) => _openCar(context, id)),
-                  const SizedBox(height: 16),
-                  _ExpensesPanel(
-                    summary: summary,
-                    period: period,
-                    canDelete: canDeleteCosts(context),
-                    onAdd: () => _addOverhead(context),
-                    onDelete: (l) => _deleteOverhead(context, l),
-                    onOpenCar: (id) => _openCar(context, id),
-                  ),
                 ],
               ),
             ),
@@ -205,11 +207,7 @@ class _PeriodBar extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              IconButton(
-                tooltip: 'Oldingi',
-                onPressed: () => cubit.shift(-1),
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
+              IconButton(tooltip: 'Oldingi', onPressed: () => cubit.shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
               Expanded(
                 child: Text(
                   period.label,
@@ -317,7 +315,10 @@ class _Box extends StatelessWidget {
           Row(
             children: [
               if (op != null) ...[
-                Text(op!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.accent)),
+                Text(
+                  op!,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.accent),
+                ),
                 const SizedBox(width: 5),
               ],
               Expanded(
@@ -335,44 +336,364 @@ class _Box extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               formatMoney(value),
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: tint,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: tint, fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
           const SizedBox(height: 2),
-          Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: c.muted)),
+          Text(
+            note,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: c.muted),
+          ),
         ],
       ),
     );
   }
 }
 
-class _Note extends StatelessWidget {
-  const _Note({required this.stockAmount, required this.stockCars});
+/// "Qanday hisoblanadi?": qisqa izohlar sahifa oxirida (tepada ortiqcha matn bo'lmasin).
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks({required this.stockAmount, required this.stockCars, required this.legacyCount});
 
   final int stockAmount;
   final int stockCars;
+  final int legacyCount;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return RichLine(
-      [
-        'Mashinaga ketgan xarajat (ta’mir, hujjat va h.k.) o‘sha mashina ',
-        'sotilgandan keyin',
-        // RichLine: toq o'rindagi bo'laklar qalin — shuning uchun oddiy matn bitta bo'lakda.
-        ' foyda hisobiga qo‘shiladi.${stockAmount > 0 ? ' Omborda turgan $stockCars ta mashinaga hozircha ' : ''}',
-        if (stockAmount > 0) ...[
-          formatMoney(stockAmount),
-          ' xarajat qilingan — ular sotilgach hisobga kiradi.',
+    Widget line(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: c.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(fontSize: 13, color: c.muted, height: 1.4)),
+          ),
         ],
-      ],
-      size: 13,
-      color: c.muted,
+      ),
+    );
+    return Panel(
+      color: c.track,
+      border: false,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Qanday hisoblanadi?',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink),
+          ),
+          line(Icons.calculate_outlined, 'Foyda = sotilgan narxi − olingan narxi − xarajatlar.'),
+          line(Icons.build_outlined, 'Mashina xarajati (ta’mir, hujjat) mashina sotilgan oyda hisobga kiradi.'),
+          if (stockAmount > 0)
+            line(
+              Icons.directions_car_outlined,
+              'Omborda turgan $stockCars ta mashinaga ${formatMoney(stockAmount)} xarajat qilingan — sotilgach qo‘shiladi.',
+            ),
+          if (legacyCount > 0) line(Icons.history_rounded, '$legacyCount ta avvalgi (ilovadan oldin sotilgan) mashina hisobga kirmaydi.'),
+          line(Icons.phone_android_rounded, 'Umumiy xarajatlar (ijara, oylik...) hozircha shu telefonda saqlanadi.'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Telefon: hisob tartibli ro'yxat — 1. Olingan narxi, 2. Qilingan xarajatlar, 3. Sotilgan narxi, 4. Foyda.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.summary, required this.period});
+
+  final ProfitSummary summary;
+  final ProfitPeriod period;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final loss = summary.profit < 0;
+    final tint = loss ? c.bad : c.okInk;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${period.label} · ${summary.countedCount} ta mashina sotildi',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted),
+          ),
+          const SizedBox(height: 4),
+          _SumRow(number: 1, label: 'Olingan narxi', value: summary.purchase),
+          _SumRow(
+            number: 2,
+            label: 'Qilingan xarajatlar',
+            value: summary.expenses,
+            note: 'mashinaga ${formatMoney(summary.carExpenses)} · umumiy ${formatMoney(summary.overheads)}',
+          ),
+          _SumRow(number: 3, label: 'Sotilgan narxi', value: summary.revenue),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: tint.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                _NumberDot(number: 4, color: tint),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        loss ? 'Zarar' : 'Foyda',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: tint),
+                      ),
+                      Text('3 − 1 − 2', style: TextStyle(fontSize: 12, color: c.muted)),
+                    ],
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    formatMoney(summary.profit),
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: tint,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NumberDot extends StatelessWidget {
+  const _NumberDot({required this.number, required this.color});
+
+  final int number;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 24,
+    height: 24,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
+    child: Text(
+      '$number',
+      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
+    ),
+  );
+}
+
+class _SumRow extends StatelessWidget {
+  const _SumRow({required this.number, required this.label, required this.value, this.note});
+
+  final int number;
+  final String label;
+  final int value;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.divider)),
+      ),
+      child: Row(
+        children: [
+          _NumberDot(number: number, color: c.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink),
+                ),
+                if (note != null) Text(note!, style: TextStyle(fontSize: 12, color: c.muted)),
+              ],
+            ),
+          ),
+          Text(
+            formatMoney(value),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Telefon: sotilgan mashinalar — har biri alohida karta, raqamlar nomi bilan.
+class _SoldCards extends StatelessWidget {
+  const _SoldCards({required this.summary, required this.onOpen});
+
+  final ProfitSummary summary;
+  final ValueChanged<int> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final rows = summary.rows;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                const Expanded(child: SectionTitle('Sotilgan mashinalar', size: 16)),
+                Text('${rows.length} ta', style: TextStyle(fontSize: 13, color: c.muted)),
+              ],
+            ),
+          ),
+          if (rows.isEmpty)
+            const EmptyHint(icon: Icons.trending_up_rounded, title: 'Bu davrda sotuv yo‘q', message: 'Boshqa oy yoki yilni tanlang')
+          else ...[
+            const SizedBox(height: 8),
+            for (final r in rows) _SoldCard(row: r, onTap: () => onOpen(r.sale.carId)),
+            if (summary.countedCount > 0)
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: c.divider)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Mashinalardan foyda',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink),
+                      ),
+                    ),
+                    Text(
+                      formatMoney(summary.carsProfit),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: summary.carsProfit < 0 ? c.bad : c.okInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SoldCard extends StatelessWidget {
+  const _SoldCard({required this.row, required this.onTap});
+
+  final SaleProfit row;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final r = row;
+    final profit = r.profit;
+    Widget cell(String label, String value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(fontSize: 11.5, color: c.muted)),
+          Text(
+            value,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink, fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
+    );
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: c.divider)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    r.car?.model ?? 'Mashina',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (profit != null)
+                  Text(
+                    '${profit < 0 ? 'Zarar' : 'Foyda'} ${formatMoney(profit)}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: profit < 0 ? c.bad : c.okInk,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                if ((r.car?.plate ?? '').isNotEmpty) ...[PlateBadge(plate: r.car!.plate), const SizedBox(width: 8)],
+                Text(formatDate(r.sale.saleDate), style: TextStyle(fontSize: 12.5, color: c.muted)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (r.cost.known)
+              Row(
+                children: [
+                  cell('Olingan', formatMoney(r.cost.purchase)),
+                  cell('Xarajat', r.cost.extra > 0 ? formatMoney(r.cost.extra) : '—'),
+                  cell('Sotilgan', formatMoney(r.revenue)),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Icon(
+                    r.cost.loaded ? Icons.edit_note_rounded : Icons.hourglass_empty_rounded,
+                    size: 18,
+                    color: r.cost.loaded ? c.warnInk : c.muted,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      r.cost.loaded ? 'Olingan narxi kiritilmagan — bosib kiriting' : 'Yuklanmoqda…',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: r.cost.loaded ? c.warnInk : c.muted),
+                    ),
+                  ),
+                  Text('Sotilgan ${formatMoney(r.revenue)}', style: TextStyle(fontSize: 13, color: c.muted)),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -409,17 +730,16 @@ class _SoldTable extends StatelessWidget {
             Container(
               color: c.track,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: const _NumbersRow(
-                header: true,
-                cells: ['Olingan narxi', 'Xarajat', 'Sotilgan narxi', 'Foyda'],
-              ),
+              child: const _NumbersRow(header: true, cells: ['Olingan narxi', 'Xarajat', 'Sotilgan narxi', 'Foyda']),
             ),
             for (final r in rows)
               InkWell(
                 onTap: () => onOpen(r.sale.carId),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: c.divider)),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -460,7 +780,11 @@ class _SoldTable extends StatelessWidget {
                             ),
                             Text(
                               formatMoney(r.revenue),
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                             ),
                           ],
                         ),
@@ -664,8 +988,7 @@ class _ExpensesPanel extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Text(
-              'Mashinaga oid xarajat (ta’mir, hujjat) — mashina sahifasida qo‘shiladi. '
-              'Umumiy xarajatlar (ijara, oylik...) hozircha shu telefonda saqlanadi.',
+              'Mashinaga oid xarajat (ta’mir, hujjat) — mashina sahifasida qo‘shiladi.',
               style: TextStyle(fontSize: 12, color: c.muted, height: 1.4),
             ),
           ),

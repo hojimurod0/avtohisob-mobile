@@ -223,7 +223,7 @@ void main() {
     await tester.tap(find.text('Foyda').last);
     await settle(tester);
     expect(pageTitle(tester, 'Foyda va xarajatlar'), isNotNull);
-    expect(find.text('4. Foyda'), findsOneWidget);
+    expect(find.text('Qilingan xarajatlar'), findsOneWidget);
     expect(costs.requested, isNotEmpty);
   });
 }

@@ -22,8 +22,7 @@ class ExpenseDto {
 
   factory ExpenseDto.fromJson(Map<String, dynamic> json) => _$ExpenseDtoFromJson(json);
 
-  CarExpense toEntity(int carId) =>
-      CarExpense(id: id, carId: carId, date: date ?? DateTime.now(), title: title.trim(), amount: amount);
+  CarExpense toEntity(int carId) => CarExpense(id: id, carId: carId, date: date ?? DateTime.now(), title: title.trim(), amount: amount);
 }
 
 /// `POST /cars/:id/expenses` so'rov tanasi.

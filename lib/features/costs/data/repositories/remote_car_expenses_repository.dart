@@ -29,8 +29,7 @@ class RemoteCarExpensesRepository implements CarExpensesRepository {
     if (!refresh && cached != null) return cached;
     try {
       return await guardApi(() async {
-        final list = (await _remote.getExpenses(carId)).map((d) => d.toEntity(carId)).toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
+        final list = (await _remote.getExpenses(carId)).map((d) => d.toEntity(carId)).toList()..sort((a, b) => b.date.compareTo(a.date));
         return _cache[carId] = List.unmodifiable(list);
       });
     } catch (_) {
@@ -41,12 +40,11 @@ class RemoteCarExpensesRepository implements CarExpensesRepository {
   }
 
   @override
-  Future<void> addExpense({required int carId, required DateTime date, required String title, required int amount}) =>
-      guardApi(() async {
-        await _remote.addExpense(carId, ExpenseRequestDto(date: apiDate(date), title: title, amount: amount));
-        _cache.remove(carId);
-        _changes.notify();
-      });
+  Future<void> addExpense({required int carId, required DateTime date, required String title, required int amount}) => guardApi(() async {
+    await _remote.addExpense(carId, ExpenseRequestDto(date: apiDate(date), title: title, amount: amount));
+    _cache.remove(carId);
+    _changes.notify();
+  });
 
   @override
   Future<void> deleteExpense(CarExpense expense) => guardApi(() async {

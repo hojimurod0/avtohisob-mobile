@@ -18,6 +18,7 @@ class ProfitState extends Equatable {
     this.expenses = const {},
     this.overheads = const [],
     this.loading = false,
+    this.ready = false,
     this.action = const ActionState(),
   });
 
@@ -31,6 +32,9 @@ class ProfitState extends Equatable {
   /// Xarajatlar yuklanmoqda.
   final bool loading;
 
+  /// Birinchi yuklash tugadi (undan oldin nollar ko'rsatilmaydi).
+  final bool ready;
+
   /// Umumiy xarajat qo'shish / o'chirish natijasi.
   final ActionState action;
 
@@ -39,17 +43,19 @@ class ProfitState extends Equatable {
     Map<int, List<CarExpense>>? expenses,
     List<Overhead>? overheads,
     bool? loading,
+    bool? ready,
     ActionState? action,
   }) => ProfitState(
     period: period ?? this.period,
     expenses: expenses ?? this.expenses,
     overheads: overheads ?? this.overheads,
     loading: loading ?? this.loading,
+    ready: ready ?? this.ready,
     action: action ?? this.action,
   );
 
   @override
-  List<Object?> get props => [period, expenses, overheads, loading, action];
+  List<Object?> get props => [period, expenses, overheads, loading, ready, action];
 }
 
 /// "Foyda va xarajatlar" sahifasi: davr tanlash, kerakli mashinalar xarajatlarini yuklash, umumiy xarajatlar.
@@ -76,7 +82,10 @@ class ProfitCubit extends Cubit<ProfitState> {
 
   /// Foyda hisobiga kerakli mashinalar: sotilganlar (avvalgi shartnomalardan tashqari) va ombordagilar.
   static List<Car> relevantCars(List<Car> cars, List<Sale> sales) {
-    final sold = {for (final s in sales) if (!s.isLegacy) s.carId};
+    final sold = {
+      for (final s in sales)
+        if (!s.isLegacy) s.carId,
+    };
     return cars.where((c) => c.inStock || sold.contains(c.id)).toList();
   }
 
@@ -117,7 +126,7 @@ class ProfitCubit extends Cubit<ProfitState> {
         final loaded = await _loadExpenses(_cars, known: state.expenses, refresh: force);
         force = false;
         if (isClosed) return;
-        emit(state.copyWith(expenses: {...state.expenses, ...loaded}, loading: false));
+        emit(state.copyWith(expenses: {...state.expenses, ...loaded}, loading: false, ready: true));
       } while (_again && !isClosed);
     } finally {
       _busy = false;
@@ -148,8 +157,10 @@ class ProfitCubit extends Cubit<ProfitState> {
   /// Diagrammadagi ustun bosildi — o'sha oy hisoboti.
   void openPeriod(ProfitPeriod period) => emit(state.copyWith(period: period));
 
-  Future<bool> addOverhead({required String category, required int amount, required DateTime date, String note = ''}) =>
-      _run(() => _addOverhead(category: category, amount: amount, date: date, note: note), success: 'Xarajat qo‘shildi');
+  Future<bool> addOverhead({required String category, required int amount, required DateTime date, String note = ''}) => _run(
+    () => _addOverhead(category: category, amount: amount, date: date, note: note),
+    success: 'Xarajat qo‘shildi',
+  );
 
   Future<bool> deleteOverhead(String id) => _run(() => _deleteOverhead(id), success: 'Xarajat o‘chirildi');
 
@@ -159,12 +170,21 @@ class ProfitCubit extends Cubit<ProfitState> {
     try {
       await task();
       final list = await _getOverheads();
-      if (!isClosed) emit(state.copyWith(overheads: list, action: state.action.next(ActionStatus.success, message: success)));
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            overheads: list,
+            action: state.action.next(ActionStatus.success, message: success),
+          ),
+        );
+      }
       return true;
     } on AppFailure catch (e) {
       if (!isClosed) emit(state.copyWith(action: state.action.next(ActionStatus.failure, message: e.message)));
     } catch (e) {
-      if (!isClosed) emit(state.copyWith(action: state.action.next(ActionStatus.failure, message: 'Xarajat saqlanmadi. Qayta urinib ko‘ring')));
+      if (!isClosed) {
+        emit(state.copyWith(action: state.action.next(ActionStatus.failure, message: 'Xarajat saqlanmadi. Qayta urinib ko‘ring')));
+      }
     }
     return false;
   }

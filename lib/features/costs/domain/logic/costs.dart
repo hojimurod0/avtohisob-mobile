@@ -237,7 +237,12 @@ ProfitSummary summarizeProfit({
   final inPeriod = sales.where((s) => period.contains(s.saleDate)).toList();
   final rows = [
     for (final s in inPeriod)
-      if (!s.isLegacy) SaleProfit(sale: s, car: cars[s.carId], cost: carCostOf(car: cars[s.carId], expenses: expenses[s.carId])),
+      if (!s.isLegacy)
+        SaleProfit(
+          sale: s,
+          car: cars[s.carId],
+          cost: carCostOf(car: cars[s.carId], expenses: expenses[s.carId]),
+        ),
   ]..sort((a, b) => b.sale.saleDate.compareTo(a.sale.saleDate));
 
   final lines = <ExpenseLine>[];
@@ -246,7 +251,14 @@ ProfitSummary summarizeProfit({
     for (final e in expenses[r.sale.carId] ?? const <CarExpense>[]) {
       if (e.isPurchase) continue;
       lines.add(
-        ExpenseLine(id: 'e${e.id}', date: e.date, title: e.title, subtitle: r.car?.model ?? 'Mashina', amount: e.amount, carId: r.sale.carId),
+        ExpenseLine(
+          id: 'e${e.id}',
+          date: e.date,
+          title: e.title,
+          subtitle: r.car?.model ?? 'Mashina',
+          amount: e.amount,
+          carId: r.sale.carId,
+        ),
       );
     }
   }

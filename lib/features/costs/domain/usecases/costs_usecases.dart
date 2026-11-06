@@ -27,11 +27,7 @@ class LoadCarsExpenses {
 
   static const _parallel = 4;
 
-  Future<Map<int, List<CarExpense>>> call(
-    Iterable<Car> cars, {
-    Map<int, List<CarExpense>> known = const {},
-    bool refresh = false,
-  }) async {
+  Future<Map<int, List<CarExpense>>> call(Iterable<Car> cars, {Map<int, List<CarExpense>> known = const {}, bool refresh = false}) async {
     final queue = [
       for (final car in cars)
         if (car.id != null && needsExpenses(car) && (refresh || known[car.id] == null || expensesStale(car, known[car.id]!))) car,

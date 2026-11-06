@@ -97,10 +97,7 @@ class LocalOverheadsRepository implements OverheadsRepository {
   @override
   Future<void> addOverhead(Overhead overhead) => _update((list) {
     final id = 'o${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${_random.nextInt(1 << 20).toRadixString(36)}';
-    return [
-      Overhead(id: id, date: overhead.date, category: overhead.category, note: overhead.note, amount: overhead.amount),
-      ...list,
-    ];
+    return [Overhead(id: id, date: overhead.date, category: overhead.category, note: overhead.note, amount: overhead.amount), ...list];
   });
 
   @override
