@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/kit.dart' show AppLogo;
 
 /// Ilova ochilganda ko'rinadigan animatsiyali ekran:
 /// logo kattalashib chiqadi, nom va shior paydo bo'ladi, mashina yo'l bo'ylab yuradi.
@@ -125,10 +126,7 @@ class _Logo extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         boxShadow: [BoxShadow(color: colors.heroUp.withValues(alpha: 0.35), blurRadius: 32, spreadRadius: 4)],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: Image.asset('assets/icon/logo.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-      ),
+      child: const AppLogo(size: 112),
     );
   }
 }

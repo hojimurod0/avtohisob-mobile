@@ -169,10 +169,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                         BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 6)),
                                       ],
                                     ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(22),
-                                      child: Image.asset('assets/icon/logo.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-                                    ),
+                                    child: const AppLogo(size: 84),
                                   ),
                                 ),
                                 const SizedBox(height: 20),

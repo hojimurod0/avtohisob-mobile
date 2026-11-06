@@ -13,6 +13,7 @@ import '../features/settings/presentation/screens/profile_screen.dart';
 import '../features/sales/presentation/screens/sell_screen.dart';
 import '../features/sales/presentation/bloc/sales_bloc.dart';
 import '../core/widgets/header_actions.dart';
+import '../core/widgets/kit.dart' show AppLogo;
 import '../core/widgets/responsive.dart';
 
 enum HomeTab { cars, sell, clients, profit, profile }
@@ -287,15 +288,10 @@ class _SideRail extends StatelessWidget {
             // Brand mark & logo
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: c.accent.withValues(alpha: isDark ? 0.18 : 0.10),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: c.accent.withValues(alpha: 0.25)),
-              ),
               child: Column(
                 children: [
-                  Icon(Icons.directions_car_filled_rounded, color: c.accent, size: 24),
-                  const SizedBox(height: 2),
+                  const AppLogo(size: 40),
+                  const SizedBox(height: 4),
                   Text(
                     'AvtoSavdo',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c.accent, letterSpacing: -0.2),

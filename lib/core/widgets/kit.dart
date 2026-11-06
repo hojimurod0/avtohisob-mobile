@@ -304,6 +304,19 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
+/// AvtoSavdo logosi: ko'k kvadrat ichida oq "AS" (yorug' va qorong'i rejimda bir xil).
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 32});
+
+  static const asset = 'assets/icon/logo_mark.png';
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      Image.asset(asset, width: size, height: size, filterQuality: FilterQuality.medium, semanticLabel: 'AvtoSavdo');
+}
+
 /// Ilova belgisi va nomi: bosh sahifalarning eng tepasida.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
@@ -313,17 +326,14 @@ class BrandMark extends StatelessWidget {
     final c = context.colors;
     return Row(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.asset('assets/icon/logo.png', width: 30, height: 30, filterQuality: FilterQuality.medium),
-        ),
+        const AppLogo(size: 30),
         const SizedBox(width: 10),
         Text.rich(
           TextSpan(
             text: 'Avto',
             children: [
               TextSpan(
-                text: 'Diler',
+                text: 'Savdo',
                 style: TextStyle(fontWeight: FontWeight.w700, color: c.accent),
               ),
             ],
