@@ -57,8 +57,14 @@ class CarCostsCubit extends Cubit<CarCostsState> {
   final DeleteCarExpense? _deleteExpense;
   final SetPurchasePrice? _setPurchasePrice;
 
+  /// Yuklash davomida kelgan so'rov (masalan, yangilash) — tugagach yana bir marta bajariladi.
+  bool? _pendingRefresh;
+
   Future<void> load({bool refresh = false}) async {
-    if (state.loading) return;
+    if (state.loading) {
+      _pendingRefresh = (_pendingRefresh ?? false) || refresh;
+      return;
+    }
     emit(state.copyWith(loading: true));
     try {
       final list = await _getExpenses(carId, refresh: refresh);
@@ -68,6 +74,9 @@ class CarCostsCubit extends Cubit<CarCostsState> {
         emit(state.copyWith(loading: false, error: () => e is AppFailure ? e.message : 'Xarajatlarni yuklab bo‘lmadi'));
       }
     }
+    final again = _pendingRefresh;
+    _pendingRefresh = null;
+    if (again != null && !isClosed) await load(refresh: again);
   }
 
   Future<bool> addExpense({required String title, required int amount, required DateTime date}) => _run(

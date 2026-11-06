@@ -1,6 +1,7 @@
 import 'package:json_annotation/json_annotation.dart';
 
 import '../../../../core/network/json_parsers.dart';
+import '../../../../core/utils/dates.dart';
 import '../../domain/entities/car_expense.dart';
 
 part 'expense_dto.g.dart';
@@ -22,7 +23,7 @@ class ExpenseDto {
 
   factory ExpenseDto.fromJson(Map<String, dynamic> json) => _$ExpenseDtoFromJson(json);
 
-  CarExpense toEntity(int carId) => CarExpense(id: id, carId: carId, date: date ?? DateTime.now(), title: title.trim(), amount: amount);
+  CarExpense toEntity(int carId) => CarExpense(id: id, carId: carId, date: date ?? today(), title: title.trim(), amount: amount);
 }
 
 /// `POST /cars/:id/expenses` so'rov tanasi.

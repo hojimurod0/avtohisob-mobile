@@ -52,7 +52,16 @@ class ProfitCubit extends Cubit<ProfitState> {
       for (final s in sales)
         if (!s.isLegacy) s.carId,
     };
-    return cars.where((c) => sold.contains(c.id)).toList();
+    final found = cars.where((c) => sold.contains(c.id)).toList();
+    // Ro'yxatda yo'q mashina (server ro'yxatiga tushmagan) — baribir xarajatlari so'raladi,
+    // aks holda sotuv "Yuklanmoqda…" holatida qolib ketardi.
+    final known = {for (final c in found) c.id};
+    for (final s in sales) {
+      if (s.isLegacy || known.contains(s.carId)) continue;
+      known.add(s.carId);
+      found.add(Car(id: s.carId, model: '', price: 0, status: CarStatus.sold, createdAt: s.saleDate));
+    }
+    return found;
   }
 
   /// Ombor yoki sotuvlar yangilandi: yangi (yoki o'zgargan) mashinalar xarajatlari yuklanadi.
@@ -67,9 +76,13 @@ class ProfitCubit extends Cubit<ProfitState> {
   bool _busy = false;
   bool _again = false;
 
+  /// Yuklash davomida kelgan "pastga tortib yangilash" — navbatdagi aylanishda majburiy qayta yuklanadi.
+  bool _forceAgain = false;
+
   Future<void> _load({bool refresh = false}) async {
     if (_busy) {
       _again = true;
+      _forceAgain = _forceAgain || refresh;
       return;
     }
     _busy = true;
@@ -79,7 +92,8 @@ class ProfitCubit extends Cubit<ProfitState> {
         _again = false;
         if (!isClosed) emit(state.copyWith(loading: true));
         final loaded = await _loadExpenses(_cars, known: state.expenses, refresh: force);
-        force = false;
+        force = _forceAgain;
+        _forceAgain = false;
         if (isClosed) return;
         emit(state.copyWith(expenses: {...state.expenses, ...loaded}, loading: false, ready: true));
       } while (_again && !isClosed);

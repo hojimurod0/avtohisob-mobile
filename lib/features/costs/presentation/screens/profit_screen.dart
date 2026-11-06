@@ -47,8 +47,13 @@ class _ProfitViewState extends State<_ProfitView> {
     });
   }
 
-  void _sync(BuildContext context) =>
-      context.read<ProfitCubit>().sync(context.read<InventoryBloc>().state.cars, context.read<SalesBloc>().state.sales);
+  /// Ombor va sotuvlar hali yuklanmagan bo'lsa — kutiladi (aks holda bo'sh ro'yxat bilan nollar ko'rinardi).
+  void _sync(BuildContext context) {
+    final inventory = context.read<InventoryBloc>().state;
+    final sales = context.read<SalesBloc>().state;
+    if (inventory.status == LoadStatus.loading || sales.status == LoadStatus.loading) return;
+    context.read<ProfitCubit>().sync(inventory.cars, sales.sales);
+  }
 
   void _openCars(BuildContext context, ProfitPeriod period) {
     final cubit = context.read<ProfitCubit>();
@@ -81,8 +86,14 @@ class _ProfitViewState extends State<_ProfitView> {
 
     return MultiBlocListener(
       listeners: [
-        BlocListener<InventoryBloc, InventoryState>(listenWhen: (a, b) => a.cars != b.cars, listener: (context, _) => _sync(context)),
-        BlocListener<SalesBloc, SalesState>(listenWhen: (a, b) => a.sales != b.sales, listener: (context, _) => _sync(context)),
+        BlocListener<InventoryBloc, InventoryState>(
+          listenWhen: (a, b) => a.cars != b.cars || a.status != b.status,
+          listener: (context, _) => _sync(context),
+        ),
+        BlocListener<SalesBloc, SalesState>(
+          listenWhen: (a, b) => a.sales != b.sales || a.status != b.status,
+          listener: (context, _) => _sync(context),
+        ),
       ],
       child: Column(
         children: [
