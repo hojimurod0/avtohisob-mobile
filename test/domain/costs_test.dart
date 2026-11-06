@@ -1,7 +1,6 @@
 import 'package:avtosavdo/core/error/app_failure.dart';
 import 'package:avtosavdo/features/cars/domain/entities/car.dart';
 import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
-import 'package:avtosavdo/features/costs/domain/entities/overhead.dart';
 import 'package:avtosavdo/features/costs/domain/logic/costs.dart';
 import 'package:avtosavdo/features/costs/domain/repositories/costs_repositories.dart';
 import 'package:avtosavdo/features/costs/domain/usecases/costs_usecases.dart';
@@ -120,27 +119,27 @@ void main() {
       _sale(4, DateTime(2026, 10, 12), 6000, legacy: true),
       _sale(1, DateTime(2026, 9, 1), 1), // boshqa oy
     ];
-    final overheads = [
-      Overhead(id: 'a', date: DateTime(2026, 10, 5), category: 'Ijara', amount: 200),
-      Overhead(id: 'b', date: DateTime(2026, 9, 5), category: 'Ijara', amount: 200),
-      Overhead(id: 'c', date: DateTime(2026, 10, 7), category: 'Reklama', note: 'Instagram', amount: 50),
-    ];
 
-    ProfitSummary october() =>
-        summarizeProfit(sales: sales, cars: cars, expenses: expenses, overheads: overheads, period: const ProfitPeriod.month(2026, 10));
+    ProfitSummary october() => summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: const ProfitPeriod.month(2026, 10));
 
     test('olingan narxi + xarajatlar → sotilgan narxi = foyda', () {
       final s = october();
       expect(s.rows.length, 3, reason: 'avvalgi shartnoma va boshqa oy kirmaydi');
       expect(s.countedCount, 2);
       expect(s.purchase, 13000);
-      expect(s.carExpenses, 300);
-      expect(s.overheads, 250);
-      expect(s.expenses, 550);
+      expect(s.expenses, 300);
       expect(s.revenue, 14300);
-      expect(s.carsProfit, 1000); // (9500 − 8300) + (4800 − 5000)
-      expect(s.profit, 750);
+      expect(s.profit, 1000); // (9500 − 8300) + (4800 − 5000)
       expect(s.profit, s.revenue - s.purchase - s.expenses);
+    });
+
+    test('har bir mashina: olingan, xarajat, sotilgan, foyda yoki zarar', () {
+      final rows = october().rows;
+      final cobalt2 = rows.firstWhere((r) => r.sale.carId == 2);
+      expect(cobalt2.cost.purchase, 5000);
+      expect(cobalt2.profit, -200, reason: 'zarar');
+      final cobalt1 = rows.firstWhere((r) => r.sale.carId == 1);
+      expect((cobalt1.cost.purchase, cobalt1.cost.extra, cobalt1.revenue, cobalt1.profit), (8000, 300, 9500, 1200));
     });
 
     test('avvalgi shartnoma va olingan narxi yo‘q mashina alohida sanaladi', () {
@@ -152,27 +151,15 @@ void main() {
     });
 
     test('mashina xarajati sotilgan oyda kiradi (xarajat sanasi boshqa oyda bo‘lsa ham)', () {
-      final s = october();
-      expect(s.lines.where((l) => l.carId == 1).single.amount, 300);
+      expect(october().expenses, 300);
       final sept = summarizeProfit(
         sales: sales.where((x) => x.saleDate.month == 10).toList(),
         cars: cars,
         expenses: expenses,
-        overheads: overheads,
         period: const ProfitPeriod.month(2026, 9),
       );
-      expect(sept.carExpenses, 0);
-      expect(sept.overheads, 200);
-      expect(sept.profit, -200, reason: 'sotuvsiz oyda umumiy xarajat — zarar');
-    });
-
-    test('xarajatlar ro‘yxati: mashina xarajatlari va umumiy xarajatlar, yangisi birinchi', () {
-      final lines = october().lines;
-      expect(lines.map((l) => l.title), ['Reklama', 'Ijara', 'Ta’mir']);
-      expect(lines.first.subtitle, 'Instagram');
-      expect(lines[1].subtitle, 'Umumiy xarajat');
-      expect(lines.first.overheadId, 'c');
-      expect(lines.last.subtitle, 'Cobalt 1');
+      expect(sept.expenses, 0);
+      expect(sept.profit, 0);
     });
 
     test('yuklanmagan xarajatlar — hisobga kirmaydi, "yuklanmoqda" deb sanaladi', () {
@@ -180,7 +167,6 @@ void main() {
         sales: [_sale(5, DateTime(2026, 10, 3), 9000)],
         cars: {5: _car(5, total: 8000)},
         expenses: const {},
-        overheads: const [],
         period: const ProfitPeriod.month(2026, 10),
       );
       expect(s.pendingCount, 1);
@@ -189,15 +175,9 @@ void main() {
     });
 
     test('yil va butun davr', () {
-      final year = summarizeProfit(
-        sales: sales,
-        cars: cars,
-        expenses: expenses,
-        overheads: overheads,
-        period: const ProfitPeriod.year(2026),
-      );
-      expect(year.overheads, 450);
-      final all = summarizeProfit(sales: sales, cars: cars, expenses: expenses, overheads: overheads, period: const ProfitPeriod.all());
+      final year = summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: const ProfitPeriod.year(2026));
+      expect(year.rows.length, 4);
+      final all = summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: const ProfitPeriod.all());
       expect(all.rows.length, year.rows.length);
     });
 
@@ -206,25 +186,11 @@ void main() {
         sales: sales,
         cars: cars,
         expenses: expenses,
-        overheads: overheads,
         months: const [ProfitPeriod.month(2026, 9), ProfitPeriod.month(2026, 10)],
       );
-      // Sentabr: mashina 1 (1$ ga, xarajat bilan 8300) — 8299 zarar, ijara 200.
-      expect(months.map((m) => m.profit), [1 - 8300 - 200, 750]);
+      // Sentabr: mashina 1 (1$ ga, xarajat bilan 8300) — 8299 zarar.
+      expect(months.map((m) => m.profit), [1 - 8300, 1000]);
       expect(months.last.period, const ProfitPeriod.month(2026, 10));
-    });
-
-    test('ombordagi mashinalar xarajati — olingan narxsiz', () {
-      final stock = [_car(7, status: CarStatus.stock), _car(8, status: CarStatus.stock), _car(9, status: CarStatus.stock)];
-      final r = stockExpenses(
-        stock: stock,
-        expenses: {
-          7: [_buy(7, 6000), _exp(7, 'Bo‘yoq ishlari', 400)],
-          8: [_buy(8, 3000)],
-        },
-      );
-      expect(r.amount, 400);
-      expect(r.cars, 1);
     });
   });
 

@@ -7,8 +7,8 @@ import '../../../../core/widgets/date_sheet.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../domain/logic/costs.dart';
 
-/// Kiritilgan xarajat: nomi (yoki turi), summasi, sanasi va izohi.
-typedef ExpenseInput = ({String title, int amount, DateTime date, String note});
+/// Kiritilgan xarajat: nomi, summasi va sanasi.
+typedef ExpenseInput = ({String title, int amount, DateTime date});
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
   context: context,
@@ -19,12 +19,8 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) => showModalBottomSheet
 );
 
 /// Mashinaga xarajat: tez tanlanadigan nomlar (Ta'mir, Ehtiyot qism...), summa va sana.
-Future<ExpenseInput?> showCarExpenseSheet(BuildContext context) =>
-    _sheet(context, const _ExpenseSheet(title: 'Mashinaga xarajat', options: expensePresets, freeTitle: true, saveLabel: 'Qo‘shish'));
-
-/// Umumiy xarajat: turi (Ijara, Xodimlar oyligi...), summa, sana va izoh.
-Future<ExpenseInput?> showOverheadSheet(BuildContext context) =>
-    _sheet(context, const _ExpenseSheet(title: 'Umumiy xarajat', options: overheadCategories, freeTitle: false, saveLabel: 'Qo‘shish'));
+/// Xarajat faqat mashina sahifasida qo'shiladi.
+Future<ExpenseInput?> showCarExpenseSheet(BuildContext context) => _sheet(context, const _ExpenseSheet());
 
 /// Mashina olingan narxi (0 yoki bo'sh — o'chiriladi).
 Future<int?> showPurchasePriceSheet(BuildContext context, {required int current}) => _sheet(context, _PurchaseSheet(current: current));
@@ -65,14 +61,7 @@ class _SheetFrame extends StatelessWidget {
 }
 
 class _ExpenseSheet extends StatefulWidget {
-  const _ExpenseSheet({required this.title, required this.options, required this.freeTitle, required this.saveLabel});
-
-  final String title;
-  final List<String> options;
-
-  /// true — nomini qo'lda ham yozish mumkin (mashina xarajati); false — faqat ro'yxatdan tanlanadi, izoh bilan.
-  final bool freeTitle;
-  final String saveLabel;
+  const _ExpenseSheet();
 
   @override
   State<_ExpenseSheet> createState() => _ExpenseSheetState();
@@ -81,8 +70,6 @@ class _ExpenseSheet extends StatefulWidget {
 class _ExpenseSheetState extends State<_ExpenseSheet> {
   final _name = TextEditingController();
   final _amount = TextEditingController();
-  final _note = TextEditingController();
-  late String _category = widget.freeTitle ? '' : widget.options.first;
   DateTime _date = today();
   bool _submitted = false;
 
@@ -90,11 +77,10 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
   void dispose() {
     _name.dispose();
     _amount.dispose();
-    _note.dispose();
     super.dispose();
   }
 
-  String get _title => widget.freeTitle ? _name.text.trim() : _category;
+  String get _title => _name.text.trim();
 
   Future<void> _pickDate() async {
     final d = await pickDate(context, title: 'Xarajat sanasi', initial: _date, first: DateTime(2015), last: today());
@@ -105,7 +91,7 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
     final amount = parseMoney(_amount.text);
     setState(() => _submitted = true);
     if (_title.isEmpty || amount <= 0) return;
-    Navigator.pop<ExpenseInput>(context, (title: _title, amount: amount, date: _date, note: _note.text.trim()));
+    Navigator.pop<ExpenseInput>(context, (title: _title, amount: amount, date: _date));
   }
 
   @override
@@ -113,13 +99,13 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
     final c = context.colors;
     final amount = parseMoney(_amount.text);
     return _SheetFrame(
-      title: widget.title,
+      title: 'Mashinaga xarajat',
       children: [
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final o in widget.options)
+            for (final o in expensePresets)
               ChoiceChip(
                 label: Text(o),
                 selected: _title == o,
@@ -129,30 +115,21 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
                 backgroundColor: c.card,
                 side: BorderSide(color: _title == o ? c.accent : c.line),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                onSelected: (_) => setState(() {
-                  if (widget.freeTitle) {
-                    _name.text = o;
-                  } else {
-                    _category = o;
-                  }
-                }),
+                onSelected: (_) => setState(() => _name.text = o),
               ),
           ],
         ),
         const SizedBox(height: 14),
-        if (widget.freeTitle)
-          LabeledField(
-            label: 'Xarajat nomi',
-            required: true,
-            controller: _name,
-            capitalize: true,
-            maxLength: 120,
-            hint: 'Masalan: Old bamper almashtirildi',
-            errorText: _submitted && _name.text.trim().isEmpty ? 'Nima uchun xarajat qilinganini yozing' : null,
-            onChanged: (_) => setState(() {}),
-          )
-        else
-          LabeledField(label: 'Izoh', controller: _note, maxLength: 80, hint: 'Masalan: noyabr oyi ijarasi'),
+        LabeledField(
+          label: 'Xarajat nomi',
+          required: true,
+          controller: _name,
+          capitalize: true,
+          maxLength: 120,
+          hint: 'Masalan: Old bamper almashtirildi',
+          errorText: _submitted && _title.isEmpty ? 'Nima uchun xarajat qilinganini yozing' : null,
+          onChanged: (_) => setState(() {}),
+        ),
         const SizedBox(height: 12),
         LabeledField(
           label: 'Summa',
@@ -166,7 +143,7 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
         const SizedBox(height: 12),
         _DateRow(label: 'Sana', date: _date, onTap: _pickDate),
         const SizedBox(height: 18),
-        BigButton(label: widget.saveLabel, icon: Icons.add_rounded, onPressed: _save),
+        BigButton(label: 'Qo‘shish', icon: Icons.add_rounded, onPressed: _save),
       ],
     );
   }

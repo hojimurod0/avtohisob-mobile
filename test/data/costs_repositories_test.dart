@@ -5,11 +5,8 @@ import 'package:avtosavdo/core/network/json_parsers.dart';
 import 'package:avtosavdo/features/cars/data/models/car_dto.dart';
 import 'package:avtosavdo/features/costs/data/datasources/expenses_remote_data_source.dart';
 import 'package:avtosavdo/features/costs/data/models/expense_dto.dart';
-import 'package:avtosavdo/features/costs/data/repositories/local_overheads_repository.dart';
 import 'package:avtosavdo/features/costs/data/repositories/remote_car_expenses_repository.dart';
-import 'package:avtosavdo/features/costs/domain/entities/overhead.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeRemote implements ExpensesRemoteDataSource {
   final added = <(int, Map<String, dynamic>)>[];
@@ -83,31 +80,5 @@ void main() {
     expect(remote.deleted, ['e-uuid-2']);
     await Future<void>.delayed(Duration.zero);
     expect(notified, 2);
-  });
-
-  test('umumiy xarajatlar: telefonda, har hisob uchun alohida saqlanadi', () async {
-    SharedPreferences.setMockInitialValues({});
-    var owner = '11';
-    final repo = LocalOverheadsRepository(owner: () async => owner);
-
-    await repo.addOverhead(Overhead(id: '', date: DateTime(2026, 10, 5), category: 'Ijara', note: 'Oktabr', amount: 200));
-    await repo.addOverhead(Overhead(id: '', date: DateTime(2026, 11, 5), category: 'Reklama', amount: 50));
-    final list = await repo.getOverheads();
-    expect(list.map((o) => o.category), ['Reklama', 'Ijara']);
-    expect(list.last.note, 'Oktabr');
-    expect(list.map((o) => o.id).toSet().length, 2);
-
-    // Qayta ochilganda ham saqlangan.
-    expect((await LocalOverheadsRepository(owner: () async => '11').getOverheads()).length, 2);
-
-    owner = '22';
-    expect(await repo.getOverheads(), isEmpty, reason: 'boshqa avtosalon hisobi');
-
-    owner = '';
-    expect((await repo.getOverheads()), isEmpty, reason: 'egasi noma’lum — oxirgi ma’lum hisob (22)');
-
-    owner = '11';
-    await repo.deleteOverhead(list.first.id);
-    expect((await repo.getOverheads()).single.category, 'Ijara');
   });
 }

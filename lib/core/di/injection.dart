@@ -4,7 +4,6 @@ import '../events/data_changes.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/cars/data/datasources/inventory_remote_data_source.dart';
 import '../../features/costs/data/datasources/expenses_remote_data_source.dart';
-import '../../features/costs/data/repositories/local_overheads_repository.dart';
 import '../../features/costs/data/repositories/remote_car_expenses_repository.dart';
 import '../../features/costs/domain/repositories/costs_repositories.dart';
 import '../../features/costs/domain/usecases/costs_usecases.dart';
@@ -75,15 +74,6 @@ Future<void> configureDependencies() async {
       () => RemoteSalesRepository(remote: sl(), changes: sl(), deviceToken: () => sl<PushService>().currentToken),
     )
     ..registerLazySingleton<CarExpensesRepository>(() => RemoteCarExpensesRepository(remote: sl(), changes: sl()))
-    // Umumiy xarajatlar serverda hali yo'q — shu telefonda, har avtosalon hisobi uchun alohida.
-    ..registerLazySingleton<OverheadsRepository>(
-      () => LocalOverheadsRepository(
-        owner: () async {
-          final user = await sl<AuthRepository>().savedUser();
-          return '${user?.dealershipId ?? user?.id ?? ''}';
-        },
-      ),
-    )
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(remote: sl(), config: sl(), session: sl()))
     ..registerLazySingleton<SettingsRepository>(() => SettingsRepositoryImpl(remote: sl(), config: sl()))
     ..registerLazySingleton<NotificationsRepository>(() => NotificationsRepositoryImpl(remote: sl(), config: sl()))
@@ -122,9 +112,6 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => AddCarExpense(sl()))
     ..registerFactory(() => DeleteCarExpense(sl()))
     ..registerFactory(() => SetPurchasePrice(sl()))
-    ..registerFactory(() => GetOverheads(sl()))
-    ..registerFactory(() => AddOverhead(sl()))
-    ..registerFactory(() => DeleteOverhead(sl()))
     // Sotuv va to'lovlar
     ..registerFactory(() => SellCar(sl(), sl()))
     ..registerFactory(() => AddPayment(sl()))

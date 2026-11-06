@@ -4,8 +4,8 @@
 // qolgan xarajatlar (ta'mir, bo'yoq, hujjat...) — oddiy xarajat.
 //   Tannarx = olingan narx + xarajatlar.
 //   Foyda   = sotilgan narx − olingan narx − mashina xarajatlari.
-//   Davr foydasi = shu davrda sotilgan mashinalar foydasi − shu davrdagi umumiy xarajatlar.
-// Mashina xarajatlari o'sha mashina sotilgan oyda hisobga kiradi, umumiy xarajatlar — to'langan oyida.
+//   Davr foydasi = shu davrda sotilgan mashinalar foydasi yig'indisi.
+// Xarajat faqat mashinaga qo'shiladi (mashina sahifasida) va o'sha mashina sotilgan oyda hisobga kiradi.
 // Avvalgi (tarixdan kiritilgan) shartnomalar va olingan narxi kiritilmagan mashinalar foydaga qo'shilmaydi.
 import 'package:equatable/equatable.dart';
 
@@ -13,7 +13,6 @@ import '../../../../core/utils/format.dart' show monthName;
 import '../../../cars/domain/entities/car.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../entities/car_expense.dart';
-import '../entities/overhead.dart';
 
 const purchaseExpenseTitle = 'Mashina olingan narxi';
 
@@ -31,9 +30,6 @@ const expensePresets = [
   'Yoqilg‘i',
   'Yuvish',
 ];
-
-/// Umumiy (biznes) xarajat turlari.
-const overheadCategories = ['Ijara', 'Xodimlar oyligi', 'Reklama', 'Kommunal to‘lovlar', 'Soliq', 'Aloqa va internet', 'Boshqa'];
 
 int _sum(Iterable<int> values) => values.fold(0, (a, v) => a + v);
 
@@ -151,49 +147,15 @@ class ProfitPeriod extends Equatable {
   List<Object?> get props => [mode, year, month];
 }
 
-/// Xarajatlar ro'yxati qatori: mashina xarajati yoki umumiy xarajat.
-class ExpenseLine extends Equatable {
-  const ExpenseLine({
-    required this.id,
-    required this.date,
-    required this.title,
-    required this.subtitle,
-    required this.amount,
-    this.carId,
-    this.overheadId,
-  });
-
-  final String id;
-  final DateTime date;
-  final String title;
-  final String subtitle;
-  final int amount;
-
-  /// Mashina xarajati bo'lsa — mashina.
-  final int? carId;
-
-  /// Umumiy xarajat bo'lsa — uning identifikatori (o'chirish uchun).
-  final String? overheadId;
-
-  @override
-  List<Object?> get props => [id, date, title, subtitle, amount, carId, overheadId];
-}
-
 /// Davr bo'yicha foyda hisoboti.
 class ProfitSummary extends Equatable {
-  const ProfitSummary({required this.rows, this.legacyCount = 0, this.overheads = 0, this.lines = const []});
+  const ProfitSummary({required this.rows, this.legacyCount = 0});
 
   /// Shu davrda sotilgan (avvalgi emas) mashinalar, yangisi birinchi.
   final List<SaleProfit> rows;
 
   /// Avvalgi (tarixdan kiritilgan) shartnomalar — foydaga qo'shilmaydi.
   final int legacyCount;
-
-  /// Shu davrdagi umumiy xarajatlar.
-  final int overheads;
-
-  /// Mashina xarajatlari (sotilganlar) va umumiy xarajatlar, yangisi birinchi.
-  final List<ExpenseLine> lines;
 
   Iterable<SaleProfit> get _counted => rows.where((r) => r.cost.known);
 
@@ -208,22 +170,17 @@ class ProfitSummary extends Equatable {
 
   int get purchase => _sum(_counted.map((r) => r.cost.purchase));
 
-  int get carExpenses => _sum(_counted.map((r) => r.cost.extra));
+  /// Sotilgan mashinalarga qilingan xarajatlar (ta'mir, hujjat...).
+  int get expenses => _sum(_counted.map((r) => r.cost.extra));
 
   /// Hisoblangan mashinalar sotilgan narxi.
   int get revenue => _sum(_counted.map((r) => r.revenue));
 
-  /// Mashinalar bo'yicha foyda (umumiy xarajatlarsiz).
-  int get carsProfit => _sum(_counted.map((r) => r.profit!));
-
-  /// Qilingan xarajatlar: mashinalarga + umumiy.
-  int get expenses => carExpenses + overheads;
-
-  /// Yakuniy foyda (manfiy — zarar).
-  int get profit => carsProfit - overheads;
+  /// Foyda (manfiy — zarar) = sotilgan narxi − olingan narxi − xarajatlar.
+  int get profit => _sum(_counted.map((r) => r.profit!));
 
   @override
-  List<Object?> get props => [rows, legacyCount, overheads, lines];
+  List<Object?> get props => [rows, legacyCount];
 }
 
 /// Davr hisoboti. [expenses] — mashina bo'yicha yuklangan xarajatlar (yo'q — hali yuklanmagan).
@@ -231,7 +188,6 @@ ProfitSummary summarizeProfit({
   required List<Sale> sales,
   required Map<int, Car> cars,
   required Map<int, List<CarExpense>> expenses,
-  required List<Overhead> overheads,
   required ProfitPeriod period,
 }) {
   final inPeriod = sales.where((s) => period.contains(s.saleDate)).toList();
@@ -244,45 +200,7 @@ ProfitSummary summarizeProfit({
           cost: carCostOf(car: cars[s.carId], expenses: expenses[s.carId]),
         ),
   ]..sort((a, b) => b.sale.saleDate.compareTo(a.sale.saleDate));
-
-  final lines = <ExpenseLine>[];
-  for (final r in rows) {
-    if (!r.cost.known) continue;
-    for (final e in expenses[r.sale.carId] ?? const <CarExpense>[]) {
-      if (e.isPurchase) continue;
-      lines.add(
-        ExpenseLine(
-          id: 'e${e.id}',
-          date: e.date,
-          title: e.title,
-          subtitle: r.car?.model ?? 'Mashina',
-          amount: e.amount,
-          carId: r.sale.carId,
-        ),
-      );
-    }
-  }
-  final periodOverheads = overheads.where((o) => period.contains(o.date)).toList();
-  for (final o in periodOverheads) {
-    lines.add(
-      ExpenseLine(
-        id: 'o${o.id}',
-        date: o.date,
-        title: o.category,
-        subtitle: o.note.isEmpty ? 'Umumiy xarajat' : o.note,
-        amount: o.amount,
-        overheadId: o.id,
-      ),
-    );
-  }
-  lines.sort((a, b) => b.date.compareTo(a.date));
-
-  return ProfitSummary(
-    rows: rows,
-    legacyCount: inPeriod.length - rows.length,
-    overheads: _sum(periodOverheads.map((o) => o.amount)),
-    lines: lines,
-  );
+  return ProfitSummary(rows: rows, legacyCount: inPeriod.length - rows.length);
 }
 
 /// Diagramma ustuni: bir oy foydasi.
@@ -317,27 +235,12 @@ List<MonthProfit> monthlyProfit({
   required List<Sale> sales,
   required Map<int, Car> cars,
   required Map<int, List<CarExpense>> expenses,
-  required List<Overhead> overheads,
   required List<ProfitPeriod> months,
 }) => [
   for (final m in months)
     MonthProfit(
       year: m.year,
       month: m.month,
-      profit: summarizeProfit(sales: sales, cars: cars, expenses: expenses, overheads: overheads, period: m).profit,
+      profit: summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: m).profit,
     ),
 ];
-
-/// Omborda turgan (hali sotilmagan) mashinalarga qilingan xarajatlar — sotilgach foydaga qo'shiladi.
-({int amount, int cars}) stockExpenses({required Iterable<Car> stock, required Map<int, List<CarExpense>> expenses}) {
-  var amount = 0;
-  var count = 0;
-  for (final car in stock) {
-    final extra = carCostOf(car: car, expenses: expenses[car.id]).extra;
-    if (extra > 0) {
-      amount += extra;
-      count++;
-    }
-  }
-  return (amount: amount, cars: count);
-}

@@ -2,7 +2,6 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../cars/domain/entities/car.dart';
 import '../entities/car_expense.dart';
-import '../entities/overhead.dart';
 import '../logic/costs.dart';
 import '../repositories/costs_repositories.dart';
 
@@ -92,34 +91,4 @@ class SetPurchasePrice {
       await _repository.addExpense(carId: carId, date: d.isAfter(today()) ? today() : d, title: purchaseExpenseTitle, amount: amount);
     }
   }
-}
-
-class GetOverheads {
-  const GetOverheads(this._repository);
-
-  final OverheadsRepository _repository;
-
-  Future<List<Overhead>> call() => _repository.getOverheads();
-}
-
-/// Umumiy xarajat qo'shadi (ijara, oylik, reklama...).
-class AddOverhead {
-  const AddOverhead(this._repository);
-
-  final OverheadsRepository _repository;
-
-  Future<void> call({required String category, required int amount, required DateTime date, String note = ''}) async {
-    if (category.trim().isEmpty) throw const AppFailure('Xarajat turini tanlang');
-    if (amount <= 0) throw const AppFailure('Summani kiriting');
-    if (dateOnly(date).isAfter(today())) throw const AppFailure('Kelgusi sanani tanlab bo‘lmaydi');
-    await _repository.addOverhead(Overhead(id: '', date: dateOnly(date), category: category.trim(), note: note.trim(), amount: amount));
-  }
-}
-
-class DeleteOverhead {
-  const DeleteOverhead(this._repository);
-
-  final OverheadsRepository _repository;
-
-  Future<void> call(String id) => _repository.deleteOverhead(id);
 }

@@ -222,8 +222,8 @@ void main() {
     expect(costs.requested, isEmpty, reason: 'bo‘lim ochilmaguncha so‘rov yo‘q');
     await tester.tap(find.text('Foyda').last);
     await settle(tester);
-    expect(pageTitle(tester, 'Foyda va xarajatlar'), isNotNull);
-    expect(find.text('Qilingan xarajatlar'), findsOneWidget);
+    expect(pageTitle(tester, 'Foyda'), isNotNull);
+    expect(find.text('Sotilgan narxi'), findsOneWidget);
     expect(costs.requested, isNotEmpty);
   });
 }

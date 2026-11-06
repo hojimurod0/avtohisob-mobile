@@ -11,6 +11,7 @@ import 'package:avtosavdo/features/cars/presentation/screens/car_detail_screen.d
 import 'package:avtosavdo/features/cars/presentation/screens/car_form_screen.dart';
 import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
 import 'package:avtosavdo/features/costs/domain/logic/costs.dart';
+import 'package:avtosavdo/features/costs/presentation/screens/profit_cars_screen.dart';
 import 'package:avtosavdo/features/costs/presentation/screens/profit_screen.dart';
 import 'package:avtosavdo/features/notifications/domain/entities/app_notification.dart';
 import 'package:avtosavdo/features/notifications/domain/repositories/notifications_repository.dart';
@@ -112,67 +113,62 @@ void main() {
     return id;
   }
 
-  testWidgets('Foyda sahifasi (telefon): tartibli hisob, mashina kartalari va umumiy xarajat qo‘shish', (tester) async {
+  testWidgets('Foyda sahifasi: jami, bosilsa sotilgan mashinalar ro‘yxati', (tester) async {
     final id = await soldCar(tester, price: 9500);
     costs.expenses[id] = [exp(id, purchaseExpenseTitle, 8000), exp(id, 'Ta’mir', 300)];
     await open(tester, const Scaffold(body: ProfitScreen()));
 
-    expect(find.text('Foyda va xarajatlar'), findsOneWidget);
-    // Tartib: 1. Olingan narxi, 2. Qilingan xarajatlar, 3. Sotilgan narxi, 4. Foyda.
+    expect(find.text('Foyda'), findsWidgets);
+    // Tartib: 1. Olingan narxi, 2. Xarajatlar, 3. Sotilgan narxi, 4. Foyda.
+    // 'Foyda' sarlavhada ham bor — kartadagisi (oxirgisi) olinadi.
     final order = [
-      'Olingan narxi',
-      'Qilingan xarajatlar',
-      'Sotilgan narxi',
-      'Foyda',
-    ].map((t) => tester.getTopLeft(find.text(t).first).dy).toList();
+      find.text('Olingan narxi').first,
+      find.text('Xarajatlar').first,
+      find.text('Sotilgan narxi').first,
+      find.text('Foyda').last,
+    ].map((f) => tester.getTopLeft(f).dy).toList();
     expect(order, [...order]..sort(), reason: 'yuqoridan pastga shu tartibda');
-    // Mashina kartasi: raqamlar nomi bilan.
-    for (final t in ['Olingan', 'Xarajat', 'Sotilgan']) {
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
-    expect(find.text('Foyda 1 200'), findsOneWidget);
-    expect(find.text('1 200'), findsWidgets);
-    expect(find.text('Ta’mir'), findsOneWidget);
+    expect(find.text('1 200'), findsOneWidget);
+    expect(find.text('Xarajat qo‘shish'), findsNothing, reason: 'xarajat faqat mashina sahifasida qo‘shiladi');
     expect(find.textContaining('%'), findsNothing, reason: 'foizlar ko‘rsatilmaydi');
 
-    // Umumiy xarajat: ijara 200 → yakuniy foyda 1 000.
-    await tester.tap(find.text('Xarajat qo‘shish'));
+    // Bosilganda — sotilgan mashinalar: olingan, xarajat, sotilgan, foyda.
+    await tester.tap(find.text('Sotilgan mashinalar · 1 ta'));
     await settle(tester);
-    await tester.tap(find.text('Ijara'));
-    await tester.enterText(field('Summa'), '200');
-    await tester.tap(find.text('Qo‘shish'));
-    await settle(tester);
-    expect(costs.overheads.single.category, 'Ijara');
-    expect(costs.overheads.single.amount, 200);
-    expect(find.text('1 000'), findsWidgets);
-    expect(find.text('500'), findsWidgets, reason: 'qilingan xarajatlar: 300 + 200');
+    expect(find.byType(ProfitCarsScreen), findsOneWidget);
+    expect(find.text('Cobalt'), findsOneWidget);
+    for (final (label, value) in [('Olingan narxi', '8 000'), ('Xarajat', '300'), ('Sotilgan narxi', '9 500'), ('Foyda', '1 200')]) {
+      expect(find.text(label), findsWidgets, reason: label);
+      expect(find.text(value), findsWidgets, reason: value);
+    }
+    expect(find.text('Jami'), findsOneWidget);
 
-    // Yil va "Hammasi" rejimida ham shu sotuv.
+    // Mashinani bossangiz — mashina sahifasi.
+    await tester.tap(find.text('Cobalt'));
+    await settle(tester);
+    expect(find.text('Tannarx va foyda'), findsOneWidget);
+  });
+
+  testWidgets('Foyda sahifasi: "Hammasi" va zarar qizil yozuvda', (tester) async {
+    final id = await soldCar(tester, price: 7000);
+    costs.expenses[id] = [exp(id, purchaseExpenseTitle, 7200)];
+    await open(tester, const Scaffold(body: ProfitScreen()));
+    expect(find.text('Zarar'), findsWidgets, reason: 'kartada (diagramma izohida ham bor)');
+    expect(find.text('-200'), findsOneWidget);
     await tester.tap(find.text('Hammasi'));
     await settle(tester);
     expect(find.textContaining('Butun davr'), findsOneWidget);
-    expect(find.text('1 000'), findsWidgets);
+    expect(find.text('-200'), findsOneWidget);
   });
 
   testWidgets('Foyda sahifasi: olingan narxi yo‘q mashina alohida ko‘rsatiladi', (tester) async {
     await soldCar(tester, price: 9500);
     await open(tester, const Scaffold(body: ProfitScreen()));
-    expect(find.text('Olingan narxi kiritilmagan — bosib kiriting'), findsOneWidget);
     expect(find.textContaining('olingan narxi yo‘q — hisobga kirmadi'), findsOneWidget);
     expect(find.text('Qanday hisoblanadi?'), findsOneWidget);
-  });
-
-  testWidgets('Foyda sahifasi (keng ekran): to‘rt quti va jadval', (tester) async {
-    final id = await soldCar(tester, price: 9500);
-    costs.expenses[id] = [exp(id, purchaseExpenseTitle, 8000), exp(id, 'Ta’mir', 300)];
-    await open(tester, const Scaffold(body: ProfitScreen()), width: 2400);
-    for (final t in ['1. Olingan narxi', '2. Qilingan xarajatlar', '3. Sotilgan narxi', '4. Foyda']) {
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
-    for (final t in ['Olingan narxi', 'Xarajat', 'Sotilgan narxi', 'Foyda']) {
-      expect(find.text(t), findsWidgets, reason: t);
-    }
-    expect(find.text('1 200'), findsWidgets);
+    await tester.tap(find.text('Sotilgan mashinalar · 1 ta'));
+    await settle(tester);
+    expect(find.text('Olingan narxi kiritilmagan — bosib kiriting'), findsOneWidget);
   });
 
   testWidgets('Mashina sahifasi: tannarx, xarajat qo‘shish va olingan narxini o‘zgartirish', (tester) async {

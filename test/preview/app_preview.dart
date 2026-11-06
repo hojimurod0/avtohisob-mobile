@@ -10,7 +10,6 @@ import 'package:avtosavdo/core/theme/app_theme.dart';
 import 'package:avtosavdo/core/widgets/top_toast.dart';
 import 'package:avtosavdo/features/auth/domain/entities/app_user.dart';
 import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
-import 'package:avtosavdo/features/costs/domain/entities/overhead.dart';
 import 'package:avtosavdo/features/costs/domain/logic/costs.dart' show purchaseExpenseTitle;
 import 'package:avtosavdo/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
@@ -189,7 +188,7 @@ Future<void> main() async {
   );
 }
 
-/// Foyda bo'limi uchun namuna: mashinalarning olingan narxi, ta'mir xarajatlari va umumiy xarajatlar.
+/// Foyda bo'limi uchun namuna: mashinalarning olingan narxi va ta'mir xarajatlari.
 void _seedCosts(FakeStore store, FakeCosts costs) {
   const extras = ['Ta’mir', 'Bo‘yoq ishlari', 'Hujjat rasmiylashtirish', 'Polirovka va tonirovka'];
   var i = 0;
@@ -209,9 +208,4 @@ void _seedCosts(FakeStore store, FakeCosts costs) {
     ];
     i++;
   }
-  final now = DateTime.now();
-  for (var m = 0; m < 4; m++) {
-    costs.overheads.add(Overhead(id: 'r$m', date: DateTime(now.year, now.month - m, 5), category: 'Ijara', note: 'Avtosalon maydoni', amount: 200));
-  }
-  costs.overheads.add(Overhead(id: 'a1', date: DateTime(now.year, now.month, 2), category: 'Reklama', note: 'Instagram, OLX', amount: 50));
 }
