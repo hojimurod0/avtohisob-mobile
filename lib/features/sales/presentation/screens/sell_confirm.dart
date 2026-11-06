@@ -105,7 +105,7 @@ class _SaleSummary extends StatelessWidget {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
           child: Icon(icon, size: 21, color: c.accent),
         ),
         const SizedBox(width: 12),

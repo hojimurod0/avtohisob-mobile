@@ -254,7 +254,7 @@ class _ClientCard extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: c.okBg, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: c.accentBg, shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: Text(
                   sale.buyerName.trim().isEmpty ? '?' : sale.buyerName.trim()[0].toUpperCase(),

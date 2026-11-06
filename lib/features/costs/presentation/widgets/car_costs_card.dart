@@ -202,7 +202,7 @@ class _CostRow extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(color: warn ? c.warnBg : c.okBg, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: warn ? c.warnBg : c.accentBg, borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, size: 18, color: warn ? c.warnInk : c.accent),
           ),
           const SizedBox(width: 10),

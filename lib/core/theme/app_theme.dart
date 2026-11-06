@@ -45,6 +45,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.photo,
     required this.accent,
     required this.onAccent,
+    required this.accentBg,
     required this.okBg,
     required this.okInk,
     required this.warnBg,
@@ -71,6 +72,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color photo;
   final Color accent;
   final Color onAccent;
+
+  /// Ko'k (brend) belgi orqasidagi och fon: tanlangan element, belgi plitkasi.
+  final Color accentBg;
   final Color okBg;
   final Color okInk;
   final Color warnBg;
@@ -105,6 +109,7 @@ class AppColors extends ThemeExtension<AppColors> {
     photo: Color(0xFFEDF0F4),
     accent: Color(0xFF2F6BD3),
     onAccent: Color(0xFFFFFFFF),
+    accentBg: Color(0xFFE8F0FC),
     okBg: Color(0xFFE8F5EE),
     okInk: Color(0xFF1F8A5B),
     warnBg: Color(0xFFFDF4E6),
@@ -132,6 +137,7 @@ class AppColors extends ThemeExtension<AppColors> {
     photo: Color(0xFF242D39),
     accent: Color(0xFF5B8FE6),
     onAccent: Color(0xFFFFFFFF),
+    accentBg: Color(0xFF1D2C46),
     okBg: Color(0xFF173226),
     okInk: Color(0xFF4CC38A),
     warnBg: Color(0xFF35280F),
@@ -166,6 +172,7 @@ class AppColors extends ThemeExtension<AppColors> {
       photo: l(photo, other.photo),
       accent: l(accent, other.accent),
       onAccent: l(onAccent, other.onAccent),
+      accentBg: l(accentBg, other.accentBg),
       okBg: l(okBg, other.okBg),
       okInk: l(okInk, other.okInk),
       warnBg: l(warnBg, other.warnBg),

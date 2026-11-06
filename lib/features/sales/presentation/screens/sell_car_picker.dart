@@ -87,7 +87,7 @@ class _CarTile extends StatelessWidget {
       duration: Motion.of(context, Motion.medium),
       curve: Motion.curve,
       decoration: BoxDecoration(
-        color: c.okBg,
+        color: c.accentBg,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.accent, width: 1.5),
       ),
@@ -201,7 +201,7 @@ class _CarPickerSheet extends StatelessWidget {
                       final selected = car.id == selectedId;
                       return Panel(
                         radius: 14,
-                        color: selected ? c.okBg : null,
+                        color: selected ? c.accentBg : null,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         onTap: () => Navigator.pop(context, car),
                         child: Row(

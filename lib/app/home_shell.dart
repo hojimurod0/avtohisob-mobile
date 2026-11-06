@@ -201,9 +201,10 @@ class _BottomNav extends StatelessWidget {
           child: Container(
             height: 66,
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF131920).withValues(alpha: 0.98) : Colors.white.withValues(alpha: 0.98),
+              // Mavzu ranglari: yorug' rejimda oq karta, qorong'ida — sahifadan biroz ochroq karta.
+              color: c.card,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE2E8F0), width: 1.0),
+              border: Border.all(color: c.line, width: 1.0),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -226,21 +227,7 @@ class _BottomNav extends StatelessWidget {
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(19),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: isDark
-                                ? [c.accent.withValues(alpha: 0.22), c.accent.withValues(alpha: 0.10)]
-                                : [c.accent.withValues(alpha: 0.14), c.accent.withValues(alpha: 0.06)],
-                          ),
-                          border: Border.all(color: c.accent.withValues(alpha: isDark ? 0.38 : 0.22), width: 1.0),
-                          boxShadow: [
-                            BoxShadow(
-                              color: c.accent.withValues(alpha: isDark ? 0.20 : 0.08),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          color: c.accentBg,
                         ),
                       ),
                     ),
@@ -394,14 +381,11 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    // Tanlangan — ko'k (brend), qolganlari — bir xil kulrang (hech bir bo'lim alohida bo'yalmaydi).
     final activeColor = c.accent;
-    final isSell = tab == HomeTab.sell;
-    final inactiveColor = isSell
-        ? c.accent.withValues(alpha: isDark ? 0.75 : 0.65)
-        : (isDark ? const Color(0xFF8B949E) : const Color(0xFF64748B));
-    final activeTextColor = isDark ? Colors.white : c.ink;
+    final inactiveColor = c.muted;
+    final activeTextColor = c.accent;
 
     if (isVerticalRail) {
       return Semantics(
@@ -419,9 +403,8 @@ class _NavItem extends StatelessWidget {
               curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
               decoration: BoxDecoration(
-                color: selected ? c.accent.withValues(alpha: isDark ? 0.22 : 0.12) : Colors.transparent,
+                color: selected ? c.accentBg : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
-                border: selected ? Border.all(color: c.accent.withValues(alpha: isDark ? 0.40 : 0.25), width: 1.0) : null,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -502,7 +485,7 @@ class _NavItem extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: c.bad,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: isDark ? const Color(0xFF131920) : Colors.white, width: 1.5),
+                          border: Border.all(color: c.card, width: 1.5),
                           boxShadow: [BoxShadow(color: c.bad.withValues(alpha: 0.45), blurRadius: 4, offset: const Offset(0, 1))],
                         ),
                         child: Text(

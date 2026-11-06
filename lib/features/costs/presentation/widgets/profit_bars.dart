@@ -86,7 +86,7 @@ class _Bar extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 2),
-          decoration: BoxDecoration(color: active ? c.accent.withValues(alpha: 0.08) : null, borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: active ? c.accentBg : null, borderRadius: BorderRadius.circular(8)),
           child: Column(
             children: [
               // Ustun balandligi bo'sh joyga moslanadi: yozuvlar kattalashsa ham sig'adi.

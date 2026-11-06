@@ -318,7 +318,7 @@ class _Hero extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: car.inStock ? const Color(0xFF14503D) : c.onHero,
+                          color: car.inStock ? c.hero : c.onHero,
                         ),
                       ),
                     ),
@@ -431,7 +431,7 @@ class _Person extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
             child: Icon(Icons.person_outline_rounded, size: 22, color: c.accent),
           ),
           const SizedBox(width: 12),
@@ -456,7 +456,7 @@ class _Person extends StatelessWidget {
             IconButton(
               tooltip: 'Qo‘ng‘iroq',
               onPressed: () => callPhone(context, phone),
-              style: IconButton.styleFrom(backgroundColor: c.okBg, foregroundColor: c.accent),
+              style: IconButton.styleFrom(backgroundColor: c.accentBg, foregroundColor: c.accent),
               icon: const Icon(Icons.phone_rounded, size: 20),
             ),
         ],

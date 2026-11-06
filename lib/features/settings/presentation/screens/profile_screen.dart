@@ -272,7 +272,7 @@ class _PasswordCard extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
             child: Icon(Icons.lock_outline_rounded, size: 22, color: c.accent),
           ),
           const SizedBox(width: 12),
@@ -330,7 +330,7 @@ class _ThemePicker extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     Widget option(String label, IconData icon, bool selected, ThemeMode mode) => Expanded(
       child: Material(
-        color: selected ? c.okBg : c.card,
+        color: selected ? c.accentBg : c.card,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

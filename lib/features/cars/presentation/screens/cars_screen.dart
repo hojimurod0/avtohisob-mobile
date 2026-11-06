@@ -191,7 +191,7 @@ class CarCard extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(16)),
             child: Icon(Icons.directions_car_outlined, size: 28, color: c.accent),
           ),
           const SizedBox(width: 12),

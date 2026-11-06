@@ -204,9 +204,9 @@ Future<void> _changePassword(BuildContext context) async {
   final changed = await showDialog<bool>(context: context, builder: (_) => const _ChangePasswordDialog());
   if (changed == true && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Parol muvaffaqiyatli o‘zgartirildi ✅'),
-        backgroundColor: Color(0xFF2F6BD3),
+      SnackBar(
+        content: const Text('Parol muvaffaqiyatli o‘zgartirildi ✅'),
+        backgroundColor: context.colors.accent,
         behavior: SnackBarBehavior.floating,
       ),
     );
