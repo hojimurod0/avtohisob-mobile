@@ -364,9 +364,9 @@ class _Note extends StatelessWidget {
       [
         'Mashinaga ketgan xarajat (ta’mir, hujjat va h.k.) o‘sha mashina ',
         'sotilgandan keyin',
-        ' foyda hisobiga qo‘shiladi.',
+        // RichLine: toq o'rindagi bo'laklar qalin — shuning uchun oddiy matn bitta bo'lakda.
+        ' foyda hisobiga qo‘shiladi.${stockAmount > 0 ? ' Omborda turgan $stockCars ta mashinaga hozircha ' : ''}',
         if (stockAmount > 0) ...[
-          ' Omborda turgan $stockCars ta mashinaga hozircha ',
           formatMoney(stockAmount),
           ' xarajat qilingan — ular sotilgach hisobga kiradi.',
         ],

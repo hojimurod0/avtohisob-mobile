@@ -9,6 +9,9 @@ import 'package:avtosavdo/core/services/sms_service.dart';
 import 'package:avtosavdo/core/theme/app_theme.dart';
 import 'package:avtosavdo/core/widgets/top_toast.dart';
 import 'package:avtosavdo/features/auth/domain/entities/app_user.dart';
+import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
+import 'package:avtosavdo/features/costs/domain/entities/overhead.dart';
+import 'package:avtosavdo/features/costs/domain/logic/costs.dart' show purchaseExpenseTitle;
 import 'package:avtosavdo/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
 import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
@@ -138,8 +141,12 @@ Future<void> main() async {
     ..registerFactory(() => CancelSale(sl(), sl()))
     ..registerFactory(() => AttachPassportPhoto(sl(), sl()))
     ..registerFactory(() => UpdatePassportIds(sl()))
+    ..registerFactory(() => UpdateSellerPassportIds(sl()))
+    ..registerFactory(() => AttachSellerPassportPhoto(sl(), sl()))
+    ..registerFactory(() => PassportPhotosPending(sl()))
     ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
   await sl<DemoSeeder>()();
+  _seedCosts(store, registerFakeCosts(sl));
   final reminders = _NoReminders();
   final notifications = _Notifications(store.sales.isEmpty ? null : store.sales.first.id);
   if (Uri.base.queryParameters['light'] != null) appThemeModeNotifier.value = ThemeMode.light;
@@ -180,4 +187,31 @@ Future<void> main() async {
       ),
     ),
   );
+}
+
+/// Foyda bo'limi uchun namuna: mashinalarning olingan narxi, ta'mir xarajatlari va umumiy xarajatlar.
+void _seedCosts(FakeStore store, FakeCosts costs) {
+  const extras = ['Ta’mir', 'Bo‘yoq ishlari', 'Hujjat rasmiylashtirish', 'Polirovka va tonirovka'];
+  var i = 0;
+  for (final car in store.cars) {
+    final id = car.id!;
+    final sale = store.sales.where((s) => s.carId == id).firstOrNull;
+    final price = sale?.price ?? car.price;
+    if (price <= 0 || i % 5 == 4) {
+      i++;
+      continue; // ba'zilarida olingan narxi kiritilmagan
+    }
+    final purchase = (price * (i.isEven ? 0.86 : 0.93)).round() ~/ 10 * 10;
+    costs.expenses[id] = [
+      CarExpense(id: 'p$id', carId: id, date: car.createdAt, title: purchaseExpenseTitle, amount: purchase),
+      if (i % 3 != 2)
+        CarExpense(id: 'x$id', carId: id, date: car.createdAt.add(const Duration(days: 3)), title: extras[i % extras.length], amount: 150 + 50 * (i % 4)),
+    ];
+    i++;
+  }
+  final now = DateTime.now();
+  for (var m = 0; m < 4; m++) {
+    costs.overheads.add(Overhead(id: 'r$m', date: DateTime(now.year, now.month - m, 5), category: 'Ijara', note: 'Avtosalon maydoni', amount: 200));
+  }
+  costs.overheads.add(Overhead(id: 'a1', date: DateTime(now.year, now.month, 2), category: 'Reklama', note: 'Instagram, OLX', amount: 50));
 }
