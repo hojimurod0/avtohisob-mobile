@@ -1,6 +1,6 @@
-# AvtoDiler
+# AvtoSavdo
 
-Avtodiler uchun ilova (Android, iOS, veb): mashina ombori, naqd va nasiya sotuv, to‘lovlarni qabul qilish, qarzdorlar va kassa. Hamma ma’lumot serverda (backend API); telefonda faqat internetsiz ko‘rish uchun nusxa saqlanadi.
+Avtosalon uchun ilova (Android, iOS, veb): mashina ombori, naqd va nasiya sotuv, to‘lovlarni qabul qilish, qarzdorlar, foyda va xarajatlar. Hamma ma’lumot serverda (backend API); telefonda faqat internetsiz ko‘rish uchun nusxa saqlanadi.
 
 ## 1. Ishga tushirish
 
@@ -114,7 +114,7 @@ iOS (App Store) — Mac va Apple Developer akkaunt kerak:
 
 1. Server HTTPS va domenda bo‘lishi shart (App Store IP manzilli HTTP serverga ruxsat bermaydi).
 2. Firebase konsolidan `GoogleService-Info.plist` ni `ios/Runner/` ga qo‘ying (git'ga kirmaydi). Firebase'da APNs kalitini yuklang.
-3. Xcode'da `ios/Runner.xcworkspace` → Signing & Capabilities: jamoa, Bundle ID `uz.muhandisman.avtodiler`, Push Notifications va Background Modes → Remote notifications.
+3. Xcode'da `ios/Runner.xcworkspace` → Signing & Capabilities: jamoa, Bundle ID `uz.avtosavdo.mobile`, Push Notifications va Background Modes → Remote notifications.
 4. Yig‘ish va yuklash:
 
 ```bash

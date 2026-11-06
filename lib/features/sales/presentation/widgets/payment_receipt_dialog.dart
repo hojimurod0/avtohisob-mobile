@@ -93,7 +93,7 @@ class PaymentReceiptDialog extends StatelessWidget {
     }
     buffer
       ..writeln('--------------------------------')
-      ..writeln('“Avtodiller” hisob tizimi orqali qayd etildi.');
+      ..writeln('“AvtoSavdo” hisob tizimi orqali qayd etildi.');
     return buffer.toString();
   }
 
