@@ -16,6 +16,10 @@ abstract final class ApiEndpoints {
   // Kimdan olingani pasport rasmi (v1.6.0): POST — yuklash, GET — ko'rish (token bilan).
   static String carSellerPassportPhoto(int id) => '/cars/${IdRegistry.toUuid(id)}/passport-photo';
   static String carSellerPassportPhotoBack(int id) => '/cars/${IdRegistry.toUuid(id)}/passport-photo-back';
+  // Mashina xarajatlari (olingan narx ham — "Mashina olingan narxi" yozuvi): GET — ro'yxat, POST — qo'shish.
+  static String carExpenses(int carId) => '/cars/${IdRegistry.toUuid(carId)}/expenses';
+  // Xarajat identifikatori serverdagidek (satr) yuboriladi.
+  static String expense(String id) => '/expenses/${Uri.encodeComponent(id)}';
 
   // Sotuvlar
   static const String sales = '/sales';

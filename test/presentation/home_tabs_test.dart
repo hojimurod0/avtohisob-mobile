@@ -90,6 +90,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   late FakeStore store;
+  late FakeCosts costs;
 
   setUpAll(_loadFonts);
 
@@ -113,6 +114,7 @@ void main() {
       ..registerFactory(() => CancelSale(sl(), sl()))
       ..registerFactory(() => PassportPhotosPending(sl()))
       ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
+    costs = registerFakeCosts(sl);
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -213,5 +215,15 @@ void main() {
     await settle(tester);
     final overdue = plan.where((s) => find.text(s.buyerName).evaluate().isNotEmpty);
     if (overdue.isNotEmpty) expect(find.byType(SearchBox).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Foyda bo‘limi pastki menyuda: ochilganda xarajatlar yuklanadi', (tester) async {
+    await openHome(tester);
+    expect(costs.requested, isEmpty, reason: 'bo‘lim ochilmaguncha so‘rov yo‘q');
+    await tester.tap(find.text('Foyda').last);
+    await settle(tester);
+    expect(pageTitle(tester, 'Foyda va xarajatlar'), isNotNull);
+    expect(find.text('4. Foyda'), findsOneWidget);
+    expect(costs.requested, isNotEmpty);
   });
 }

@@ -65,6 +65,7 @@ void main() {
       ..registerFactory(() => CancelSale(sl(), sl()))
       ..registerFactory(() => AttachPassportPhoto(sl(), sl()))
       ..registerFactory(() => UpdatePassportIds(sl()));
+    registerFakeCosts(sl);
   });
 
   Future<void> settle(WidgetTester tester) async {

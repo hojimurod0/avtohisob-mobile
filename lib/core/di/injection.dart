@@ -3,6 +3,11 @@ import 'package:get_it/get_it.dart';
 import '../events/data_changes.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/cars/data/datasources/inventory_remote_data_source.dart';
+import '../../features/costs/data/datasources/expenses_remote_data_source.dart';
+import '../../features/costs/data/repositories/local_overheads_repository.dart';
+import '../../features/costs/data/repositories/remote_car_expenses_repository.dart';
+import '../../features/costs/domain/repositories/costs_repositories.dart';
+import '../../features/costs/domain/usecases/costs_usecases.dart';
 import '../../features/sales/data/datasources/sales_remote_data_source.dart';
 import '../../features/settings/data/datasources/settings_remote_data_source.dart';
 import '../../features/notifications/data/datasources/notifications_remote_data_source.dart';
@@ -60,6 +65,7 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<SalesRemoteDataSource>(() => SalesRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<SettingsRemoteDataSource>(() => SettingsRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<NotificationsRemoteDataSource>(() => NotificationsRemoteDataSourceImpl(sl()))
+    ..registerLazySingleton<ExpensesRemoteDataSource>(() => ExpensesRemoteDataSourceImpl(sl()))
     ..registerLazySingleton(DataChanges.new);
 
   // ---- Data: repozitoriylar ----
@@ -67,6 +73,16 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<InventoryRepository>(() => RemoteInventoryRepository(remote: sl(), changes: sl()))
     ..registerLazySingleton<SalesRepository>(
       () => RemoteSalesRepository(remote: sl(), changes: sl(), deviceToken: () => sl<PushService>().currentToken),
+    )
+    ..registerLazySingleton<CarExpensesRepository>(() => RemoteCarExpensesRepository(remote: sl(), changes: sl()))
+    // Umumiy xarajatlar serverda hali yo'q — shu telefonda, har avtosalon hisobi uchun alohida.
+    ..registerLazySingleton<OverheadsRepository>(
+      () => LocalOverheadsRepository(
+        owner: () async {
+          final user = await sl<AuthRepository>().savedUser();
+          return '${user?.dealershipId ?? user?.id ?? ''}';
+        },
+      ),
     )
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(remote: sl(), config: sl(), session: sl()))
     ..registerLazySingleton<SettingsRepository>(() => SettingsRepositoryImpl(remote: sl(), config: sl()))
@@ -100,6 +116,15 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => DeleteCar(sl()))
     ..registerFactory(() => UpdateSellerPassportIds(sl()))
     ..registerFactory(() => AttachSellerPassportPhoto(sl(), sl()))
+    // Foyda va xarajatlar
+    ..registerFactory(() => GetCarExpenses(sl()))
+    ..registerFactory(() => LoadCarsExpenses(sl()))
+    ..registerFactory(() => AddCarExpense(sl()))
+    ..registerFactory(() => DeleteCarExpense(sl()))
+    ..registerFactory(() => SetPurchasePrice(sl()))
+    ..registerFactory(() => GetOverheads(sl()))
+    ..registerFactory(() => AddOverhead(sl()))
+    ..registerFactory(() => DeleteOverhead(sl()))
     // Sotuv va to'lovlar
     ..registerFactory(() => SellCar(sl(), sl()))
     ..registerFactory(() => AddPayment(sl()))

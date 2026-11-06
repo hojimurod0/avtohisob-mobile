@@ -19,6 +19,8 @@ class Car extends Equatable {
     this.sellerPassportPinfl = '',
     this.sellerPassportPhoto = '',
     this.sellerPassportPhotoBack = '',
+    this.purchasePrice = 0,
+    this.totalExpenses,
     required this.createdAt,
   });
 
@@ -44,6 +46,13 @@ class Car extends Equatable {
   /// Telefondagi fayl yo'li yoki serverdagi manzil; bo'sh — rasm yo'q.
   final String sellerPassportPhoto;
   final String sellerPassportPhotoBack;
+
+  /// Serverdagi `purchase_price` (bo'lsa). Asosiy olingan narx — "Mashina olingan narxi" xarajati (`costs` bo'limi).
+  final int purchasePrice;
+
+  /// Serverdagi `total_expenses`: mashinaning barcha xarajatlari yig'indisi (olingan narx yozuvi bilan).
+  /// null — server bermadi (noma'lum), 0 — xarajat yozuvi yo'q.
+  final int? totalExpenses;
   final DateTime createdAt;
 
   bool get inStock => status == CarStatus.stock;
@@ -78,6 +87,8 @@ class Car extends Equatable {
     String? sellerPassportPinfl,
     String? sellerPassportPhoto,
     String? sellerPassportPhotoBack,
+    int? purchasePrice,
+    int? totalExpenses,
     DateTime? createdAt,
   }) => Car(
     id: id ?? this.id,
@@ -93,6 +104,8 @@ class Car extends Equatable {
     sellerPassportPinfl: sellerPassportPinfl ?? this.sellerPassportPinfl,
     sellerPassportPhoto: sellerPassportPhoto ?? this.sellerPassportPhoto,
     sellerPassportPhotoBack: sellerPassportPhotoBack ?? this.sellerPassportPhotoBack,
+    purchasePrice: purchasePrice ?? this.purchasePrice,
+    totalExpenses: totalExpenses ?? this.totalExpenses,
     createdAt: createdAt ?? this.createdAt,
   );
 
@@ -111,6 +124,8 @@ class Car extends Equatable {
     sellerPassportPinfl,
     sellerPassportPhoto,
     sellerPassportPhotoBack,
+    purchasePrice,
+    totalExpenses,
     createdAt,
   ];
 }

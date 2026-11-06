@@ -26,6 +26,7 @@ void main() {
       ..registerSingleton<PhotoRepository>(photos)
       ..registerSingleton<PassportImageRepository>(FakePassportImages())
       ..registerFactory(() => SaveCar(sl()));
+    registerFakeCosts(sl);
   });
 
   /// Forma "Mashinalar" sahifasidan ochilgandek: saqlangach orqaga qaytadi.

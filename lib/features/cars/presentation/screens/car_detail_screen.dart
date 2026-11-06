@@ -26,6 +26,9 @@ import '../widgets/car_actions_menu.dart';
 import './car_form_screen.dart';
 import './cars_screen.dart' show PlateBadge;
 import '../../../../core/utils/launchers.dart';
+import '../../../costs/domain/logic/costs.dart' show expensesStale;
+import '../../../costs/presentation/bloc/car_costs_cubit.dart';
+import '../../../costs/presentation/widgets/car_costs_card.dart';
 
 /// Mashina: nomi, yili, davlat raqami. Omborda bo'lsa — "Sotish", sotilgan bo'lsa — kimga sotilgani.
 class CarDetailScreen extends StatelessWidget {
@@ -35,14 +38,28 @@ class CarDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => CarDetailCubit(carId: carId, deleteCar: sl(), updateSellerIds: sl(), attachSellerPhoto: sl()),
-      child: ActionFeedback<CarDetailCubit, ActionState>(
-        select: (s) => s,
-        onSuccess: (context, action) {
-          if (action.result == CarDetailCubit.deleted) Navigator.pop(context);
-        },
-        child: _CarDetailView(carId: carId),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => CarDetailCubit(carId: carId, deleteCar: sl(), updateSellerIds: sl(), attachSellerPhoto: sl())),
+        BlocProvider(
+          create: (_) => CarCostsCubit(
+            carId: carId,
+            getExpenses: sl(),
+            addExpense: sl(),
+            deleteExpense: sl(),
+            setPurchasePrice: sl(),
+          )..load(),
+        ),
+      ],
+      child: ActionFeedback<CarCostsCubit, CarCostsState>(
+        select: (s) => s.action,
+        child: ActionFeedback<CarDetailCubit, ActionState>(
+          select: (s) => s,
+          onSuccess: (context, action) {
+            if (action.result == CarDetailCubit.deleted) Navigator.pop(context);
+          },
+          child: _CarDetailView(carId: carId),
+        ),
       ),
     );
   }
@@ -96,6 +113,7 @@ class _CarDetailView extends StatelessWidget {
     const skeletonRows = 4;
     return Scaffold(
       body: AppRefresh(
+        onRefresh: () => context.read<CarCostsCubit>().load(refresh: true),
         child: Column(
           children: [
             ScreenHeader(
@@ -195,6 +213,18 @@ class _CarDetailView extends StatelessWidget {
                               ],
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 14),
+                        // Tannarx va foyda: saytda (yoki boshqa telefonda) xarajat o'zgarsa — ro'yxat qayta yuklanadi.
+                        BlocListener<InventoryBloc, InventoryState>(
+                          listenWhen: (a, b) => a.carById(carId)?.totalExpenses != b.carById(carId)?.totalExpenses,
+                          listener: (context, inventory) {
+                            final costs = context.read<CarCostsCubit>();
+                            final fresh = inventory.carById(carId);
+                            final list = costs.state.expenses;
+                            if (fresh != null && list != null && expensesStale(fresh, list)) costs.load(refresh: true);
+                          },
+                          child: CarCostsCard(car: car, sale: sale),
                         ),
                         if (car.inStock) ...[
                           const SizedBox(height: 18),

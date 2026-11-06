@@ -12,7 +12,10 @@ class SaveCar {
   final InventoryRepository _inventory;
 
   /// false — mashina saqlandi, lekin pasport rasmi serverga yuklanmadi (mashina sahifasidan qayta yuklanadi).
-  Future<bool> call(Car car) async {
+  Future<bool> call(Car car) async => (await save(car)).photosOk;
+
+  /// [call] bilan bir xil, lekin saqlangan mashina ID si ham qaytadi (yangi mashinaga olingan narxini yozish uchun).
+  Future<({int id, bool photosOk})> save(Car car) async {
     final cars = await _inventory.getCars();
     final errors = validateCar(car, others: cars);
     if (errors.isNotEmpty) throw CarValidationFailure(errors);
@@ -25,7 +28,7 @@ class SaveCar {
       await _inventory.updateCar(car);
       id = car.id!;
     }
-    return !_inventory.sellerPhotosPending(id);
+    return (id: id, photosOk: !_inventory.sellerPhotosPending(id));
   }
 }
 

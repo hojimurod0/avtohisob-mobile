@@ -2,6 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:avtosavdo/core/error/app_failure.dart';
+import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
+import 'package:avtosavdo/features/costs/domain/entities/overhead.dart';
+import 'package:avtosavdo/features/costs/domain/repositories/costs_repositories.dart';
+import 'package:avtosavdo/features/costs/domain/usecases/costs_usecases.dart';
+import 'package:get_it/get_it.dart';
 import 'package:avtosavdo/features/cars/domain/entities/car.dart';
 import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
 import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
@@ -203,4 +208,63 @@ class FakePassportImages implements PassportImageRepository {
 
   @override
   void clear() => cleared++;
+}
+
+/// Xotiradagi mashina xarajatlari va umumiy xarajatlar.
+class FakeCosts implements CarExpensesRepository, OverheadsRepository {
+  final expenses = <int, List<CarExpense>>{};
+  final overheads = <Overhead>[];
+  final requested = <int>[];
+  final _changes = StreamController<void>.broadcast();
+  int _next = 1;
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  Future<List<CarExpense>> getExpenses(int carId, {bool refresh = false}) async {
+    requested.add(carId);
+    return List.of(expenses[carId] ?? const <CarExpense>[]);
+  }
+
+  @override
+  Future<void> addExpense({required int carId, required DateTime date, required String title, required int amount}) async {
+    (expenses[carId] ??= []).add(CarExpense(id: 'e${_next++}', carId: carId, date: date, title: title, amount: amount));
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> deleteExpense(CarExpense expense) async {
+    expenses[expense.carId]?.removeWhere((e) => e.id == expense.id);
+    _changes.add(null);
+  }
+
+  @override
+  Future<List<Overhead>> getOverheads() async => List.of(overheads)..sort((a, b) => b.date.compareTo(a.date));
+
+  @override
+  Future<void> addOverhead(Overhead overhead) async {
+    overheads.add(Overhead(id: 'o${_next++}', date: overhead.date, category: overhead.category, note: overhead.note, amount: overhead.amount));
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> deleteOverhead(String id) async => overheads.removeWhere((o) => o.id == id);
+}
+
+/// Foyda va xarajatlar use case'larini [sl] ga ro'yxatdan o'tkazadi (ekran testlari uchun).
+FakeCosts registerFakeCosts(GetIt sl, [FakeCosts? costs]) {
+  final c = costs ?? FakeCosts();
+  sl
+    ..registerSingleton<CarExpensesRepository>(c)
+    ..registerSingleton<OverheadsRepository>(c)
+    ..registerFactory(() => GetCarExpenses(sl()))
+    ..registerFactory(() => LoadCarsExpenses(sl()))
+    ..registerFactory(() => AddCarExpense(sl()))
+    ..registerFactory(() => DeleteCarExpense(sl()))
+    ..registerFactory(() => SetPurchasePrice(sl()))
+    ..registerFactory(() => GetOverheads(sl()))
+    ..registerFactory(() => AddOverhead(sl()))
+    ..registerFactory(() => DeleteOverhead(sl()));
+  return c;
 }

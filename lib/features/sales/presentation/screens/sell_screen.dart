@@ -9,6 +9,7 @@ import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/format.dart';
 import '../../../cars/domain/entities/car.dart';
 import '../../../cars/presentation/screens/car_form_screen.dart';
+import '../../../costs/presentation/widgets/sale_profit_hint.dart';
 import '../../../../core/bloc/action_cubit.dart';
 import '../../../cars/presentation/bloc/inventory_bloc.dart';
 import '../bloc/sales_bloc.dart';
@@ -387,6 +388,8 @@ class _SellFormViewState extends State<_SellFormView> {
                           errorText: priceError,
                           onChanged: (v) => cubit.priceChanged(parseMoney(v)),
                         ),
+                        // Tannarx ma'lum bo'lsa: shu narxda qancha foyda (yoki zarar).
+                        if (car?.id != null && s.price > 0) SaleProfitHint(car: car!, price: s.price),
                         AnimatedSize(
                           duration: Motion.of(context, Motion.medium),
                           curve: Motion.curve,

@@ -2,6 +2,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/app_failure.dart';
+import '../../../costs/domain/logic/costs.dart' show carCostOf;
+import '../../../costs/domain/usecases/costs_usecases.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/logic/car_validation.dart';
 import '../../domain/usecases/inventory_usecases.dart';
@@ -9,30 +11,55 @@ import '../../../../core/bloc/action_cubit.dart';
 import '../../../sales/presentation/widgets/passport_photo.dart' show PassportImage;
 
 class CarFormState extends Equatable {
-  const CarFormState({this.errors = const {}, this.action = const ActionState()});
+  const CarFormState({this.errors = const {}, this.action = const ActionState(), this.purchasePrice});
 
   /// Maydon ostida ko'rsatiladigan xatolar.
   final Map<CarField, String> errors;
   final ActionState action;
 
-  CarFormState copyWith({Map<CarField, String>? errors, ActionState? action}) =>
-      CarFormState(errors: errors ?? this.errors, action: action ?? this.action);
+  /// Tahrirlashda serverdan o'qilgan olingan narxi (null — hali o'qilmagan yoki yangi mashina).
+  final int? purchasePrice;
+
+  CarFormState copyWith({Map<CarField, String>? errors, ActionState? action, int? purchasePrice}) => CarFormState(
+    errors: errors ?? this.errors,
+    action: action ?? this.action,
+    purchasePrice: purchasePrice ?? this.purchasePrice,
+  );
 
   @override
-  List<Object?> get props => [errors, action];
+  List<Object?> get props => [errors, action, purchasePrice];
 }
 
 class CarFormCubit extends Cubit<CarFormState> {
-  CarFormCubit({required SaveCar saveCar}) : _saveCar = saveCar, super(const CarFormState());
+  CarFormCubit({required SaveCar saveCar, GetCarExpenses? getExpenses, SetPurchasePrice? setPurchasePrice})
+    : _saveCar = saveCar,
+      _getExpenses = getExpenses,
+      _setPurchasePrice = setPurchasePrice,
+      super(const CarFormState());
 
   final SaveCar _saveCar;
+  final GetCarExpenses? _getExpenses;
+  final SetPurchasePrice? _setPurchasePrice;
+
+  /// Tahrirlash: olingan narxini xarajatlardan o'qiydi ("Mashina olingan narxi" yozuvi).
+  Future<void> loadPurchasePrice(Car car) async {
+    if (car.id == null || _getExpenses == null) return;
+    try {
+      final list = await _getExpenses(car.id!);
+      if (!isClosed) emit(state.copyWith(purchasePrice: carCostOf(car: car, expenses: list).purchase));
+    } catch (_) {
+      // Internet yo'q — maydon bo'sh qoladi; bo'sh qoldirilsa olingan narxi o'zgartirilmaydi.
+    }
+  }
 
   /// Foydalanuvchi maydonni tuzatganda uning xatosi yo'qoladi.
   void fieldEdited(CarField field) {
     if (state.errors.containsKey(field)) emit(state.copyWith(errors: Map.of(state.errors)..remove(field)));
   }
 
-  Future<void> save(Car car) async {
+  /// [purchasePrice] — olingan narxi o'zgargan bo'lsa (null — o'zgartirilmaydi). Avval mashina saqlanadi,
+  /// keyin "Mashina olingan narxi" xarajati almashtiriladi.
+  Future<void> save(Car car, {int? purchasePrice}) async {
     if (state.action.isBusy) return;
     // Avval tez tekshiruv: xato bo'lsa serverga murojaat qilinmaydi.
     final local = validateCar(car);
@@ -47,9 +74,20 @@ class CarFormCubit extends Cubit<CarFormState> {
     }
     emit(state.copyWith(errors: const {}, action: state.action.next(ActionStatus.busy)));
     try {
-      final photosOk = await _saveCar(car);
+      final saved = await _saveCar.save(car);
+      final photosOk = saved.photosOk;
       PassportImage.refresh();
-      final message = !photosOk
+      var purchaseOk = true;
+      if (purchasePrice != null && _setPurchasePrice != null) {
+        try {
+          await _setPurchasePrice(carId: saved.id, amount: purchasePrice, date: car.createdAt);
+        } catch (_) {
+          purchaseOk = false;
+        }
+      }
+      final message = !purchaseOk
+          ? 'Mashina saqlandi, lekin olingan narxi saqlanmadi. Mashina sahifasidan qayta kiriting'
+          : !photosOk
           ? 'Ma’lumot saqlandi, lekin pasport rasmi yuklanmadi. Mashina sahifasidan qayta yuklang'
           : car.id == null
           ? 'Mashina omborga qo‘shildi'

@@ -8,13 +8,14 @@ import '../core/utils/format.dart';
 import '../features/cars/presentation/bloc/inventory_bloc.dart';
 import '../features/cars/presentation/screens/cars_screen.dart';
 import '../features/clients/presentation/screens/clients_screen.dart';
+import '../features/costs/presentation/screens/profit_screen.dart';
 import '../features/settings/presentation/screens/profile_screen.dart';
 import '../features/sales/presentation/screens/sell_screen.dart';
 import '../features/sales/presentation/bloc/sales_bloc.dart';
 import '../core/widgets/header_actions.dart';
 import '../core/widgets/responsive.dart';
 
-enum HomeTab { cars, sell, clients, profile }
+enum HomeTab { cars, sell, clients, profit, profile }
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -131,10 +132,18 @@ class _TabPages extends StatelessWidget {
               index: switch (tab) {
                 HomeTab.sell => 1,
                 HomeTab.clients => 2,
-                HomeTab.profile => 3,
+                HomeTab.profit => 3,
+                HomeTab.profile => 4,
                 _ => 0,
               },
-              children: const [CarsScreen(), SellTab(), ClientsScreen(), ProfileScreen()],
+              children: [
+                const CarsScreen(),
+                const SellTab(),
+                const ClientsScreen(),
+                // Foyda sahifasi birinchi ochilganda quriladi: xarajatlar keraksiz yuklanmasin.
+                _LazyTab(visible: tab == HomeTab.profit, child: const ProfitScreen()),
+                const ProfileScreen(),
+              ],
             ),
           ),
         ),
@@ -143,11 +152,12 @@ class _TabPages extends StatelessWidget {
   }
 }
 
-/// Mobil ilova: mashina olish, sotish va mijozlar. Hisobot — veb-saytda ([AppInfo.webUrl]).
+/// Mobil ilova: mashina olish, sotish, mijozlar va foyda. To'liq hisobot — veb-saytda ([AppInfo.webUrl]).
 const _tabs = [
   (HomeTab.cars, Icons.directions_car_outlined, Icons.directions_car_rounded, 'Mashinalar'),
   (HomeTab.sell, Icons.handshake_outlined, Icons.handshake_rounded, 'Sotish'),
   (HomeTab.clients, Icons.people_outline_rounded, Icons.people_rounded, 'Mijozlar'),
+  (HomeTab.profit, Icons.insights_outlined, Icons.insights_rounded, 'Foyda'),
   (HomeTab.profile, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
 ];
 
@@ -576,6 +586,27 @@ class _LoadErrorBanner extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Bo'lim birinchi marta ko'ringanda quriladi, keyin holati saqlanadi.
+class _LazyTab extends StatefulWidget {
+  const _LazyTab({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  State<_LazyTab> createState() => _LazyTabState();
+}
+
+class _LazyTabState extends State<_LazyTab> {
+  late bool _built = widget.visible;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.visible) _built = true;
+    return _built ? widget.child : const SizedBox.shrink();
   }
 }
 

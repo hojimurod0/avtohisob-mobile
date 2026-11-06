@@ -24,6 +24,8 @@ class CarDto {
     this.sellerPassportPinfl = '',
     this.sellerPassportPhoto = '',
     this.sellerPassportPhotoBack = '',
+    this.purchasePrice = 0,
+    this.totalExpenses,
     this.createdAt,
   });
 
@@ -59,6 +61,12 @@ class CarDto {
   final String sellerPassportPhoto;
   @JsonKey(fromJson: strFrom)
   final String sellerPassportPhotoBack;
+
+  /// Tannarx xulosasi (bo'lsa): `purchase_price` va barcha xarajatlar yig'indisi `total_expenses`.
+  @JsonKey(fromJson: intFrom)
+  final int purchasePrice;
+  @JsonKey(fromJson: intOrNull)
+  final int? totalExpenses;
   @JsonKey(fromJson: dateOrNull)
   final DateTime? createdAt;
 
@@ -79,6 +87,8 @@ class CarDto {
     sellerPassportPinfl: sellerPassportPinfl.trim(),
     sellerPassportPhoto: sellerPassportPhoto,
     sellerPassportPhotoBack: sellerPassportPhotoBack,
+    purchasePrice: purchasePrice,
+    totalExpenses: totalExpenses,
     createdAt: createdAt ?? DateTime.now(),
   );
 

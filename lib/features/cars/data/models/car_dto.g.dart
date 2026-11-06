@@ -30,6 +30,10 @@ CarDto _$CarDtoFromJson(Map<String, dynamic> json) => CarDto(
   sellerPassportPhotoBack: json['seller_passport_photo_back'] == null
       ? ''
       : strFrom(json['seller_passport_photo_back']),
+  purchasePrice: json['purchase_price'] == null
+      ? 0
+      : intFrom(json['purchase_price']),
+  totalExpenses: intOrNull(json['total_expenses']),
   createdAt: dateOrNull(json['created_at']),
 );
 

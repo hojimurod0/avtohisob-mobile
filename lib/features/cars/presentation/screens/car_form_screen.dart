@@ -28,7 +28,11 @@ class CarFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => CarFormCubit(saveCar: sl()),
+      create: (_) {
+        final cubit = CarFormCubit(saveCar: sl(), getExpenses: sl(), setPurchasePrice: sl());
+        if (car != null) cubit.loadPurchasePrice(car!);
+        return cubit;
+      },
       child: _CarFormView(car: car),
     );
   }
@@ -54,6 +58,12 @@ class _CarFormViewState extends State<_CarFormView> {
   /// Tahrirlanayotgan mashina avvaldan raqamsiz edi — serverdagi noyob qiymati o'zgartirilmaydi.
   late bool _wasNoPlate;
   late final TextEditingController _price;
+
+  /// Olingan narxi (ixtiyoriy): foyda hisobi uchun. Tahrirlashda serverdan o'qilgach to'ldiriladi.
+  final _purchase = TextEditingController();
+
+  /// Foydalanuvchi olingan narxini o'zi yozdi — serverdan kelgan qiymat ustidan yozilmaydi.
+  bool _purchaseEdited = false;
 
   /// Kimdan olindi: ism va telefon.
   late final TextEditingController _sellerName;
@@ -100,7 +110,7 @@ class _CarFormViewState extends State<_CarFormView> {
 
   @override
   void dispose() {
-    for (final c in [_model, _year, _plate, _price, _sellerName, _sellerPhone, _docNumber, _pinfl]) {
+    for (final c in [_model, _year, _plate, _price, _purchase, _sellerName, _sellerPhone, _docNumber, _pinfl]) {
       c.dispose();
     }
     // Saqlanmay yopilgan forma — olingan rasmlar telefonda qolib ketmasin.
@@ -176,7 +186,14 @@ class _CarFormViewState extends State<_CarFormView> {
     if (missing.isNotEmpty || phoneError != null || passportInvalid) return;
 
     final old = widget.car;
+    // Olingan narxi faqat o'zgargan bo'lsa yoziladi (bo'sh qoldirilgan yangi mashinada — yozilmaydi).
+    final purchaseVal = parseMoney(_purchase.text);
+    final loadedPurchase = context.read<CarFormCubit>().state.purchasePrice;
+    final int? purchase = old == null || loadedPurchase == null
+        ? (purchaseVal > 0 ? purchaseVal : null)
+        : (purchaseVal != loadedPurchase ? purchaseVal : null);
     await context.read<CarFormCubit>().save(
+      purchasePrice: purchase,
       Car(
         id: old?.id,
         model: _model.text.trim(),
@@ -276,6 +293,22 @@ class _CarFormViewState extends State<_CarFormView> {
                           hint: 'Masalan: 8 000 (ixtiyoriy)',
                           errorText: err(CarField.price),
                           onChanged: (_) => _edited(CarField.price),
+                        ),
+                        const SizedBox(height: 16),
+                        BlocListener<CarFormCubit, CarFormState>(
+                          listenWhen: (a, b) => a.purchasePrice != b.purchasePrice,
+                          listener: (_, s) {
+                            final p = s.purchasePrice ?? 0;
+                            if (!_purchaseEdited && p > 0) _purchase.text = formatMoney(p);
+                          },
+                          child: LabeledField(
+                            label: 'Olingan narxi',
+                            controller: _purchase,
+                            money: true,
+                            hint: 'Masalan: 7 000 (ixtiyoriy)',
+                            helperText: 'Mashina necha pulga olingani — foyda shundan hisoblanadi',
+                            onChanged: (_) => _purchaseEdited = true,
+                          ),
                         ),
                         const SizedBox(height: 24),
                         // Kimdan olindi — sotuvdagi xaridor kabi: ism, telefon va pasport.
