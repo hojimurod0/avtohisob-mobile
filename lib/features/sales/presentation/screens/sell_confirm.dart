@@ -209,7 +209,7 @@ class _SaleSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  s.months <= Sale.shortPlanMonths ? 'Mijozlar → Naqd bo‘limida ko‘rinadi' : 'Mijozlar → Nasiya bo‘limida ko‘rinadi',
+                  'Mijozlar → Nasiya bo‘limida ko‘rinadi',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.accent),
                 ),
               ] else

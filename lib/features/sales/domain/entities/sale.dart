@@ -84,11 +84,8 @@ class Sale extends Equatable {
 
   bool get isPlan => type == SaleType.plan;
 
-  /// Shu oydan kam yoki teng muddatli nasiya mijozlar ro'yxatida "Naqd" guruhida turadi (saytdagi bilan bir xil).
-  static const shortPlanMonths = 3;
-
-  /// Naqd sotuv yoki 3 oygacha bo'lgan nasiya. Shartnoma hisob-kitobi o'zgarmaydi — faqat guruhlash.
-  bool get isCashLike => !isPlan || months <= shortPlanMonths;
+  /// Naqd: pul to'liq bir yo'la berilgan. Oy kiritilgan bo'lsa (1 oy bo'lsa ham) — nasiya (saytdagi bilan bir xil).
+  bool get isCashLike => !isPlan || months <= 0;
 
   DateTime get firstDue => firstDueDate ?? addMonths(saleDate, 1);
 

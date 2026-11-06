@@ -17,12 +17,12 @@ void main() {
     expect(sale(SaleType.cash, 0).isCashLike, isTrue);
   });
 
-  test('3 oygacha nasiya ham Naqd guruhida', () {
-    expect(sale(SaleType.plan, 1).isCashLike, isTrue);
-    expect(sale(SaleType.plan, 3).isCashLike, isTrue);
+  test('1–3 oylik ham nasiya: Nasiya guruhida', () {
+    expect(sale(SaleType.plan, 1).isCashLike, isFalse);
+    expect(sale(SaleType.plan, 3).isCashLike, isFalse);
   });
 
-  test('3 oydan uzoq nasiya — Nasiya guruhida', () {
+  test('uzoq muddatli nasiya — Nasiya guruhida', () {
     expect(sale(SaleType.plan, 4).isCashLike, isFalse);
     expect(sale(SaleType.plan, 12).isCashLike, isFalse);
   });

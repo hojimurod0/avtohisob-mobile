@@ -72,7 +72,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final overdue = context.select<SalesBloc, int>((b) => b.state.overdue.length);
-    // 3 oygacha nasiya — Naqd tabida (saytdagi bilan bir xil).
+    // Pul to'liq berilgan — Naqd, oy kiritilgan (1 oy ham) — Nasiya (saytdagi bilan bir xil).
     final planCount = context.select<SalesBloc, int>((b) => b.state.sales.where((s) => !s.isCashLike).length);
     final cashCount = context.select<SalesBloc, int>((b) => b.state.sales.where((s) => s.isCashLike).length);
     final totalSold = context.select<SalesBloc, int>((b) => b.state.sales.length);
@@ -214,7 +214,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   }
 }
 
-/// Mijozlar ro'yxati (Nasiya yoki Naqd bo'yicha filtrlangan). Naqd — naqd sotuvlar va 3 oygacha nasiyalar.
+/// Mijozlar ro'yxati (Nasiya yoki Naqd bo'yicha filtrlangan). Naqd — pul to'liq bir yo'la berilgan sotuvlar.
 /// Qidiruv: ism, telefon, mashina nomi yoki davlat raqami, pasport raqami yoki JShShIR.
 bool _clientMatches(String query, InventoryState inventory, Sale sale) {
   if (query.isEmpty) return true;

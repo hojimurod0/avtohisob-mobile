@@ -241,7 +241,7 @@ class _CarPickerSheet extends StatelessWidget {
 }
 
 /// Muddat ostidagi izoh: sotuv Mijozlarning qaysi bo'limida ko'rinadi.
-/// 3 oygacha nasiya "naqd" hisoblanadi (Naqd bo'limi), undan uzoq — Nasiya bo'limi.
+/// Oy kiritilsa (1 oy bo'lsa ham) mijoz Nasiya bo'limida ko'rinadi.
 class _GroupHint extends StatelessWidget {
   const _GroupHint({required this.months});
 
@@ -250,12 +250,9 @@ class _GroupHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final cashLike = months >= 1 && months <= Sale.shortPlanMonths;
     final text = months < 1
-        ? '${Sale.shortPlanMonths} oygacha muddat Naqd bo‘limida, undan uzog‘i Nasiya bo‘limida ko‘rinadi.'
-        : cashLike
-        ? '$months oy — ${Sale.shortPlanMonths} oygacha muddat naqd hisoblanadi: mijoz Naqd bo‘limida ko‘rinadi.'
-        : '$months oy — mijoz Nasiya bo‘limida ko‘rinadi (${Sale.shortPlanMonths} oydan uzoq).';
+        ? 'Oy kiritilsa (1 oy bo‘lsa ham) mijoz Nasiya bo‘limida ko‘rinadi.'
+        : '$months oy — mijoz Nasiya bo‘limida ko‘rinadi.';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(10)),

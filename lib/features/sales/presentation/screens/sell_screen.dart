@@ -21,7 +21,7 @@ import '../../../../core/widgets/responsive.dart';
 import '../bloc/sell_cubit.dart';
 import './sold_screen.dart';
 import '../../domain/logic/passport_validation.dart' show formatDocNumber, validateDocNumber, validatePinfl;
-import '../../domain/entities/sale.dart' show Sale, SaleType;
+import '../../domain/entities/sale.dart' show SaleType;
 import '../../domain/usecases/sales_usecases.dart' show SellCar;
 import '../widgets/passport_id_fields.dart';
 import '../widgets/passport_photo.dart';
