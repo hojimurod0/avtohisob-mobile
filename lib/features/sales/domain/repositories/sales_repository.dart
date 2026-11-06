@@ -1,0 +1,39 @@
+import '../entities/payment.dart';
+import '../entities/sale.dart';
+
+/// Sotuv shartnomalari va to'lovlar manbai.
+abstract interface class SalesRepository {
+  Stream<void> get changes;
+
+  Future<List<Sale>> getSales();
+
+  Future<Sale?> getSale(int id);
+
+  Future<List<Payment>> getPayments();
+
+  Future<List<Payment>> getPaymentsOf(int saleId);
+
+  /// Mashinani "sotilgan" qiladi, shartnoma va birinchi to'lovni bitta
+  /// tranzaksiyada yozadi. Mashina allaqachon sotilgan bo'lsa [AppFailure].
+  Future<int> createSale(Sale sale, Payment? firstPayment);
+
+  /// Server rejimida server bergan kvitansiya raqamini qaytaradi (lokalda null).
+  Future<String?> addPayment(Payment payment);
+
+  Future<void> deletePayment(int id);
+
+  Future<void> voidPayment({required int id, required String reason, required DateTime at});
+
+  /// Mijoz pasportining oldi ([back] = false) yoki orqa tomoni rasmini saqlaydi (qo'shish yoki almashtirish).
+  Future<void> setPassportPhoto({required int saleId, required String path, bool back = false});
+
+  /// ID-karta raqami va JShShIR ni yangilaydi (bo'sh satr — o'chirish).
+  Future<void> updatePassportIds({required int saleId, required String number, required String pinfl});
+
+  /// Shartnoma va to'lovlarni o'chiradi, mashinani omborga qaytaradi.
+  Future<void> cancelSale(int saleId);
+
+
+  /// Shu sotuvning telefonda olingan pasport rasmlaridan biri serverga hali yetib bormagan.
+  Future<bool> passportPhotosPending(int saleId);
+}
