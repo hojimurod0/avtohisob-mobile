@@ -464,7 +464,6 @@ class _SellFormViewState extends State<_SellFormView> {
                         ),
                         const SizedBox(height: 10),
                         DateTile(label: 'Sotuv sanasi', date: s.saleDate, onTap: _pickDate),
-                        if (!widget.standalone) ...[const SizedBox(height: 20), continueButton],
                       ],
                     ),
                   ),
@@ -472,7 +471,8 @@ class _SellFormViewState extends State<_SellFormView> {
               ),
             ),
           ),
-          if (widget.standalone) BottomBar(child: continueButton),
+          // Tugma doim pastda, bosish oson: tab ichida ham, alohida sahifada ham.
+          BottomBar(child: continueButton),
         ],
       ),
     );

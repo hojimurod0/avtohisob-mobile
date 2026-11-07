@@ -524,6 +524,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
   final _next = TextEditingController();
   final _repeat = TextEditingController();
   bool _saving = false;
+  bool _show = false;
   String? _error;
 
   @override
@@ -564,10 +565,10 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     if (mounted) setState(() => _saving = false);
   }
 
-  Widget _pin(TextEditingController controller, String label, {bool autofocus = false, bool last = false}) => TextField(
+  Widget _pin(TextEditingController controller, String label, {bool autofocus = false, bool last = false, String? helper}) => TextField(
     controller: controller,
     autofocus: autofocus,
-    obscureText: true,
+    obscureText: !_show,
     keyboardType: TextInputType.number,
     // Faqat raqam; oxirgi maydonda klaviaturadagi "Tayyor" saqlaydi.
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -578,7 +579,14 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     onSubmitted: last ? (_) => _submit() : null,
     maxLength: 4,
     enabled: !_saving,
-    decoration: InputDecoration(labelText: label, hintText: '••••', counterText: ''),
+    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 6),
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: helper,
+      hintText: '••••',
+      counterText: '',
+      prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+    ),
   );
 
   @override
@@ -592,13 +600,19 @@ class _PasswordSheetState extends State<_PasswordSheet> {
           children: [
             const _SheetHeader('Parolni o‘zgartirish'),
             _pin(_current, 'Joriy parol', autofocus: true),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(child: _pin(_next, 'Yangi parol')),
-                const SizedBox(width: 12),
-                Expanded(child: _pin(_repeat, 'Takrorlang', last: true)),
-              ],
+            const SizedBox(height: 14),
+            _pin(_next, 'Yangi parol', helper: '4 ta raqam'),
+            const SizedBox(height: 14),
+            _pin(_repeat, 'Yangi parolni takrorlang', last: true),
+            const SizedBox(height: 4),
+            // Parolni ko'rsatish — adashib yozmaslik uchun.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _show = !_show),
+                icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
+                label: Text(_show ? 'Parolni yashirish' : 'Parolni ko‘rsatish'),
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
