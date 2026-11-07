@@ -128,7 +128,7 @@ void main() {
       find.text('Foyda').last,
     ].map((f) => tester.getTopLeft(f).dy).toList();
     expect(order, [...order]..sort(), reason: 'yuqoridan pastga shu tartibda');
-    expect(find.text('1 200'), findsOneWidget);
+    expect(find.text(r'$1 200'), findsOneWidget);
     expect(find.text('Xarajat qo‘shish'), findsNothing, reason: 'xarajat faqat mashina sahifasida qo‘shiladi');
     expect(find.textContaining('%'), findsNothing, reason: 'foizlar ko‘rsatilmaydi');
 
@@ -137,7 +137,7 @@ void main() {
     await settle(tester);
     expect(find.byType(ProfitCarsScreen), findsOneWidget);
     expect(find.text('Cobalt'), findsOneWidget);
-    for (final (label, value) in [('Olingan narxi', '8 000'), ('Xarajat', '300'), ('Sotilgan narxi', '9 500'), ('Foyda', '1 200')]) {
+    for (final (label, value) in [('Olingan narxi', r'$8 000'), ('Xarajat', r'$300'), ('Sotilgan narxi', r'$9 500'), ('Foyda', r'$1 200')]) {
       expect(find.text(label), findsWidgets, reason: label);
       expect(find.text(value), findsWidgets, reason: value);
     }
@@ -154,11 +154,11 @@ void main() {
     costs.expenses[id] = [exp(id, purchaseExpenseTitle, 7200)];
     await open(tester, const Scaffold(body: ProfitScreen()));
     expect(find.text('Zarar'), findsWidgets, reason: 'kartada (diagramma izohida ham bor)');
-    expect(find.text('-200'), findsOneWidget);
+    expect(find.text(r'-$200'), findsOneWidget);
     await tester.tap(find.text('Hammasi'));
     await settle(tester);
     expect(find.textContaining('Butun davr'), findsOneWidget);
-    expect(find.text('-200'), findsOneWidget);
+    expect(find.text(r'-$200'), findsOneWidget);
   });
 
   testWidgets('Foyda sahifasi: olingan narxi yo‘q mashina alohida ko‘rsatiladi', (tester) async {
@@ -180,7 +180,7 @@ void main() {
     expect(find.text('Qilingan xarajatlar'), findsOneWidget);
     expect(find.text('Sotish narxi'), findsOneWidget);
     expect(find.text('Kutilgan foyda'), findsOneWidget);
-    expect(find.text('1 200'), findsOneWidget);
+    expect(find.text(r'$1 200'), findsOneWidget);
 
     await tester.tap(find.text('Xarajat qo‘shish'));
     await settle(tester);
@@ -189,7 +189,7 @@ void main() {
     await tester.tap(find.text('Qo‘shish'));
     await settle(tester);
     expect(costs.expenses[id]!.map((e) => e.title), contains('Yuvish'));
-    expect(find.text('1 150'), findsOneWidget);
+    expect(find.text(r'$1 150'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Olingan narxini o‘zgartirish'));
     await settle(tester);
@@ -198,7 +198,7 @@ void main() {
     await settle(tester);
     expect(costs.expenses[id]!.where((e) => e.isPurchase).map((e) => e.amount), [9600]);
     expect(find.text('Zarar'), findsOneWidget);
-    expect(find.text('-450'), findsOneWidget);
+    expect(find.text(r'-$450'), findsOneWidget);
   });
 
   testWidgets('Sotish: tannarx ma’lum bo‘lsa "shu narxda foyda" (foizsiz)', (tester) async {
@@ -224,10 +224,10 @@ void main() {
     await tester.tap(find.text('sotish'));
     await settle(tester);
 
-    expect(find.text('Shu narxda foyda +1 200'), findsOneWidget);
+    expect(find.text(r'Shu narxda foyda +$1 200'), findsOneWidget);
     await tester.enterText(field('Narxi'), '8000');
     await settle(tester);
-    expect(find.text('Shu narxda zarar −300'), findsOneWidget);
+    expect(find.text(r'Shu narxda zarar −$300'), findsOneWidget);
   });
 
   testWidgets('Mashina formasi: olingan narxi xarajat sifatida saqlanadi', (tester) async {

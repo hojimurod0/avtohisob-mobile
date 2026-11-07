@@ -159,7 +159,7 @@ class _PurchaseSheet extends StatefulWidget {
 }
 
 class _PurchaseSheetState extends State<_PurchaseSheet> {
-  late final _amount = TextEditingController(text: widget.current > 0 ? formatMoney(widget.current) : '');
+  late final _amount = TextEditingController(text: widget.current > 0 ? formatMoneyPlain(widget.current) : '');
 
   @override
   void dispose() {

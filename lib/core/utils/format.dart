@@ -2,7 +2,8 @@ import 'package:flutter/services.dart';
 
 const _uzMonths = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
 
-String formatMoney(int value) {
+/// Raqam xonalarga ajratilgan, belgisiz: 4550 -> "4 550" (kiritish maydonlari va SMS uchun).
+String formatMoneyPlain(int value) {
   final digits = value.abs().toString();
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
@@ -12,10 +13,13 @@ String formatMoney(int value) {
   return value < 0 ? '-$buffer' : buffer.toString();
 }
 
-/// Summalar dollarda: 4550 → "4 550".
+/// Ekranda ko'rinadigan summa dollarda: 4550 -> "$4 550", -200 -> "-$200".
+String formatMoney(int value) => value < 0 ? '-\$${formatMoneyPlain(-value)}' : '\$${formatMoneyPlain(value)}';
+
+/// Summalar dollarda: 4550 → "$4 550".
 String formatSom(int value) => formatMoney(value);
 
-/// Narx dollarda, belgisiz: "4 550"; 1 milliondan oshsa — "1,2 mln". [withSuffix] eski chaqiruvlar uchun qoldi.
+/// Narx dollarda: "$4 550"; 1 milliondan oshsa — "1,2 mln". [withSuffix] eski chaqiruvlar uchun qoldi.
 String formatMln(int value, {bool withSuffix = true}) {
   final abs = value.abs();
   if (abs >= 1000000) {
@@ -67,7 +71,7 @@ class MoneyInputFormatter extends TextInputFormatter {
     var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return const TextEditingValue();
     if (digits.length > 13) digits = digits.substring(0, 13);
-    final text = formatMoney(int.parse(digits));
+    final text = formatMoneyPlain(int.parse(digits));
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),

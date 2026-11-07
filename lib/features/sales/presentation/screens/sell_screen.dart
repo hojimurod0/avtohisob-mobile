@@ -193,7 +193,7 @@ class _SellFormViewState extends State<_SellFormView> {
     final s = context.read<SellCubit>().state;
     _name = TextEditingController(text: s.buyerName);
     _phone = TextEditingController(text: s.buyerPhone.isNotEmpty ? s.buyerPhone : '+998 ');
-    _price = TextEditingController(text: s.price > 0 ? formatMoney(s.price) : '');
+    _price = TextEditingController(text: s.price > 0 ? formatMoneyPlain(s.price) : '');
     _down = TextEditingController();
     // Muddat qo'lda yoziladi (1 oy ham bo'lishi mumkin): boshida bo'sh.
     _months = TextEditingController();
@@ -224,7 +224,7 @@ class _SellFormViewState extends State<_SellFormView> {
     );
     if (picked == null) return;
     cubit.selectCar(picked.id!, picked.hasPrice ? picked.price : cubit.state.price);
-    if (picked.hasPrice) _price.text = formatMoney(picked.price);
+    if (picked.hasPrice) _price.text = formatMoneyPlain(picked.price);
   }
 
   /// Telefonda asosiy yo'l — kamera; galereya ham tanlash mumkin. [back] — orqa tomoni.

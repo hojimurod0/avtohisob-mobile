@@ -123,7 +123,9 @@ void main() {
 
   group('format', () {
     test('money uses spaces between thousands', () {
-      expect(formatMoney(1234567), '1 234 567');
+      expect(formatMoneyPlain(1234567), '1 234 567');
+      expect(formatMoney(1234567), r'$1 234 567');
+      expect(formatMoney(-200), r'-$200');
       expect(parseMoney('1 234 567 so‘m'), 1234567);
     });
 
@@ -132,7 +134,7 @@ void main() {
       expect(formatMln(135500000), '135,5 mln');
       expect(formatMln(135250000), '135,25 mln');
       expect(formatMln(80000000, withSuffix: false), '80 mln');
-      expect(formatMln(500000), '500 000');
+      expect(formatMln(500000), r'$500 000');
     });
   });
 }

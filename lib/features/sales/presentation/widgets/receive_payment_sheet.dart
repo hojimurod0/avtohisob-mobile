@@ -98,7 +98,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     final due = dueNow(summary);
     _due = due;
     final initial = due == null ? 0 : (due.amount < summary.remaining ? due.amount : summary.remaining);
-    _amount = TextEditingController(text: initial > 0 ? formatMoney(initial) : '');
+    _amount = TextEditingController(text: initial > 0 ? formatMoneyPlain(initial) : '');
     _note = TextEditingController();
     _selectedDate = today();
     _currency = 'UZS';

@@ -99,7 +99,7 @@ class _CarFormViewState extends State<_CarFormView> {
     _wasNoPlate = car?.id != null && isNoPlate(oldPlate);
     _plate = TextEditingController(text: _noPlate ? '' : oldPlate);
     final initialPrice = car?.price ?? 0;
-    _price = TextEditingController(text: initialPrice > 0 ? formatMoney(initialPrice) : '');
+    _price = TextEditingController(text: initialPrice > 0 ? formatMoneyPlain(initialPrice) : '');
     _sellerName = TextEditingController(text: car?.sellerName ?? '');
     _sellerPhone = TextEditingController(text: (car?.sellerPhone ?? '').isNotEmpty ? car!.sellerPhone : '+998 ');
     _docNumber = TextEditingController(text: car?.sellerPassportNumber ?? '');
@@ -299,7 +299,7 @@ class _CarFormViewState extends State<_CarFormView> {
                           listenWhen: (a, b) => a.purchasePrice != b.purchasePrice,
                           listener: (_, s) {
                             final p = s.purchasePrice ?? 0;
-                            if (!_purchaseEdited && p > 0) _purchase.text = formatMoney(p);
+                            if (!_purchaseEdited && p > 0) _purchase.text = formatMoneyPlain(p);
                           },
                           child: LabeledField(
                             label: 'Olingan narxi',

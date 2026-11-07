@@ -14,7 +14,7 @@ class SmsTemplates {
   static String _d(DateTime x) => '${x.day.toString().padLeft(2, '0')}.${x.month.toString().padLeft(2, '0')}.${x.year}';
 
   /// Summalar ilovadagidek valyuta belgisisiz yoziladi (`currencyLabel`).
-  static String _money(int v) => formatMoney(v);
+  static String _money(int v) => formatMoneyPlain(v);
 
   static String _firstName(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -172,18 +172,18 @@ class SmsTemplates {
       ..writeln('Davlat raqami: ${carPlate.isEmpty ? "—" : carPlate}')
       ..writeln('')
       ..writeln('💰 TO‘LOV SHARTLARI:')
-      ..writeln('Umumiy narx: ${formatMoney(sale.price)} $cur')
-      ..writeln('Boshlang‘ich to‘lov: ${formatMoney(sale.downPayment)} $cur')
-      ..writeln('Qoldiq summa: ${formatMoney(summary.remaining)} $cur')
+      ..writeln('Umumiy narx: ${formatMoneyPlain(sale.price)} $cur')
+      ..writeln('Boshlang‘ich to‘lov: ${formatMoneyPlain(sale.downPayment)} $cur')
+      ..writeln('Qoldiq summa: ${formatMoneyPlain(summary.remaining)} $cur')
       ..writeln('Muddat: ${sale.months} oy')
       ..writeln(
-        sale.hasCustomSchedule ? 'Oylik to‘lov: grafik bo‘yicha (pastda)' : 'Oylik to‘lov: ${formatMoney(sale.monthlyPayment)} $cur',
+        sale.hasCustomSchedule ? 'Oylik to‘lov: grafik bo‘yicha (pastda)' : 'Oylik to‘lov: ${formatMoneyPlain(sale.monthlyPayment)} $cur',
       )
       ..writeln('----------------------------------------')
       ..writeln('📅 OYLIK TO‘LOV GRAFIGI:');
 
     for (final item in summary.schedule) {
-      final status = item.state == InstallmentState.paid ? '✓ To‘langan' : '${formatMoney(item.left)} $cur';
+      final status = item.state == InstallmentState.paid ? '✓ To‘langan' : '${formatMoneyPlain(item.left)} $cur';
       buf.writeln('${item.number}-oy (${formatDate(item.dueDate)}): $status');
     }
 
