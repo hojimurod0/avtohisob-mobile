@@ -74,16 +74,23 @@ class _CarsScreenState extends State<CarsScreen> {
 
     // Sarlavha, "Mashina olish" va qidiruv joyida turadi — faqat kartalar ro'yxati aylanadi.
     return Scaffold(
+      // Profil: yon tomondan ochiladigan menyu (☰).
+      drawer: Drawer(
+        width: (MediaQuery.sizeOf(context).width * 0.92).clamp(0.0, 380.0),
+        child: const SafeArea(child: ProfileScreen(inDrawer: true)),
+      ),
       body: Column(
         children: [
           PageTitle(
             title: 'Mashinalar',
-            // ☰ — Profil (sozlamalar, avtosalon, chiqish). Pastki menyuda faqat 4 ta asosiy bo'lim.
-            leading: IconButton(
-              tooltip: 'Profil',
-              onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const Scaffold(body: ProfileScreen()))),
-              style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
-              icon: const Icon(Icons.menu_rounded, size: 28),
+            // ☰ — yon menyu: Profil (sozlamalar, avtosalon, chiqish). Pastki menyuda faqat 4 ta asosiy bo'lim.
+            leading: Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Menyu',
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
+                icon: const Icon(Icons.menu_rounded, size: 28),
+              ),
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,

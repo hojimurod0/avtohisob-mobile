@@ -1,5 +1,6 @@
 import '../../../../app/app_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_info.dart';
@@ -24,7 +25,10 @@ import '../../domain/usecases/update_settings.dart';
 /// - sozlamalar: parolni o'zgartirish (oyna) va qorong'i rejim (o'chirib-yoqgich);
 /// - eng pastda tizimdan chiqish.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.inDrawer = false});
+
+  /// Yon menyuda (☰) ochilgan: tepada yopish tugmasi bor.
+  final bool inDrawer;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -98,13 +102,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Sarlavha: o'ngda — tizimdan chiqish.
         PageTitle(
           title: 'Profil',
-          // Mashinalar sahifasidagi ☰ dan ochiladi — orqaga qaytish tugmasi.
-          leading: (ModalRoute.of(context)?.canPop ?? false)
+          // Yon menyuda: yopish tugmasi.
+          leading: widget.inDrawer
               ? IconButton(
-                  tooltip: 'Orqaga',
+                  tooltip: 'Yopish',
                   onPressed: () => Navigator.maybePop(context),
                   style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 26),
+                  icon: const Icon(Icons.close_rounded, size: 26),
                 )
               : null,
           trailing: IconButton(
@@ -276,36 +280,42 @@ class _PasswordCard extends StatelessWidget {
     return Panel(
       radius: 16,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
-            child: Icon(Icons.lock_outline_rounded, size: 22, color: c.accent),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.lock_outline_rounded, size: 22, color: c.accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Kirish paroli', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('4 xonali PIN · ••••', style: TextStyle(fontSize: 13, color: c.muted)),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Kirish paroli', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text('4 xonali PIN · ••••', style: TextStyle(fontSize: 13, color: c.muted)),
-              ],
-            ),
-          ),
-          FilledButton(
+          const SizedBox(height: 12),
+          FilledButton.icon(
             onPressed: onChange,
             style: FilledButton.styleFrom(
               backgroundColor: c.accentBg,
               foregroundColor: c.accent,
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              minimumSize: const Size(0, 44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
             ),
-            child: const Text('O‘zgartirish'),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Parolni o‘zgartirish'),
           ),
         ],
       ),
@@ -530,7 +540,10 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     final next = _next.text.trim();
     final error = !RegExp(r'^\d{4}$').hasMatch(current)
         ? 'Joriy parol 4 xonali raqam'
-        : validatePassword(next) ?? (next != _repeat.text.trim() ? 'Yangi parollar mos kelmadi' : null);
+        : validatePassword(next) ??
+              (next == current
+                  ? 'Yangi parol joriy paroldan farq qilishi kerak'
+                  : (next != _repeat.text.trim() ? 'Yangi parollar mos kelmadi' : null));
     if (error != null) {
       setState(() => _error = error);
       return;
@@ -551,11 +564,18 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     if (mounted) setState(() => _saving = false);
   }
 
-  Widget _pin(TextEditingController controller, String label, {bool autofocus = false}) => TextField(
+  Widget _pin(TextEditingController controller, String label, {bool autofocus = false, bool last = false}) => TextField(
     controller: controller,
     autofocus: autofocus,
     obscureText: true,
     keyboardType: TextInputType.number,
+    // Faqat raqam; oxirgi maydonda klaviaturadagi "Tayyor" saqlaydi.
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    textInputAction: last ? TextInputAction.done : TextInputAction.next,
+    onChanged: (_) {
+      if (_error != null) setState(() => _error = null);
+    },
+    onSubmitted: last ? (_) => _submit() : null,
     maxLength: 4,
     enabled: !_saving,
     decoration: InputDecoration(labelText: label, hintText: '••••', counterText: ''),
@@ -577,7 +597,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
               children: [
                 Expanded(child: _pin(_next, 'Yangi parol')),
                 const SizedBox(width: 12),
-                Expanded(child: _pin(_repeat, 'Takrorlang')),
+                Expanded(child: _pin(_repeat, 'Takrorlang', last: true)),
               ],
             ),
             if (_error != null) ...[
