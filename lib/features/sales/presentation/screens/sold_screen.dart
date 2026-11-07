@@ -134,8 +134,8 @@ class _SoldScreenState extends State<SoldScreen> {
                             Container(
                               width: 44,
                               height: 44,
-                              decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(12)),
-                              child: Icon(Icons.directions_car_rounded, color: c.okInk, size: 24),
+                              decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
+                              child: Icon(Icons.directions_car_rounded, color: c.accent, size: 24),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -158,10 +158,10 @@ class _SoldScreenState extends State<SoldScreen> {
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(color: sale.isPlan ? c.warnBg : c.okBg, borderRadius: BorderRadius.circular(8)),
+                              decoration: BoxDecoration(color: sale.isPlan ? c.warnBg : c.accentBg, borderRadius: BorderRadius.circular(8)),
                               child: Text(
                                 sale.isPlan ? 'Nasiya' : 'Naqd',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sale.isPlan ? c.warnInk : c.okInk),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sale.isPlan ? c.warnInk : c.accent),
                               ),
                             ),
                           ],

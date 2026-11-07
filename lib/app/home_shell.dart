@@ -9,14 +9,13 @@ import '../features/cars/presentation/bloc/inventory_bloc.dart';
 import '../features/cars/presentation/screens/cars_screen.dart';
 import '../features/clients/presentation/screens/clients_screen.dart';
 import '../features/costs/presentation/screens/profit_screen.dart';
-import '../features/settings/presentation/screens/profile_screen.dart';
 import '../features/sales/presentation/screens/sell_screen.dart';
 import '../features/sales/presentation/bloc/sales_bloc.dart';
 import '../core/widgets/header_actions.dart';
 import '../core/widgets/kit.dart' show AppLogo;
 import '../core/widgets/responsive.dart';
 
-enum HomeTab { cars, sell, clients, profit, profile }
+enum HomeTab { cars, sell, clients, profit }
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -134,7 +133,6 @@ class _TabPages extends StatelessWidget {
                 HomeTab.sell => 1,
                 HomeTab.clients => 2,
                 HomeTab.profit => 3,
-                HomeTab.profile => 4,
                 _ => 0,
               },
               children: [
@@ -143,7 +141,6 @@ class _TabPages extends StatelessWidget {
                 const ClientsScreen(),
                 // Foyda sahifasi birinchi ochilganda quriladi: xarajatlar keraksiz yuklanmasin.
                 _LazyTab(visible: tab == HomeTab.profit, child: const ProfitScreen()),
-                const ProfileScreen(),
               ],
             ),
           ),
@@ -159,7 +156,6 @@ const _tabs = [
   (HomeTab.sell, Icons.handshake_outlined, Icons.handshake_rounded, 'Sotish'),
   (HomeTab.clients, Icons.people_outline_rounded, Icons.people_rounded, 'Mijozlar'),
   (HomeTab.profit, Icons.insights_outlined, Icons.insights_rounded, 'Foyda'),
-  (HomeTab.profile, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
 ];
 
 class _BottomNav extends StatelessWidget {
@@ -226,10 +222,7 @@ class _BottomNav extends StatelessWidget {
                       bottom: 5,
                       width: itemWidth - 8,
                       child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(19),
-                          color: c.accentBg,
-                        ),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(19), color: c.accentBg),
                       ),
                     ),
                     // Bo'limlar qatori
@@ -398,10 +391,7 @@ class _NavItem extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-              decoration: BoxDecoration(
-                color: selected ? c.accentBg : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: selected ? c.accentBg : Colors.transparent, borderRadius: BorderRadius.circular(16)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

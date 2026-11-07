@@ -347,11 +347,14 @@ class BrandMark extends StatelessWidget {
 
 /// Bosh sahifadagi katta sarlavha (Mashinalarim, Mijozlar...).
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, this.subtitle, this.trailing, this.showBrand = false});
+  const PageTitle({super.key, required this.title, this.subtitle, this.trailing, this.leading, this.showBrand = false});
 
   final String title;
   final Widget? subtitle;
   final Widget? trailing;
+
+  /// Sarlavha chapidagi tugma (masalan, ☰ menyu yoki orqaga).
+  final Widget? leading;
   final bool showBrand;
 
   @override
@@ -370,6 +373,7 @@ class PageTitle extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 50),
               child: Row(
                 children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 8)],
                   Expanded(
                     child: Text(
                       title,

@@ -202,18 +202,18 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(_due.label, style: TextStyle(fontSize: 13, color: c.okInk)),
+                          child: Text(_due.label, style: TextStyle(fontSize: 13, color: c.accent)),
                         ),
                         Text(
                           formatMoney(_due.amount),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: c.okInk,
+                            color: c.accent,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -401,17 +401,17 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(14)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Yopiladigan qarzlar (${allocations.length} ta):',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.okInk),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.accent),
                         ),
                         const SizedBox(height: 6),
                         for (final alloc in allocations) ...[
-                          Text('• ${alloc.label}: ${formatMoney(alloc.amount)}', style: TextStyle(fontSize: 12, color: c.okInk)),
+                          Text('• ${alloc.label}: ${formatMoney(alloc.amount)}', style: TextStyle(fontSize: 12, color: c.accent)),
                         ],
                       ],
                     ),

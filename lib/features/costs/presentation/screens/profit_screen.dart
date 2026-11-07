@@ -230,9 +230,9 @@ class ProfitSummaryCard extends StatelessWidget {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted),
           ),
           const SizedBox(height: 4),
-          _SumRow(number: 1, label: 'Olingan narxi', value: summary.purchase),
-          _SumRow(number: 2, label: 'Xarajatlar', value: summary.expenses),
-          _SumRow(number: 3, label: 'Sotilgan narxi', value: summary.revenue),
+          _SumRow(label: 'Olingan narxi', value: summary.purchase),
+          _SumRow(label: 'Xarajatlar', value: summary.expenses),
+          _SumRow(label: 'Sotilgan narxi', value: summary.revenue),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -243,18 +243,10 @@ class ProfitSummaryCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                _NumberDot(number: 4, color: tint),
-                const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        loss ? 'Zarar' : 'Foyda',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: tint),
-                      ),
-                      Text('3 − 1 − 2', style: TextStyle(fontSize: 12, color: c.muted)),
-                    ],
+                  child: Text(
+                    loss ? 'Zarar' : 'Foyda',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: tint),
                   ),
                 ),
                 FittedBox(
@@ -294,29 +286,9 @@ class ProfitSummaryCard extends StatelessWidget {
   }
 }
 
-class _NumberDot extends StatelessWidget {
-  const _NumberDot({required this.number, required this.color});
-
-  final int number;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 24,
-    height: 24,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-    child: Text(
-      '$number',
-      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
-    ),
-  );
-}
-
 class _SumRow extends StatelessWidget {
-  const _SumRow({required this.number, required this.label, required this.value});
+  const _SumRow({required this.label, required this.value});
 
-  final int number;
   final String label;
   final int value;
 
@@ -330,8 +302,6 @@ class _SumRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _NumberDot(number: number, color: c.accent),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,

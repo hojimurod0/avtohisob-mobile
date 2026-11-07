@@ -98,6 +98,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Sarlavha: o'ngda — tizimdan chiqish.
         PageTitle(
           title: 'Profil',
+          // Mashinalar sahifasidagi ☰ dan ochiladi — orqaga qaytish tugmasi.
+          leading: (ModalRoute.of(context)?.canPop ?? false)
+              ? IconButton(
+                  tooltip: 'Orqaga',
+                  onPressed: () => Navigator.maybePop(context),
+                  style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 26),
+                )
+              : null,
           trailing: IconButton(
             tooltip: 'Tizimdan chiqish',
             onPressed: () => _logout(context),
@@ -289,8 +298,8 @@ class _PasswordCard extends StatelessWidget {
           FilledButton(
             onPressed: onChange,
             style: FilledButton.styleFrom(
-              backgroundColor: c.okBg,
-              foregroundColor: c.okInk,
+              backgroundColor: c.accentBg,
+              foregroundColor: c.accent,
               minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -349,7 +358,7 @@ class _ThemePicker extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   label,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? c.okInk : c.muted),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? c.accent : c.muted),
                 ),
               ],
             ),

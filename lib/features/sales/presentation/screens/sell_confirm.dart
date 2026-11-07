@@ -171,10 +171,10 @@ class _SaleSummary extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(8)),
                     child: Text(
                       s.isPlan ? 'Nasiya · ${s.months} oy' : 'Naqd',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.okInk),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.accent),
                     ),
                   ),
                 ],

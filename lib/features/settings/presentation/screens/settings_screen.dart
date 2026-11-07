@@ -506,10 +506,10 @@ class _NotificationSettingsCardState extends State<_NotificationSettingsCard> {
               Container(
                 width: 42,
                 height: 42,
-                decoration: BoxDecoration(color: s.enabled ? c.okBg : c.track, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: s.enabled ? c.accentBg : c.track, borderRadius: BorderRadius.circular(12)),
                 child: Icon(
                   s.enabled ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-                  color: s.enabled ? c.okInk : c.icon,
+                  color: s.enabled ? c.accent : c.icon,
                   size: 22,
                 ),
               ),
@@ -542,10 +542,10 @@ class _NotificationSettingsCardState extends State<_NotificationSettingsCard> {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(color: voice.enabled ? c.okBg : c.track, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: voice.enabled ? c.accentBg : c.track, borderRadius: BorderRadius.circular(12)),
                   child: Icon(
                     voice.enabled ? Icons.record_voice_over_rounded : Icons.voice_over_off_rounded,
-                    color: voice.enabled ? c.okInk : c.icon,
+                    color: voice.enabled ? c.accent : c.icon,
                     size: 20,
                   ),
                 ),

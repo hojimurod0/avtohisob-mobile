@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('Mashinalar ↔ Sotish: menyu yozuvlari va sarlavha joyidan siljimaydi', (tester) async {
     await openHome(tester);
-    const labels = ['Mashinalar', 'Sotish', 'Mijozlar', 'Profil'];
+    const labels = ['Mashinalar', 'Sotish', 'Mijozlar', 'Foyda'];
     final before = {for (final l in labels) l: navLabel(tester, l)};
     final titleCars = pageTitle(tester, 'Mashinalar');
 
@@ -187,7 +187,7 @@ void main() {
 
     final titleSell = pageTitle(tester, 'Sotish');
     expect(titleSell.top, titleCars.top, reason: 'sarlavha balandligi bo‘limlarda bir xil bo‘lishi kerak');
-    expect(titleSell.left, titleCars.left);
+    // Mashinalar sarlavhasi chapida ☰ (Profil) tugmasi bor — shu sabab faqat balandlik bir xil.
   });
 
   testWidgets('Mijozlar: qidiruv doim bor va ism bo‘yicha saralaydi', (tester) async {

@@ -16,6 +16,7 @@ import '../../../../core/widgets/shimmer.dart';
 import './car_detail_screen.dart';
 import './car_form_screen.dart';
 import '../widgets/car_actions_menu.dart';
+import '../../../settings/presentation/screens/profile_screen.dart';
 
 /// Birinchi sahifa: ombordagi mashinalar ro'yxati. "+" tugmasi bilan yangi mashina qo'shiladi.
 class CarsScreen extends StatefulWidget {
@@ -77,6 +78,13 @@ class _CarsScreenState extends State<CarsScreen> {
         children: [
           PageTitle(
             title: 'Mashinalar',
+            // ☰ — Profil (sozlamalar, avtosalon, chiqish). Pastki menyuda faqat 4 ta asosiy bo'lim.
+            leading: IconButton(
+              tooltip: 'Profil',
+              onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const Scaffold(body: ProfileScreen()))),
+              style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
+              icon: const Icon(Icons.menu_rounded, size: 28),
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

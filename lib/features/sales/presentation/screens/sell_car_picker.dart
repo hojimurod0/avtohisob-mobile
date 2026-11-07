@@ -73,11 +73,11 @@ class _CarTile extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: c.okInk),
+          Icon(icon, size: 15, color: c.accent),
           const SizedBox(width: 5),
           Text(
             text,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.okInk, letterSpacing: 0.3),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.accent, letterSpacing: 0.3),
           ),
         ],
       ),
@@ -116,14 +116,14 @@ class _CarTile extends StatelessWidget {
                         children: [
                           Text(
                             'Tanlangan mashina',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.okInk),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.accent),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             car.model,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.okInk, height: 1.2),
+                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.accent, height: 1.2),
                           ),
                         ],
                       ),
