@@ -84,13 +84,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _changePassword() async {
-    final changed = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (_) => const _PasswordSheet(),
-    );
+    // Ekran o'rtasida oyna (pastdan chiqadigan varaq emas).
+    final changed = await showDialog<bool>(context: context, builder: (_) => const _PasswordDialog());
     if (changed == true && mounted) showMessage(ScaffoldMessenger.of(context), 'Parol o‘zgartirildi');
   }
 
@@ -512,19 +507,21 @@ class _DealerEditSheetState extends State<_DealerEditSheet> {
 }
 
 /// Yangi parol qo'yish: joriy PIN, yangi PIN va takrori. Muvaffaqiyatli bo'lsa — true.
-class _PasswordSheet extends StatefulWidget {
-  const _PasswordSheet();
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog();
 
   @override
-  State<_PasswordSheet> createState() => _PasswordSheetState();
+  State<_PasswordDialog> createState() => _PasswordDialogState();
 }
 
-class _PasswordSheetState extends State<_PasswordSheet> {
+class _PasswordDialogState extends State<_PasswordDialog> {
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _repeat = TextEditingController();
   bool _saving = false;
-  bool _show = false;
+
+  /// Ko'zi bosilib, raqamlari ochilgan maydonlar.
+  final _visible = <TextEditingController>{};
   String? _error;
 
   @override
@@ -568,7 +565,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
   Widget _pin(TextEditingController controller, String label, {bool autofocus = false, bool last = false, String? helper}) => TextField(
     controller: controller,
     autofocus: autofocus,
-    obscureText: !_show,
+    obscureText: !_visible.contains(controller),
     keyboardType: TextInputType.number,
     // Faqat raqam; oxirgi maydonda klaviaturadagi "Tayyor" saqlaydi.
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -586,41 +583,56 @@ class _PasswordSheetState extends State<_PasswordSheet> {
       hintText: '••••',
       counterText: '',
       prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+      // Ko'z: bosilsa shu maydondagi parol ko'rinadi.
+      suffixIcon: IconButton(
+        tooltip: _visible.contains(controller) ? 'Yashirish' : 'Ko‘rsatish',
+        onPressed: () => setState(() => _visible.contains(controller) ? _visible.remove(controller) : _visible.add(controller)),
+        icon: Icon(_visible.contains(controller) ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 22),
+      ),
     ),
   );
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _SheetHeader('Parolni o‘zgartirish'),
-            _pin(_current, 'Joriy parol', autofocus: true),
-            const SizedBox(height: 14),
-            _pin(_next, 'Yangi parol', helper: '4 ta raqam'),
-            const SizedBox(height: 14),
-            _pin(_repeat, 'Yangi parolni takrorlang', last: true),
-            const SizedBox(height: 4),
-            // Parolni ko'rsatish — adashib yozmaslik uchun.
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _show = !_show),
-                icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
-                label: Text(_show ? 'Parolni yashirish' : 'Parolni ko‘rsatish'),
+    final c = context.colors;
+    return Dialog(
+      backgroundColor: c.card,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('Parolni o‘zgartirish', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                  ),
+                  IconButton(
+                    tooltip: 'Yopish',
+                    onPressed: _saving ? null : () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
               ),
-            ),
-            if (_error != null) ...[
               const SizedBox(height: 12),
-              ToneBanner(text: _error!, tone: Tone.bad, icon: Icons.error_outline_rounded),
+              _pin(_current, 'Joriy parol', autofocus: true),
+              const SizedBox(height: 14),
+              _pin(_next, 'Yangi parol', helper: '4 ta raqam'),
+              const SizedBox(height: 14),
+              _pin(_repeat, 'Yangi parolni takrorlang', last: true),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                ToneBanner(text: _error!, tone: Tone.bad, icon: Icons.error_outline_rounded),
+              ],
+              const SizedBox(height: 18),
+              BigButton(label: 'Saqlash', icon: Icons.check_rounded, busy: _saving, busyLabel: 'Saqlanmoqda', onPressed: _submit),
             ],
-            const SizedBox(height: 18),
-            BigButton(label: 'Saqlash', icon: Icons.check_rounded, busy: _saving, busyLabel: 'Saqlanmoqda', onPressed: _submit),
-          ],
+          ),
         ),
       ),
     );
