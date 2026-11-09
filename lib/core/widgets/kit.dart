@@ -304,7 +304,7 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-/// AvtoSavdo logosi: ko'k kvadrat ichida oq "AS" (yorug' va qorong'i rejimda bir xil).
+/// AvtoHisob logosi: oq kvadrat ichida "AH" (yorug' va qorong'i rejimda bir xil).
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 32});
 
@@ -314,7 +314,7 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Image.asset(asset, width: size, height: size, filterQuality: FilterQuality.medium, semanticLabel: 'AvtoSavdo');
+      Image.asset(asset, width: size, height: size, filterQuality: FilterQuality.medium, semanticLabel: 'AvtoHisob');
 }
 
 /// Ilova belgisi va nomi: bosh sahifalarning eng tepasida.
@@ -333,7 +333,7 @@ class BrandMark extends StatelessWidget {
             text: 'Avto',
             children: [
               TextSpan(
-                text: 'Savdo',
+                text: 'Hisob',
                 style: TextStyle(fontWeight: FontWeight.w700, color: c.accent),
               ),
             ],

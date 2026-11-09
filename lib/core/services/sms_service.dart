@@ -30,7 +30,7 @@ class SmsTemplates {
     int? monthNumber,
     int? months,
     int? remaining,
-    String signature = 'AvtoSavdo',
+    String signature = 'AvtoHisob',
   }) {
     final which = monthNumber == null
         ? 'Navbatdagi to‘lov'
@@ -54,7 +54,7 @@ class SmsTemplates {
     required int overdueDays,
     int? overdueMonths,
     int? remaining,
-    String signature = 'AvtoSavdo',
+    String signature = 'AvtoHisob',
   }) {
     return [
       'Hurmatli ${_firstName(buyerName)}!',
@@ -82,7 +82,7 @@ class SmsTemplates {
     int lastMonthly = 0,
     DateTime? firstDue,
     DateTime? lastDue,
-    String signature = 'AvtoSavdo',
+    String signature = 'AvtoHisob',
   }) {
     final car = carPlate.isEmpty ? carModel : '$carModel ($carPlate)';
     if (!isPlan) {
@@ -110,7 +110,7 @@ class SmsTemplates {
   }
 
   /// Mijoz kartasidagi "SMS" tugmasi: kechikkan bo'lsa — ogohlantirish, aks holda navbatdagi to'lov eslatmasi.
-  static String reminderFor({required Sale sale, required SaleSummary summary, required String carModel, String signature = 'AvtoSavdo'}) {
+  static String reminderFor({required Sale sale, required SaleSummary summary, required String carModel, String signature = 'AvtoHisob'}) {
     if (summary.isOverdue) {
       return overdueWarning(
         buyerName: sale.buyerName,
@@ -189,7 +189,7 @@ class SmsTemplates {
 
     buf
       ..writeln('----------------------------------------')
-      ..writeln('AvtoSavdo hisob tizimi orqali shakllantirildi.');
+      ..writeln('AvtoHisob hisob tizimi orqali shakllantirildi.');
 
     return buf.toString();
   }

@@ -56,7 +56,7 @@ void main() {
     expect(a.createdAt, isNotNull);
 
     final b = NotificationDto.fromJson({'id': 'n-2', 'message': 'Matn', 'read_at': '2026-10-18'}).toEntity();
-    expect(b.title, 'AvtoSavdo');
+    expect(b.title, 'AvtoHisob');
     expect(b.body, 'Matn');
     expect(b.isRead, isTrue);
     expect(b.saleId, isNull);

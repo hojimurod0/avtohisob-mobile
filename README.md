@@ -1,4 +1,4 @@
-# AvtoSavdo
+# AvtoHisob
 
 Avtosalon uchun ilova (Android, iOS, veb): mashina ombori, naqd va nasiya sotuv, to‘lovlarni qabul qilish, qarzdorlar, foyda va xarajatlar. Hamma ma’lumot serverda (backend API); telefonda faqat internetsiz ko‘rish uchun nusxa saqlanadi.
 

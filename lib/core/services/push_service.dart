@@ -17,7 +17,7 @@ Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
     if (title == null && body == null) return;
 
     final local = FlutterLocalNotificationsPlugin();
-    final shown = PaymentPushGroup.prepare(message, title ?? 'AvtoSavdo', body ?? '');
+    final shown = PaymentPushGroup.prepare(message, title ?? 'AvtoHisob', body ?? '');
     await local.show(
       id: shown.id,
       title: shown.title,
@@ -154,7 +154,7 @@ class PushService {
     final n = message.notification;
     if (n == null || defaultTargetPlatform != TargetPlatform.android) return;
     try {
-      final shown = PaymentPushGroup.prepare(message, n.title ?? 'AvtoSavdo', n.body ?? '');
+      final shown = PaymentPushGroup.prepare(message, n.title ?? 'AvtoHisob', n.body ?? '');
       await _local.show(
         id: shown.id,
         title: shown.title,

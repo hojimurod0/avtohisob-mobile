@@ -16,5 +16,5 @@ Future<void> main() async {
   unawaited(SmsService.removeLegacyEskizData());
   // Push (Firebase). google-services.json bo'lmasa jim o'tadi, ilova odatdagidek ishlaydi.
   await sl<PushService>().init();
-  runApp(const AvtoSavdoApp());
+  runApp(const AvtoHisobApp());
 }

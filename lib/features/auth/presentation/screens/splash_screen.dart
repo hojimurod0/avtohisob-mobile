@@ -89,7 +89,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   child: SlideTransition(
                     position: _titleSlide,
                     child: Text(
-                      'AvtoSavdo',
+                      'AvtoHisob',
                       style: TextStyle(color: c.onHero, fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: 0.5),
                     ),
                   ),

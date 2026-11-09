@@ -55,7 +55,7 @@ class NotificationDto {
 
   AppNotification toEntity() => AppNotification(
     id: id,
-    title: title.isEmpty ? 'AvtoSavdo' : title,
+    title: title.isEmpty ? 'AvtoHisob' : title,
     body: body,
     type: type,
     isRead: isRead,

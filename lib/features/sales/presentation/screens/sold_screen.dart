@@ -52,10 +52,10 @@ class _SoldScreenState extends State<SoldScreen> {
     signature: _signature(),
   );
 
-  /// SMS imzosi: avtosalon nomi (bo'lmasa — AvtoSavdo).
+  /// SMS imzosi: avtosalon nomi (bo'lmasa — AvtoHisob).
   String _signature() {
     final name = context.read<AuthBloc>().state.user?.dealershipName.trim() ?? '';
-    return name.isEmpty ? 'AvtoSavdo' : name;
+    return name.isEmpty ? 'AvtoHisob' : name;
   }
 
   /// Sotuv ma'lumoti yuklangach bir marta taklif qilinadi.

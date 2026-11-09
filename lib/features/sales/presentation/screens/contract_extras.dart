@@ -213,9 +213,9 @@ class _ContractSkeleton extends StatelessWidget {
   }
 }
 
-/// SMS imzosi: avtosalon nomi (bo'lmasa — AvtoSavdo).
+/// SMS imzosi: avtosalon nomi (bo'lmasa — AvtoHisob).
 String _signature(BuildContext context) {
   final user = context.read<AuthBloc>().state.user;
   final name = user?.dealershipName.trim() ?? '';
-  return name.isEmpty ? 'AvtoSavdo' : name;
+  return name.isEmpty ? 'AvtoHisob' : name;
 }

@@ -126,7 +126,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     await requestPermission();
     await _plugin.show(
       id: 1,
-      title: 'AvtoSavdo bildirishnomasi',
+      title: 'AvtoHisob bildirishnomasi',
       body: 'Bildirishnomalar muvaffaqiyatli ulandi! To‘lov kunlari va muhim hodisalar haqida shu yerda xabar keladi.',
       notificationDetails: _details,
     );

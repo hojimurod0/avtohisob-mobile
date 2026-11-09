@@ -29,7 +29,7 @@ Future<void> updateThemeMode(ThemeMode mode) async {
   } catch (_) {}
 }
 
-/// Dizayn ranglari (AvtoSavdo dizayni: ko‘zga qulay ko‘k palitra).
+/// Dizayn ranglari (AvtoHisob dizayni: ko‘zga qulay ko‘k palitra).
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({

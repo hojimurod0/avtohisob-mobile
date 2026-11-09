@@ -79,7 +79,7 @@ class SettingsScreen extends StatelessWidget {
                           child: Column(
                             children: [
                               Text(
-                                'AvtoSavdo',
+                                'AvtoHisob',
                                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink, letterSpacing: 0.3),
                               ),
                               const SizedBox(height: 3),
@@ -171,7 +171,7 @@ class _AccountPhoneCardState extends State<_AccountPhoneCard> {
                   future: _phone,
                   builder: (_, snap) {
                     final raw = snap.data ?? '';
-                    final formatted = raw.isEmpty ? 'AvtoSavdo hisobi' : formatPhoneNumber(raw);
+                    final formatted = raw.isEmpty ? 'AvtoHisob hisobi' : formatPhoneNumber(raw);
                     return Text(
                       formatted,
                       maxLines: 1,

@@ -286,7 +286,7 @@ class _SideRail extends StatelessWidget {
                   const AppLogo(size: 40),
                   const SizedBox(height: 4),
                   Text(
-                    'AvtoSavdo',
+                    'AvtoHisob',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c.accent, letterSpacing: -0.2),
                   ),
                 ],

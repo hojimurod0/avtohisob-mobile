@@ -77,5 +77,5 @@ Future<void> main() async {
     ..registerFactory(() => PassportPhotosPending(sl()))
     ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
   await sl<DemoSeeder>()();
-  runApp(const AvtoSavdoApp());
+  runApp(const AvtoHisobApp());
 }

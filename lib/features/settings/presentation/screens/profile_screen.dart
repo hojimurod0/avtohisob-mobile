@@ -141,7 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // Versiya — ekranning eng pastida doim ko'rinadi.
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 10),
-          child: Text('AvtoSavdo · versiya ${AppInfo.version}', style: TextStyle(fontSize: 12, color: c.muted)),
+          child: Text('AvtoHisob · versiya ${AppInfo.version}', style: TextStyle(fontSize: 12, color: c.muted)),
         ),
       ],
     );
@@ -166,7 +166,7 @@ class _AccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final user = context.select<AuthBloc, AppUser?>((b) => b.state.user);
-    final name = (user?.dealershipName.isNotEmpty ?? false) ? user!.dealershipName : (user?.name ?? 'AvtoSavdo');
+    final name = (user?.dealershipName.isNotEmpty ?? false) ? user!.dealershipName : (user?.name ?? 'AvtoHisob');
     final sales = context.watch<SalesBloc>().state;
     final soldIds = sales.sales.map((s) => s.carId).toSet();
     final inStock = context.select<InventoryBloc, int>((b) => b.state.stockCars.where((car) => !soldIds.contains(car.id)).length);

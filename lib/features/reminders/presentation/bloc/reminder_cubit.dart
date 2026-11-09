@@ -112,7 +112,7 @@ class ReminderCubit extends Cubit<ReminderState> {
     final granted = await _scheduler.requestPermission();
     emit(state.copyWith(permissionDenied: !granted));
     await _scheduler.showTest();
-    await _voice?.speak('AvtoSavdo eslatma tizimi sinovi. Bildirishnoma va ovoz muvaffaqiyatli ishlayapti');
+    await _voice?.speak('AvtoHisob eslatma tizimi sinovi. Bildirishnoma va ovoz muvaffaqiyatli ishlayapti');
   }
 
   Future<void> _update(ReminderSettings settings) async {

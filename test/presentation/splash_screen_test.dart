@@ -14,7 +14,7 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 1200));
-    expect(find.text('AvtoSavdo'), findsOneWidget);
+    expect(find.text('AvtoHisob'), findsOneWidget);
     expect(done, isFalse);
 
     await tester.pump(SplashScreen.duration);

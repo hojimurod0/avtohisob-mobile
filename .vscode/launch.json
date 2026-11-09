@@ -1,7 +1,7 @@
 {
   "version": "0.2.0",
   "configurations": [
-    { "name": "AvtoSavdo (debug)", "request": "launch", "type": "dart" },
-    { "name": "AvtoSavdo (release)", "request": "launch", "type": "dart", "flutterMode": "release" }
+    { "name": "AvtoHisob (debug)", "request": "launch", "type": "dart" },
+    { "name": "AvtoHisob (release)", "request": "launch", "type": "dart", "flutterMode": "release" }
   ]
 }

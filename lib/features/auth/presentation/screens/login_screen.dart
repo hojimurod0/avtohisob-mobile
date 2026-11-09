@@ -180,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'AvtoSavdo hisobingizga kirish uchun telefon raqam va parolni kiriting',
+                                  'AvtoHisob hisobingizga kirish uchun telefon raqam va parolni kiriting',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 14, height: 1.4, color: c.muted),
                                 ),

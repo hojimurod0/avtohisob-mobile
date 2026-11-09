@@ -21,8 +21,8 @@ import '../features/auth/presentation/screens/splash_screen.dart';
 import '../core/widgets/motion.dart';
 import './home_shell.dart';
 
-class AvtoSavdoApp extends StatelessWidget {
-  const AvtoSavdoApp({super.key});
+class AvtoHisobApp extends StatelessWidget {
+  const AvtoHisobApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +69,7 @@ class _MaterialApp extends StatelessWidget {
         return MaterialApp(
           // Tepadan chiqadigan xabarlar (TopToast) shu navigator overlay'ida ko'rsatiladi.
           navigatorKey: appNavigatorKey,
-          title: 'AvtoSavdo',
+          title: 'AvtoHisob',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
