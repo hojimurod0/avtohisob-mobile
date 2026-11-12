@@ -1,9 +1,9 @@
 import '../support/demo_seeder.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/sales/domain/logic/installment.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/logic/installment.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';
@@ -23,16 +23,16 @@ void main() {
 
   setUp(() => store = FakeStore());
 
-  test('namuna: 7 ta mashina "Chevrolet"siz, 2 naqd, 4 nasiya, 1 omborda', () async {
+  test('namuna: 6 ta mashina, 1 naqd, 3 nasiya (1 qarzdor), 2 omborda', () async {
     await seed();
 
-    expect(store.cars.map((c) => c.model).toSet(), {'Onix', 'Cobalt', 'Nexia', 'Malibu', 'Gentra', 'Spark', 'Monza'});
-    expect(store.cars.where((c) => c.inStock).map((c) => c.model), ['Spark']);
-    expect(store.sales.where((s) => !s.isPlan).map(modelOf).toSet(), {'Malibu', 'Monza'});
-    expect(store.sales.where((s) => s.isPlan).map(modelOf).toSet(), {'Onix', 'Cobalt', 'Nexia', 'Gentra'});
+    expect(store.cars.map((c) => c.model).toSet(), {'Onix', 'Cobalt', 'Gentra', 'Lacetti', 'Damas', 'Labo'});
+    expect(store.cars.where((c) => c.inStock).map((c) => c.model), ['Damas', 'Labo']);
+    expect(store.sales.where((s) => !s.isPlan).map(modelOf).toSet(), {'Lacetti'});
+    expect(store.sales.where((s) => s.isPlan).map(modelOf).toSet(), {'Onix', 'Cobalt', 'Gentra'});
   });
 
-  test('namuna: 2 ta nasiya o‘z vaqtida, 2 tasi kechikkan', () async {
+  test('namuna: 2 ta nasiya o‘z vaqtida, 1 tasi kechikkan', () async {
     await seed();
 
     final jasur = summaryOf('Jasur');
@@ -40,13 +40,11 @@ void main() {
     expect(jasur.paidMonths, 2);
     expect(summaryOf('Abror').isOverdue, isFalse);
 
-    expect(summaryOf('Dilshod').overdueDays, 45);
     final shohruh = summaryOf('Shohruh');
     expect(shohruh.overdueDays, 10);
-    expect(shohruh.overdueAmount, 241); // 1-oy 691 $ dan 450 $ to'lagan
+    expect(shohruh.overdueAmount, 500); // 1-oy 1 000 $ dan 500 $ to'lagan
 
     expect(summaryOf('Sardor').isClosed, isTrue);
-    expect(summaryOf('Kamol').isClosed, isTrue);
   });
 
   test('qayta chaqirilsa dublikat yaratmaydi', () async {

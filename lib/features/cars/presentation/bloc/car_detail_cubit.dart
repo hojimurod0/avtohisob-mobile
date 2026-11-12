@@ -1,8 +1,8 @@
+import '../../../../core/bloc/action_cubit.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../../sales/domain/repositories/passport_image_repository.dart';
 import '../../../sales/domain/repositories/photo_repository.dart';
 import '../../domain/usecases/inventory_usecases.dart';
-import '../../../../core/bloc/action_cubit.dart';
-import '../../../sales/presentation/widgets/passport_photo.dart' show PassportImage;
 
 /// Mashina sahifasidagi amallar: o'chirish, kimdan olingani pasportini tahrirlash va rasmini yuklash.
 class CarDetailCubit extends ActionCubit {
@@ -11,14 +11,17 @@ class CarDetailCubit extends ActionCubit {
     required DeleteCar deleteCar,
     UpdateSellerPassportIds? updateSellerIds,
     AttachSellerPassportPhoto? attachSellerPhoto,
+    PassportImageRepository? passportImages,
   }) : _deleteCar = deleteCar,
        _updateSellerIds = updateSellerIds,
-       _attachSellerPhoto = attachSellerPhoto;
+       _attachSellerPhoto = attachSellerPhoto,
+       _passportImages = passportImages;
 
   final int carId;
   final DeleteCar _deleteCar;
   final UpdateSellerPassportIds? _updateSellerIds;
   final AttachSellerPassportPhoto? _attachSellerPhoto;
+  final PassportImageRepository? _passportImages;
 
   /// Muvaffaqiyatli o'chirilganda natija sifatida shu belgi qaytadi (ekran yopiladi).
   static const deleted = 'deleted';
@@ -37,7 +40,7 @@ class CarDetailCubit extends ActionCubit {
     final saved = await _attachSellerPhoto!(carId: carId, source: source, back: back);
     // Bo'sh xabar: foydalanuvchi rasm olmadi — hech narsa ko'rsatilmaydi.
     if (!saved) throw const AppFailure('');
-    PassportImage.refresh();
+    _passportImages?.clear();
     return null;
   }, success: 'Pasport rasmi yuklandi');
 }

@@ -1,5 +1,5 @@
-import 'package:avtosavdo/features/notifications/domain/entities/app_notification.dart';
-import 'package:avtosavdo/features/notifications/domain/logic/notification_groups.dart';
+import 'package:avtohisob/features/notifications/domain/entities/app_notification.dart';
+import 'package:avtohisob/features/notifications/domain/logic/notification_groups.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AppNotification n(String id, String type, int? saleId, DateTime at) =>

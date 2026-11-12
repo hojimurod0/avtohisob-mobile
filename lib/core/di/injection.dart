@@ -4,14 +4,17 @@ import '../events/data_changes.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/cars/data/datasources/inventory_remote_data_source.dart';
 import '../../features/costs/data/datasources/expenses_remote_data_source.dart';
+import '../../features/costs/data/repositories/remote_overhead_repository.dart';
 import '../../features/costs/data/repositories/remote_car_expenses_repository.dart';
 import '../../features/costs/domain/repositories/costs_repositories.dart';
 import '../../features/costs/domain/usecases/costs_usecases.dart';
 import '../../features/sales/data/datasources/sales_remote_data_source.dart';
 import '../../features/settings/data/datasources/settings_remote_data_source.dart';
 import '../../features/notifications/data/datasources/notifications_remote_data_source.dart';
+import '../../features/notifications/data/repositories/firebase_push_gateway.dart';
 import '../../features/notifications/data/repositories/notifications_repository_impl.dart';
 import '../../features/notifications/domain/repositories/notifications_repository.dart';
+import '../../features/notifications/domain/repositories/push_gateway.dart';
 import '../../features/notifications/domain/usecases/notification_usecases.dart';
 import '../services/push_service.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
@@ -30,6 +33,7 @@ import '../../features/sales/domain/repositories/sales_repository.dart';
 import '../../features/settings/domain/repositories/settings_repository.dart';
 import '../../features/auth/domain/usecases/change_password.dart';
 import '../../features/auth/domain/usecases/get_current_user.dart';
+import '../../features/auth/domain/usecases/get_saved_phone.dart';
 import '../../features/auth/domain/usecases/login.dart';
 import '../../features/auth/domain/usecases/logout.dart';
 import '../../features/cars/domain/usecases/inventory_usecases.dart';
@@ -74,10 +78,12 @@ Future<void> configureDependencies() async {
       () => RemoteSalesRepository(remote: sl(), changes: sl(), deviceToken: () => sl<PushService>().currentToken),
     )
     ..registerLazySingleton<CarExpensesRepository>(() => RemoteCarExpensesRepository(remote: sl(), changes: sl()))
+    ..registerLazySingleton<OverheadRepository>(() => RemoteOverheadRepository(sl()))
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(remote: sl(), config: sl(), session: sl()))
     ..registerLazySingleton<SettingsRepository>(() => SettingsRepositoryImpl(remote: sl(), config: sl()))
     ..registerLazySingleton<NotificationsRepository>(() => NotificationsRepositoryImpl(remote: sl(), config: sl()))
     ..registerLazySingleton(PushService.new)
+    ..registerLazySingleton<PushGateway>(() => FirebasePushGateway(sl()))
     ..registerLazySingleton(SmsService.new)
     ..registerLazySingleton<PhotoRepository>(DevicePhotoRepository.new)
     ..registerLazySingleton<PassportImageRepository>(() => RemotePassportImageRepository(client: sl(), config: sl()))
@@ -91,6 +97,7 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => Login(sl()))
     ..registerFactory(() => Logout(sl(), () => sl<UnregisterPushDevice>()()))
     ..registerFactory(() => GetCurrentUser(sl()))
+    ..registerFactory(() => GetSavedPhone(sl()))
     ..registerFactory(() => ChangePassword(sl()))
     ..registerFactory(() => GetSettings(sl()))
     ..registerFactory(() => UpdateSettings(sl()))
@@ -112,6 +119,9 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => AddCarExpense(sl()))
     ..registerFactory(() => DeleteCarExpense(sl()))
     ..registerFactory(() => SetPurchasePrice(sl()))
+    ..registerFactory(() => GetOverheads(sl()))
+    ..registerFactory(() => AddOverhead(sl()))
+    ..registerFactory(() => DeleteOverhead(sl()))
     // Sotuv va to'lovlar
     ..registerFactory(() => SellCar(sl(), sl()))
     ..registerFactory(() => AddPayment(sl()))

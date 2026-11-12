@@ -11,11 +11,11 @@ import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../core/constants/app_info.dart';
 import '../../../../core/utils/launchers.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/services/sms_service.dart';
 import '../../domain/entities/sale.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../domain/logic/installment.dart';
+import '../../domain/logic/sms_templates.dart';
 import '../../../../core/widgets/motion.dart';
 
 /// Sotuvdan keyin: qisqa, tartibli ma'lumot va tayyor tugmasi.
@@ -77,7 +77,7 @@ class _SoldScreenState extends State<SoldScreen> {
       builder: (_) => _SmsOfferSheet(sale: sale, summary: summary, message: message),
     );
     if (send != true || !mounted) return;
-    await sl<SmsService>().send(context: context, phone: sale.buyerPhone, message: message);
+    await context.read<SmsService>().send(context: context, phone: sale.buyerPhone, message: message);
     // SMS ilovasidan qaytganda — Kassa ochiq turadi.
     if (mounted) HomeShell.open(context, HomeTab.cars);
   }

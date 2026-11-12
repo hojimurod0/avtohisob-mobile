@@ -1,4 +1,4 @@
-name: avtosavdo
+name: avtohisob
 description: "AvtoHisob — avtosalon uchun ombor, nasiya, foyda va xarajatlar hisobi."
 publish_to: "none"
 version: 1.0.0+1
@@ -43,7 +43,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/icon/app_icon.png
     - assets/icon/logo_mark.png
+    - assets/icon/logo_mark_dark.png
+    - assets/icon/logo.png
   fonts:
     - family: Onest
       fonts:

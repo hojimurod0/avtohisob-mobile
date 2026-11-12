@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../domain/entities/car.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../domain/entities/car.dart';
 import '../../domain/repositories/inventory_repository.dart';
+import '../../domain/usecases/inventory_usecases.dart';
 
 sealed class InventoryEvent {
   const InventoryEvent();
@@ -47,13 +48,18 @@ class InventoryState extends Equatable {
 }
 
 class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
-  InventoryBloc(this._repository) : super(const InventoryState()) {
+  InventoryBloc(this._repository, {DeleteCar? deleteCar})
+    : _deleteCar = deleteCar ?? DeleteCar(_repository),
+      super(const InventoryState()) {
     on<InventoryStarted>(_onStarted);
     on<InventoryRefreshed>(_onRefreshed);
   }
 
   final InventoryRepository _repository;
+  final DeleteCar _deleteCar;
   StreamSubscription<void>? _changes;
+
+  Future<void> deleteCar(int carId) => _deleteCar(carId);
 
   Future<void> _onStarted(InventoryStarted event, Emitter<InventoryState> emit) async {
     _changes ??= _repository.changes.listen((_) => add(const InventoryRefreshed()));

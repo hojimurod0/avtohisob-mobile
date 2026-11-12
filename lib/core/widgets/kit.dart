@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../utils/format.dart';
 import '../theme/app_theme.dart';
+import './input_formatters.dart';
 import './responsive.dart';
 import './top_toast.dart';
 import './motion.dart';
@@ -304,57 +304,34 @@ class ScreenHeader extends StatelessWidget {
   }
 }
 
-/// AvtoHisob logosi: oq kvadrat ichida "AH" (yorug' va qorong'i rejimda bir xil).
-class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 32});
-
-  static const asset = 'assets/icon/logo_mark.png';
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) =>
-      Image.asset(asset, width: size, height: size, filterQuality: FilterQuality.medium, semanticLabel: 'AvtoHisob');
-}
-
-/// Ilova belgisi va nomi: bosh sahifalarning eng tepasida.
+/// AvtoHisob belgisi (AH): yorug' rejimda qora A + ko'k H, qorong'ida oq A + och ko'k H.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key});
+  const BrandMark({super.key, this.height = 34});
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    return Row(
-      children: [
-        const AppLogo(size: 30),
-        const SizedBox(width: 10),
-        Text.rich(
-          TextSpan(
-            text: 'Avto',
-            children: [
-              TextSpan(
-                text: 'Hisob',
-                style: TextStyle(fontWeight: FontWeight.w700, color: c.accent),
-              ),
-            ],
-          ),
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: c.ink, letterSpacing: -0.3),
-        ),
-      ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: 'AvtoHisob',
+      image: true,
+      child: Image.asset(
+        isDark ? 'assets/icon/logo_mark_dark.png' : 'assets/icon/logo_mark.png',
+        height: height,
+        filterQuality: FilterQuality.medium,
+      ),
     );
   }
 }
 
 /// Bosh sahifadagi katta sarlavha (Mashinalarim, Mijozlar...).
 class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, this.subtitle, this.trailing, this.leading, this.showBrand = false});
+  const PageTitle({super.key, required this.title, this.subtitle, this.trailing, this.showBrand = false});
 
   final String title;
   final Widget? subtitle;
   final Widget? trailing;
-
-  /// Sarlavha chapidagi tugma (masalan, ☰ menyu yoki orqaga).
-  final Widget? leading;
   final bool showBrand;
 
   @override
@@ -373,7 +350,6 @@ class PageTitle extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 50),
               child: Row(
                 children: [
-                  if (leading != null) ...[leading!, const SizedBox(width: 8)],
                   Expanded(
                     child: Text(
                       title,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,27 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/bloc/action_cubit.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/repositories/passport_image_repository.dart';
 
 /// Pasport rasmi: telefondagi fayl yoki serverdagi rasm ([PassportImageRepository] orqali, token bilan).
-/// Rasm qayta yuklanganda [PassportImage.refresh] eski nusxani tashlaydi.
 class PassportImage extends StatefulWidget {
-  const PassportImage({super.key, required this.path, this.fit = BoxFit.cover, this.cacheWidth});
+  const PassportImage({super.key, required this.path, this.fit = BoxFit.cover, this.cacheWidth, this.repository});
 
   final String path;
   final BoxFit fit;
   final int? cacheWidth;
-
-  /// Har qayta yuklashdan keyin oshadi: ko'rinib turgan barcha pasport rasmlari qayta so'raladi.
-  static final ValueNotifier<int> _version = ValueNotifier(0);
-
-  /// Rasm almashtirilgandan keyin — eski nusxa ko'rinmasin.
-  static void refresh() {
-    if (sl.isRegistered<PassportImageRepository>()) sl<PassportImageRepository>().clear();
-    _version.value++;
-  }
+  final PassportImageRepository? repository;
 
   @override
   State<PassportImage> createState() => _PassportImageState();
@@ -34,16 +25,32 @@ class PassportImage extends StatefulWidget {
 class _PassportImageState extends State<PassportImage> {
   Future<Uint8List?>? _bytes;
   String? _loadedKey;
+  PassportImageRepository? _repo;
+  StreamSubscription<void>? _changesSub;
+
+  PassportImageRepository? _resolveRepo(BuildContext context) {
+    if (widget.repository != null) return widget.repository;
+    try {
+      return context.read<PassportImageRepository>();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
-  void initState() {
-    super.initState();
-    PassportImage._version.addListener(_reload);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final repo = _resolveRepo(context);
+    if (!identical(repo, _repo)) {
+      _changesSub?.cancel();
+      _repo = repo;
+      _changesSub = repo?.changes.listen((_) => _reload());
+    }
   }
 
   @override
   void dispose() {
-    PassportImage._version.removeListener(_reload);
+    _changesSub?.cancel();
     super.dispose();
   }
 
@@ -64,10 +71,12 @@ class _PassportImageState extends State<PassportImage> {
         return Image.file(file, fit: widget.fit, cacheWidth: widget.cacheWidth, errorBuilder: (_, _, _) => placeholder);
       }
     }
-    final key = '$path#${PassportImage._version.value}';
+    final repo = _repo;
+    if (repo == null) return placeholder;
+    final key = '$path#${repo.version}';
     if (_loadedKey != key) {
       _loadedKey = key;
-      _bytes = sl<PassportImageRepository>().load(path);
+      _bytes = repo.load(path);
     }
     return FutureBuilder<Uint8List?>(
       future: _bytes,

@@ -1,10 +1,10 @@
-import 'package:avtosavdo/core/utils/dates.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
-import 'package:avtosavdo/features/sales/presentation/bloc/sell_cubit.dart';
-import 'package:avtosavdo/core/bloc/action_cubit.dart';
-import 'package:avtosavdo/features/cars/presentation/bloc/inventory_bloc.dart';
-import 'package:avtosavdo/features/sales/presentation/bloc/sales_bloc.dart';
+import 'package:avtohisob/core/utils/dates.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/features/sales/presentation/bloc/sell_cubit.dart';
+import 'package:avtohisob/core/bloc/action_cubit.dart';
+import 'package:avtohisob/features/cars/presentation/bloc/inventory_bloc.dart';
+import 'package:avtohisob/features/sales/presentation/bloc/sales_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 

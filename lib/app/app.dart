@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/di/injection.dart';
 import '../core/theme/app_theme.dart';
+import './app_providers.dart';
 import '../features/cars/presentation/bloc/inventory_bloc.dart';
 import '../features/reminders/presentation/bloc/reminder_cubit.dart';
 import '../features/notifications/domain/usecases/notification_usecases.dart';
@@ -26,33 +27,40 @@ class AvtoHisobApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => AuthBloc(login: sl(), logout: sl(), repository: sl()),
+    return AppScope(
+      sl: sl,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => AuthBloc(login: sl(), logout: sl(), repository: sl()),
+          ),
+          // Ma'lumot faqat tizimga kirgandan keyin yuklanadi (serverga token bilan so'rov).
+          BlocProvider(create: (_) => InventoryBloc(sl(), deleteCar: sl())),
+          BlocProvider(create: (_) => SalesBloc(sl())),
+          BlocProvider(
+            create: (_) => NotificationsCubit(getNotifications: sl(), markRead: sl(), markManyRead: sl()),
+          ),
+          BlocProvider(
+            create: (_) => ReminderCubit(
+              scheduler: sl(),
+              settings: sl(),
+              serverPushActive: () => sl.isRegistered<RegisterPushDevice>() && sl<RegisterPushDevice>().isActive,
+            )..load(),
+          ),
+        ],
+        // Sotuv yoki to'lov o'zgarsa, eslatmalar qayta rejalashtiriladi.
+        child: BlocListener<SalesBloc, SalesState>(
+          listenWhen: (a, b) => a.summaries != b.summaries,
+          listener: (context, s) {
+            final cars = context.read<InventoryBloc>().state.cars;
+            final carModels = {
+              for (final c in cars)
+                if (c.id != null) c.id!: c.model,
+            };
+            context.read<ReminderCubit>().sync(s.sales, s.summaries, carModels: carModels);
+          },
+          child: const _Lifecycle(child: _MaterialApp()),
         ),
-        // Ma'lumot faqat tizimga kirgandan keyin yuklanadi (serverga token bilan so'rov).
-        BlocProvider(create: (_) => InventoryBloc(sl())),
-        BlocProvider(create: (_) => SalesBloc(sl())),
-        BlocProvider(
-          create: (_) => NotificationsCubit(getNotifications: sl(), markRead: sl(), markManyRead: sl()),
-        ),
-        BlocProvider(
-          create: (_) => ReminderCubit(scheduler: sl(), settings: sl(), serverPushActive: () => sl<RegisterPushDevice>().isActive)..load(),
-        ),
-      ],
-      // Sotuv yoki to'lov o'zgarsa, eslatmalar qayta rejalashtiriladi.
-      child: BlocListener<SalesBloc, SalesState>(
-        listenWhen: (a, b) => a.summaries != b.summaries,
-        listener: (context, s) {
-          final cars = context.read<InventoryBloc>().state.cars;
-          final carModels = {
-            for (final c in cars)
-              if (c.id != null) c.id!: c.model,
-          };
-          context.read<ReminderCubit>().sync(s.sales, s.summaries, carModels: carModels);
-        },
-        child: const _Lifecycle(child: _MaterialApp()),
       ),
     );
   }

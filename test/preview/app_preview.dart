@@ -1,36 +1,35 @@
 // Butun ilovani brauzerda serversiz ko'rish uchun (namuna ma'lumot bilan, login'siz):
 //   flutter build web -t test/preview/app_preview.dart
-import 'package:avtosavdo/app/app_refresh.dart';
-import 'package:avtosavdo/app/home_shell.dart';
+import 'package:avtohisob/app/app_providers.dart';
+import 'package:avtohisob/app/app_refresh.dart';
+import 'package:avtohisob/app/home_shell.dart';
 import '../support/demo_seeder.dart';
-import 'package:avtosavdo/core/di/injection.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/services/sms_service.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/widgets/top_toast.dart';
-import 'package:avtosavdo/features/auth/domain/entities/app_user.dart';
-import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
-import 'package:avtosavdo/features/costs/domain/logic/costs.dart' show purchaseExpenseTitle;
-import 'package:avtosavdo/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/cars/presentation/bloc/inventory_bloc.dart';
-import 'package:avtosavdo/features/notifications/domain/entities/app_notification.dart';
-import 'package:avtosavdo/features/notifications/domain/repositories/notifications_repository.dart';
-import 'package:avtosavdo/features/notifications/domain/usecases/notification_usecases.dart';
-import 'package:avtosavdo/features/notifications/presentation/bloc/notifications_cubit.dart';
-import 'package:avtosavdo/features/reminders/domain/logic/reminders.dart';
-import 'package:avtosavdo/features/reminders/domain/repositories/reminder_repository.dart';
-import 'package:avtosavdo/features/reminders/presentation/bloc/reminder_cubit.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
-import 'package:avtosavdo/features/sales/presentation/bloc/sales_bloc.dart';
-import 'package:avtosavdo/features/settings/domain/entities/dealer_settings.dart';
-import 'package:avtosavdo/features/settings/domain/repositories/settings_repository.dart';
-import 'package:avtosavdo/features/settings/domain/usecases/get_settings.dart';
-import 'package:avtosavdo/features/settings/domain/usecases/update_settings.dart';
+import 'package:avtohisob/core/di/injection.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/services/sms_service.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/widgets/top_toast.dart';
+import 'package:avtohisob/features/auth/domain/entities/app_user.dart';
+import 'package:avtohisob/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/cars/presentation/bloc/inventory_bloc.dart';
+import 'package:avtohisob/features/notifications/domain/entities/app_notification.dart';
+import 'package:avtohisob/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:avtohisob/features/notifications/domain/usecases/notification_usecases.dart';
+import 'package:avtohisob/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:avtohisob/features/reminders/domain/logic/reminders.dart';
+import 'package:avtohisob/features/reminders/domain/repositories/reminder_repository.dart';
+import 'package:avtohisob/features/reminders/presentation/bloc/reminder_cubit.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/features/sales/presentation/bloc/sales_bloc.dart';
+import 'package:avtohisob/features/settings/domain/entities/dealer_settings.dart';
+import 'package:avtohisob/features/settings/domain/repositories/settings_repository.dart';
+import 'package:avtohisob/features/settings/domain/usecases/get_settings.dart';
+import 'package:avtohisob/features/settings/domain/usecases/update_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -53,6 +52,9 @@ class _Auth extends Bloc<AuthEvent, AuthState> implements AuthBloc {
           user: AppUser(id: 1, name: 'Avto Lux', phone: '+998940090356', dealershipName: 'Avto Lux'),
         ),
       );
+
+  @override
+  Future<String?> loadSavedPhone() async => state.user?.phone;
 }
 
 class _Notifications implements NotificationsRepository {
@@ -144,8 +146,8 @@ Future<void> main() async {
     ..registerFactory(() => AttachSellerPassportPhoto(sl(), sl()))
     ..registerFactory(() => PassportPhotosPending(sl()))
     ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
+  registerFakeCosts(sl);
   await sl<DemoSeeder>()();
-  _seedCosts(store, registerFakeCosts(sl));
   final reminders = _NoReminders();
   final notifications = _Notifications(store.sales.isEmpty ? null : store.sales.first.id);
   if (Uri.base.queryParameters['light'] != null) appThemeModeNotifier.value = ThemeMode.light;
@@ -153,7 +155,9 @@ Future<void> main() async {
   if (Uri.base.queryParameters['shimmer'] != null) appRefreshing.value = true;
 
   runApp(
-    MultiBlocProvider(
+    AppScope(
+      sl: sl,
+      child: MultiBlocProvider(
       providers: [
         BlocProvider<AuthBloc>(create: (_) => _Auth()),
         BlocProvider(create: (_) => InventoryBloc(store)..add(const InventoryStarted())),
@@ -185,27 +189,6 @@ Future<void> main() async {
         ),
       ),
     ),
+    ),
   );
-}
-
-/// Foyda bo'limi uchun namuna: mashinalarning olingan narxi va ta'mir xarajatlari.
-void _seedCosts(FakeStore store, FakeCosts costs) {
-  const extras = ['Ta’mir', 'Bo‘yoq ishlari', 'Hujjat rasmiylashtirish', 'Polirovka va tonirovka'];
-  var i = 0;
-  for (final car in store.cars) {
-    final id = car.id!;
-    final sale = store.sales.where((s) => s.carId == id).firstOrNull;
-    final price = sale?.price ?? car.price;
-    if (price <= 0 || i % 5 == 4) {
-      i++;
-      continue; // ba'zilarida olingan narxi kiritilmagan
-    }
-    final purchase = (price * (i.isEven ? 0.86 : 0.93)).round() ~/ 10 * 10;
-    costs.expenses[id] = [
-      CarExpense(id: 'p$id', carId: id, date: car.createdAt, title: purchaseExpenseTitle, amount: purchase),
-      if (i % 3 != 2)
-        CarExpense(id: 'x$id', carId: id, date: car.createdAt.add(const Duration(days: 3)), title: extras[i % extras.length], amount: 150 + 50 * (i % 4)),
-    ];
-    i++;
-  }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../cars/domain/entities/car.dart';
@@ -18,7 +17,7 @@ class SaleProfitHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       key: ValueKey(car.id),
-      create: (_) => CarCostsCubit(carId: car.id!, getExpenses: sl())..load(),
+      create: (context) => CarCostsCubit(carId: car.id!, getExpenses: context.read())..load(),
       child: _Hint(car: car, price: price),
     );
   }

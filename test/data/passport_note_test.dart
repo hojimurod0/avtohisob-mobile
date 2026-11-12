@@ -1,4 +1,4 @@
-import 'package:avtosavdo/features/sales/data/models/sale_dto.dart';
+import 'package:avtohisob/features/sales/data/models/sale_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> saleJson(String note, {String pinfl = ''}) => {

@@ -1,9 +1,9 @@
-import '../../../../core/error/app_failure.dart';
-import '../../domain/repositories/photo_repository.dart';
-import '../../domain/entities/payment.dart';
-import '../../domain/usecases/sales_usecases.dart';
 import '../../../../core/bloc/action_cubit.dart';
-import '../widgets/passport_photo.dart' show PassportImage;
+import '../../../../core/error/app_failure.dart';
+import '../../domain/entities/payment.dart';
+import '../../domain/repositories/passport_image_repository.dart';
+import '../../domain/repositories/photo_repository.dart';
+import '../../domain/usecases/sales_usecases.dart';
 
 class ContractCubit extends ActionCubit {
   ContractCubit({
@@ -13,11 +13,13 @@ class ContractCubit extends ActionCubit {
     required VoidPayment voidPayment,
     required AttachPassportPhoto attachPassport,
     required UpdatePassportIds updatePassportIds,
+    PassportImageRepository? passportImages,
   }) : _updatePassportIds = updatePassportIds,
        _deletePayment = deletePayment,
        _cancelSale = cancelSale,
        _voidPayment = voidPayment,
-       _attachPassport = attachPassport;
+       _attachPassport = attachPassport,
+       _passportImages = passportImages;
 
   final int saleId;
   final DeletePayment _deletePayment;
@@ -25,6 +27,7 @@ class ContractCubit extends ActionCubit {
   final VoidPayment _voidPayment;
   final AttachPassportPhoto _attachPassport;
   final UpdatePassportIds _updatePassportIds;
+  final PassportImageRepository? _passportImages;
 
   Future<bool> updatePassportIds({required String number, required String pinfl}) => run(
     () => _updatePassportIds(saleId: saleId, number: number, pinfl: pinfl),
@@ -44,7 +47,7 @@ class ContractCubit extends ActionCubit {
     final saved = await _attachPassport(saleId: saleId, source: source, back: back);
     // Bo'sh xabar: foydalanuvchi rasm olmadi — hech narsa ko'rsatilmaydi.
     if (!saved) throw const AppFailure('');
-    PassportImage.refresh();
+    _passportImages?.clear();
     return null;
   }, success: 'Pasport rasmi saqlandi');
 

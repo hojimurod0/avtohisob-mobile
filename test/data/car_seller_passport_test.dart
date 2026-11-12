@@ -2,14 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/core/events/data_changes.dart';
-import 'package:avtosavdo/core/network/api_client.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/network/session_events.dart';
-import 'package:avtosavdo/features/cars/data/datasources/inventory_remote_data_source.dart';
-import 'package:avtosavdo/features/cars/data/repositories/remote_inventory_repository.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/core/events/data_changes.dart';
+import 'package:avtohisob/core/network/api_client.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/network/session_events.dart';
+import 'package:avtohisob/features/cars/data/datasources/inventory_remote_data_source.dart';
+import 'package:avtohisob/features/cars/data/repositories/remote_inventory_repository.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,7 +62,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    tmp = await Directory.systemTemp.createTemp('avtosavdo_passport');
+    tmp = await Directory.systemTemp.createTemp('avtohisob_passport');
     server = _Server((o) => _carJson());
     final config = ApiConfig(baseUrl: 'http://test/api/v1');
     Dio fake() => Dio(BaseOptions(baseUrl: config.baseUrl))..httpClientAdapter = server;

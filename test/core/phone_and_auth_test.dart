@@ -1,4 +1,5 @@
-import 'package:avtosavdo/core/utils/format.dart';
+import 'package:avtohisob/core/utils/format.dart';
+import 'package:avtohisob/core/widgets/input_formatters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

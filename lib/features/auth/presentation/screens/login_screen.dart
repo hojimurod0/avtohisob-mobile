@@ -2,47 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/input_formatters.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
+import '../../domain/logic/auth_validation.dart';
 import '../bloc/auth_bloc.dart';
 
-const _phoneKey = 'auth.user_phone';
-
-/// Oxirgi kirgan telefon raqami (login maydonini oldindan to'ldirish uchun).
-Future<String?> getUserPhone() async {
-  final prefs = await SharedPreferences.getInstance();
-  return prefs.getString(_phoneKey);
-}
-
-/// Telefon raqamini saqlash.
-Future<void> setUserPhone(String phone) async {
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(_phoneKey, phone);
-}
-
-/// O'zbekiston mobil operator kodlari (+998 dan keyingi 2 raqam).
-const _uzOperatorCodes = {'20', '33', '50', '55', '71', '77', '88', '90', '91', '93', '94', '95', '97', '98', '99'};
-
-/// Telefon raqamini tekshiradi. To'g'ri bo'lsa null, aks holda xato matni.
-String? validateUzPhone(String? value) {
-  final digits = cleanPhoneDigits(value ?? '');
-  if (digits.isEmpty) return 'Telefon raqamini kiriting';
-  if (digits.length < 9) return 'Raqam to‘liq emas: yana ${9 - digits.length} ta raqam kiriting';
-  if (!_uzOperatorCodes.contains(digits.substring(0, 2))) return 'Operator kodi noto‘g‘ri (${digits.substring(0, 2)})';
-  return null;
-}
-
-/// Parol (PIN) tekshiruvi: backend talabi — aynan 4 xonali raqam.
-String? validatePassword(String? value) {
-  final v = value ?? '';
-  if (v.isEmpty) return 'Parolni kiriting';
-  if (!RegExp(r'^\d{4}$').hasMatch(v)) return 'Parol 4 xonali raqam (PIN) bo‘lishi kerak';
-  return null;
-}
+export '../../domain/logic/auth_validation.dart' show validatePassword, validateUzPhone;
 
 /// Kirish ekrani: telefon raqam va parol.
 class LoginScreen extends StatefulWidget {
@@ -88,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   }
 
   Future<void> _loadSavedPhone() async {
-    final saved = await getUserPhone();
+    final saved = await context.read<AuthBloc>().loadSavedPhone();
     if (saved != null && saved.isNotEmpty && mounted && _phoneController.text.isEmpty) {
       _phoneController.text = formatLocalPhone(cleanPhoneDigits(saved));
     }
@@ -169,7 +137,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                         BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 6)),
                                       ],
                                     ),
-                                    child: const AppLogo(size: 84),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(22),
+                                      child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 20),

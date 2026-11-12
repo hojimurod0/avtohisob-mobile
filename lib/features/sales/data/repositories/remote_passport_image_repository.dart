@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -16,11 +17,18 @@ class RemotePassportImageRepository implements PassportImageRepository {
   final ApiConfig _config;
 
   final Map<String, Uint8List> _cache = {};
+  final _changes = StreamController<void>.broadcast();
   static const _cacheSize = 24;
 
   /// Har [clear] dan keyin oshadi: server `Cache-Control: no-cache` beradi, versiya qo'shilsa
   /// oraliq keshlar ham eski rasmni bermaydi.
   int _version = 0;
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  int get version => _version;
 
   /// Server manzili: to'liq URL, API ichidagi yo'l (`/sales/…/passport-photo`) yoki fayl yo'li (`/uploads/…`).
   @visibleForTesting
@@ -63,5 +71,6 @@ class RemotePassportImageRepository implements PassportImageRepository {
   void clear() {
     _cache.clear();
     _version++;
+    _changes.add(null);
   }
 }

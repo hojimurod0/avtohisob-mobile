@@ -1,7 +1,7 @@
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/costs/domain/usecases/costs_usecases.dart';
-import 'package:avtosavdo/features/costs/presentation/bloc/profit_cubit.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/costs/domain/usecases/costs_usecases.dart';
+import 'package:avtohisob/features/costs/presentation/bloc/profit_cubit.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';

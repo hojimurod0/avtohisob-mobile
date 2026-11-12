@@ -1,6 +1,6 @@
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/presentation/widgets/payment_receipt_dialog.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/presentation/widgets/payment_receipt_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

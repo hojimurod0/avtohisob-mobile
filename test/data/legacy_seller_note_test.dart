@@ -1,5 +1,5 @@
-import 'package:avtosavdo/features/cars/data/legacy_seller_note.dart';
-import 'package:avtosavdo/features/cars/data/models/car_dto.dart';
+import 'package:avtohisob/features/cars/data/legacy_seller_note.dart';
+import 'package:avtohisob/features/cars/data/models/car_dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

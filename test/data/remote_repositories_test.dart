@@ -1,11 +1,11 @@
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/core/network/api_exceptions.dart';
-import 'package:avtosavdo/core/events/data_changes.dart';
-import 'package:avtosavdo/features/sales/data/datasources/sales_remote_data_source.dart';
-import 'package:avtosavdo/features/sales/data/models/sale_dto.dart';
-import 'package:avtosavdo/features/sales/data/repositories/remote_sales_repository.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/core/network/api_exceptions.dart';
+import 'package:avtohisob/core/events/data_changes.dart';
+import 'package:avtohisob/features/sales/data/datasources/sales_remote_data_source.dart';
+import 'package:avtohisob/features/sales/data/models/sale_dto.dart';
+import 'package:avtohisob/features/sales/data/repositories/remote_sales_repository.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SaleDto _sale(int id, {String status = 'active'}) => SaleDto.fromJson({

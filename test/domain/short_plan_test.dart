@@ -1,4 +1,4 @@
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -17,13 +17,9 @@ void main() {
     expect(sale(SaleType.cash, 0).isCashLike, isTrue);
   });
 
-  test('1–3 oylik ham nasiya: Nasiya guruhida', () {
+  test('1 oy va undan ko‘p reja — Nasiya guruhida (1 oy ham)', () {
     expect(sale(SaleType.plan, 1).isCashLike, isFalse);
     expect(sale(SaleType.plan, 3).isCashLike, isFalse);
-  });
-
-  test('uzoq muddatli nasiya — Nasiya guruhida', () {
-    expect(sale(SaleType.plan, 4).isCashLike, isFalse);
     expect(sale(SaleType.plan, 12).isCashLike, isFalse);
   });
 }

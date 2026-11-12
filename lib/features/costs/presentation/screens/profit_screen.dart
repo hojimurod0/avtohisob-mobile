@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_refresh.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/format.dart';
-import '../../../../core/widgets/header_actions.dart';
+import '../../../../core/widgets/date_sheet.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../cars/presentation/bloc/inventory_bloc.dart';
 import '../../../sales/presentation/bloc/sales_bloc.dart';
+import '../../domain/entities/overhead.dart';
 import '../../domain/logic/costs.dart';
 import '../bloc/profit_cubit.dart';
 import '../widgets/profit_bars.dart';
@@ -25,7 +25,12 @@ class ProfitScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProfitCubit(loadExpenses: sl()),
+      create: (context) => ProfitCubit(
+        loadExpenses: context.read(),
+        getOverheads: context.read(),
+        addOverhead: context.read(),
+        deleteOverhead: context.read(),
+      ),
       child: const _ProfitView(),
     );
   }
@@ -97,7 +102,10 @@ class _ProfitViewState extends State<_ProfitView> {
       ],
       child: Column(
         children: [
-          const PageTitle(title: 'Foyda', trailing: NotificationBellButton()),
+          const PageTitle(
+            title: 'Foyda va xarajatlar',
+            subtitle: _Subtitle('Olingan narxi + xarajatlar → sotilgan narxi → foyda'),
+          ),
           Expanded(
             child: AppRefresh(
               onRefresh: cubit.refresh,
@@ -124,6 +132,8 @@ class _ProfitViewState extends State<_ProfitView> {
                         onTap: () => _openCars(context, period),
                       ),
                     ],
+                    const SizedBox(height: 16),
+                    _OverheadPanel(items: state.overheads, period: period, profit: summary.profit),
                     const SizedBox(height: 16),
                     Panel(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
@@ -218,51 +228,38 @@ class ProfitSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final loss = summary.profit < 0;
-    final tint = loss ? c.bad : c.okInk;
     return Panel(
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '${period.label} · ${summary.countedCount} ta mashina sotildi',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Text(
+              '${period.label} · ${summary.countedCount} ta mashina sotildi',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted),
+            ),
           ),
-          const SizedBox(height: 4),
-          _SumRow(label: 'Olingan narxi', value: summary.purchase),
-          _SumRow(label: 'Xarajatlar', value: summary.expenses),
-          _SumRow(label: 'Sotilgan narxi', value: summary.revenue),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            decoration: BoxDecoration(
-              color: tint.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: tint.withValues(alpha: 0.35)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    loss ? 'Zarar' : 'Foyda',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: tint),
-                  ),
-                ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    formatMoney(summary.profit),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: tint,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 1.55,
+            children: [
+              _StepTile(step: 1, label: 'Olingan narxi', value: summary.purchase, color: c.ink),
+              _StepTile(step: 2, label: 'Xarajatlar', value: summary.expenses, color: c.warnInk),
+              _StepTile(step: 3, label: 'Sotilgan narxi', value: summary.revenue, color: c.ink),
+              _StepTile(
+                step: 4,
+                label: loss ? 'Zarar' : 'Foyda',
+                value: summary.profit,
+                color: loss ? c.badInk : c.okInk,
+                background: loss ? c.badBg : c.okBg,
+              ),
+            ],
           ),
           if (onTap != null) ...[
             const SizedBox(height: 10),
@@ -354,6 +351,252 @@ class _HowItWorks extends StatelessWidget {
           line(Icons.calculate_outlined, 'Foyda = sotilgan narxi − olingan narxi − xarajatlar.'),
           line(Icons.build_outlined, 'Xarajat (ta’mir, hujjat...) mashina sahifasida qo‘shiladi va mashina sotilgan oyda hisobga kiradi.'),
           if (legacyCount > 0) line(Icons.history_rounded, '$legacyCount ta avvalgi (ilovadan oldin sotilgan) mashina hisobga kirmaydi.'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Umumiy xarajatlar (serverda, saytdagi bilan bir xil): tanlangan davrdagi yozuvlar, qo'shish, o'chirish
+/// va sof foyda (mashinalar foydasi − umumiy xarajat).
+class _OverheadPanel extends StatelessWidget {
+  const _OverheadPanel({required this.items, required this.period, required this.profit});
+
+  final List<Overhead> items;
+  final ProfitPeriod period;
+  final int profit;
+
+  Future<void> _add(BuildContext context) async {
+    final cubit = context.read<ProfitCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showModalBottomSheet<_OverheadDraft>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _AddOverheadSheet(),
+    );
+    if (result == null) return;
+    final error = await cubit.addOverhead(category: result.category, amount: result.amount, date: result.date, note: result.note);
+    showMessage(messenger, error ?? 'Xarajat qo‘shildi', error: error != null);
+  }
+
+  Future<void> _remove(BuildContext context, Overhead o) async {
+    final cubit = context.read<ProfitCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await cubit.removeOverhead(o.id);
+    showMessage(messenger, error ?? 'Xarajat o‘chirildi', error: error != null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final shown = [
+      for (final o in items)
+        if (period.contains(o.date)) o,
+    ];
+    final overhead = overheadFor(period, items);
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(child: SectionTitle('Umumiy xarajatlar', size: 16)),
+              TextButton.icon(
+                onPressed: () => _add(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Qo‘shish'),
+              ),
+            ],
+          ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                'Bu davrda yo‘q. Ijara, oylik maosh, reklama va h.k. qo‘shing — foyda shundan kamayadi.',
+                style: TextStyle(fontSize: 13, color: c.muted),
+              ),
+            ),
+          for (final o in shown)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(o.category, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+                        Text(
+                          o.note.isEmpty ? formatDate(o.date) : '${formatDate(o.date)} · ${o.note}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: c.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(formatMoney(o.amount), style: TextStyle(fontSize: 14, color: c.muted)),
+                  IconButton(
+                    tooltip: 'O‘chirish',
+                    icon: Icon(Icons.close_rounded, size: 18, color: c.icon),
+                    onPressed: () => _remove(context, o),
+                  ),
+                ],
+              ),
+            ),
+          if (shown.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _SumRow(label: 'Mashinalar foydasi', value: profit),
+            _SumRow(label: 'Umumiy xarajat', value: -overhead),
+            _SumRow(label: 'Sof foyda', value: profit - overhead),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _OverheadDraft {
+  const _OverheadDraft({required this.category, required this.amount, required this.date, required this.note});
+
+  final String category;
+  final int amount;
+  final DateTime date;
+  final String note;
+}
+
+class _AddOverheadSheet extends StatefulWidget {
+  const _AddOverheadSheet();
+
+  @override
+  State<_AddOverheadSheet> createState() => _AddOverheadSheetState();
+}
+
+class _AddOverheadSheetState extends State<_AddOverheadSheet> {
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  var _category = overheadCategories.first;
+  var _date = today();
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final d = await pickDate(context, title: 'Xarajat sanasi', initial: _date, first: DateTime(2015), last: today());
+    if (d != null && mounted) setState(() => _date = d);
+  }
+
+  void _save() {
+    final amount = parseMoney(_amount.text);
+    if (amount <= 0) return;
+    Navigator.pop(context, _OverheadDraft(category: _category, amount: amount, date: _date, note: _note.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionTitle('Umumiy xarajat qo‘shish', size: 17),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final name in overheadCategories)
+                ChoiceChip(label: Text(name), selected: _category == name, onSelected: (_) => setState(() => _category = name)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          LabeledField(label: 'Summa', controller: _amount, money: true, hint: '0'),
+          const SizedBox(height: 12),
+          LabeledField(label: 'Izoh (ixtiyoriy)', controller: _note, hint: 'Masalan: noyabr oyi uchun', maxLength: 200),
+          const SizedBox(height: 4),
+          InkWell(
+            onTap: _pickDate,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Sana', style: TextStyle(fontSize: 15, color: c.muted))),
+                  Text(formatDate(_date), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+                  const SizedBox(width: 6),
+                  Icon(Icons.calendar_today_rounded, size: 16, color: c.icon),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          BigButton(label: 'Saqlash', icon: Icons.check_rounded, onPressed: _save),
+        ],
+      ),
+    );
+  }
+}
+
+class _Subtitle extends StatelessWidget {
+  const _Subtitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(text, style: TextStyle(fontSize: 13.5, color: context.colors.muted));
+}
+
+/// Foyda hisobining bir bosqichi: raqam, nom va summa (saytdagi plitkalar kabi).
+class _StepTile extends StatelessWidget {
+  const _StepTile({required this.step, required this.label, required this.value, required this.color, this.background});
+
+  final int step;
+  final String label;
+  final int value;
+  final Color color;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: background ?? c.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: background != null ? color.withValues(alpha: 0.35) : c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('$step.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.muted)),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink)),
+              ),
+            ],
+          ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatMoney(value),
+              maxLines: 1,
+              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: color, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ),
         ],
       ),
     );

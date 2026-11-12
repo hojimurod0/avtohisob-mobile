@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
@@ -14,7 +13,6 @@ import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../../core/widgets/uz_plate_field.dart';
 import '../../../sales/domain/logic/passport_validation.dart';
-import '../../../sales/domain/repositories/photo_repository.dart';
 import '../../../sales/presentation/widgets/passport_id_fields.dart';
 import '../../../sales/presentation/widgets/passport_photo.dart';
 import '../bloc/car_form_cubit.dart';
@@ -28,8 +26,14 @@ class CarFormScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) {
-        final cubit = CarFormCubit(saveCar: sl(), getExpenses: sl(), setPurchasePrice: sl());
+      create: (context) {
+        final cubit = CarFormCubit(
+          saveCar: context.read(),
+          getExpenses: context.read(),
+          setPurchasePrice: context.read(),
+          photos: context.read(),
+          passportImages: context.read(),
+        );
         if (car != null) cubit.loadPurchasePrice(car!);
         return cubit;
       },
@@ -108,6 +112,14 @@ class _CarFormViewState extends State<_CarFormView> {
     _passportBack = car?.sellerPassportPhotoBack ?? '';
   }
 
+  CarFormCubit? _cubit;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _cubit = context.read<CarFormCubit>();
+  }
+
   @override
   void dispose() {
     for (final c in [_model, _year, _plate, _price, _purchase, _sellerName, _sellerPhone, _docNumber, _pinfl]) {
@@ -116,7 +128,7 @@ class _CarFormViewState extends State<_CarFormView> {
     // Saqlanmay yopilgan forma — olingan rasmlar telefonda qolib ketmasin.
     if (!_saved) {
       for (final path in _newPhotos) {
-        sl<PhotoRepository>().delete(path);
+        _cubit?.deletePhoto(path);
       }
     }
     super.dispose();
@@ -128,7 +140,7 @@ class _CarFormViewState extends State<_CarFormView> {
     final source = await askPhotoSource(context);
     if (source == null || !mounted) return;
     try {
-      final path = await sl<PhotoRepository>().pick(source);
+      final path = await (_cubit ?? context.read<CarFormCubit>()).pickPhoto(source);
       if (path == null || !mounted) return;
       _removePassport(back);
       setState(() {
@@ -147,7 +159,7 @@ class _CarFormViewState extends State<_CarFormView> {
   void _removePassport(bool back) {
     final old = back ? _passportBack : _passportFront;
     // Faqat shu formada olingan rasm faylini o'chiramiz; serverdagisi tegilmaydi.
-    if (_newPhotos.remove(old)) sl<PhotoRepository>().delete(old);
+    if (_newPhotos.remove(old)) (_cubit ?? context.read<CarFormCubit>()).deletePhoto(old);
     setState(() {
       if (back) {
         _passportBack = '';

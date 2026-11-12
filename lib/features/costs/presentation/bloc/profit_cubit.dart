@@ -1,15 +1,23 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/app_failure.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../cars/domain/entities/car.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../domain/entities/car_expense.dart';
+import '../../domain/entities/overhead.dart';
 import '../../domain/logic/costs.dart';
 import '../../domain/usecases/costs_usecases.dart';
 
 class ProfitState extends Equatable {
-  const ProfitState({required this.period, this.expenses = const {}, this.loading = false, this.ready = false});
+  const ProfitState({
+    required this.period,
+    this.expenses = const {},
+    this.loading = false,
+    this.ready = false,
+    this.overheads = const [],
+  });
 
   /// Tanlangan davr: oy, yil yoki butun davr.
   final ProfitPeriod period;
@@ -23,26 +31,78 @@ class ProfitState extends Equatable {
   /// Birinchi yuklash tugadi (undan oldin nollar ko'rsatilmaydi).
   final bool ready;
 
-  ProfitState copyWith({ProfitPeriod? period, Map<int, List<CarExpense>>? expenses, bool? loading, bool? ready}) => ProfitState(
+  /// Umumiy xarajatlar (serverdan).
+  final List<Overhead> overheads;
+
+  ProfitState copyWith({
+    ProfitPeriod? period,
+    Map<int, List<CarExpense>>? expenses,
+    bool? loading,
+    bool? ready,
+    List<Overhead>? overheads,
+  }) => ProfitState(
     period: period ?? this.period,
     expenses: expenses ?? this.expenses,
     loading: loading ?? this.loading,
     ready: ready ?? this.ready,
+    overheads: overheads ?? this.overheads,
   );
 
   @override
-  List<Object?> get props => [period, expenses, loading, ready];
+  List<Object?> get props => [period, expenses, loading, ready, overheads];
 }
 
 /// "Foyda" bo'limi: davr tanlash va sotilgan mashinalar xarajatlarini yuklash.
 /// Xarajat bu yerda qo'shilmaydi — faqat mashina sahifasida. Mashinalar va sotuvlar [InventoryBloc] / [SalesBloc] dan
 /// keladi ([sync]); hisob — `costs.dart` dagi sof funksiyalar.
 class ProfitCubit extends Cubit<ProfitState> {
-  ProfitCubit({required LoadCarsExpenses loadExpenses, DateTime? now})
-    : _loadExpenses = loadExpenses,
-      super(ProfitState(period: ProfitPeriod.monthOf(now ?? today())));
+  ProfitCubit({
+    required LoadCarsExpenses loadExpenses,
+    GetOverheads? getOverheads,
+    AddOverhead? addOverhead,
+    DeleteOverhead? deleteOverhead,
+    DateTime? now,
+  }) : _loadExpenses = loadExpenses,
+       _getOverheads = getOverheads,
+       _addOverhead = addOverhead,
+       _deleteOverhead = deleteOverhead,
+       super(ProfitState(period: ProfitPeriod.monthOf(now ?? today()))) {
+    _loadOverheads();
+  }
 
   final LoadCarsExpenses _loadExpenses;
+  final GetOverheads? _getOverheads;
+  final AddOverhead? _addOverhead;
+  final DeleteOverhead? _deleteOverhead;
+
+  Future<void> _loadOverheads({bool refresh = false}) async {
+    final get = _getOverheads;
+    if (get == null) return;
+    try {
+      final items = await get(refresh: refresh);
+      if (!isClosed) emit(state.copyWith(overheads: items));
+    } catch (_) {
+      // Internet yo'q — ro'yxat keyingi yangilashda qayta so'raladi.
+    }
+  }
+
+  /// Umumiy xarajat qo'shadi. Xato bo'lsa — matni qaytadi (null — saqlandi).
+  Future<String?> addOverhead({required String category, required int amount, required DateTime date, String note = ''}) =>
+      _overheadAction(() => _addOverhead!(category: category, amount: amount, date: date, note: note));
+
+  Future<String?> removeOverhead(String id) => _overheadAction(() => _deleteOverhead!(id));
+
+  Future<String?> _overheadAction(Future<void> Function() task) async {
+    try {
+      await task();
+      await _loadOverheads(refresh: true);
+      return null;
+    } on AppFailure catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Kutilmagan xatolik. Qaytadan urinib ko‘ring';
+    }
+  }
 
   List<Car> _cars = const [];
 
@@ -71,7 +131,9 @@ class ProfitCubit extends Cubit<ProfitState> {
   }
 
   /// Pastga tortib yangilash: hammasi serverdan qayta.
-  Future<void> refresh() => _load(refresh: true);
+  Future<void> refresh() async {
+    await Future.wait([_load(refresh: true), _loadOverheads(refresh: true)]);
+  }
 
   bool _busy = false;
   bool _again = false;

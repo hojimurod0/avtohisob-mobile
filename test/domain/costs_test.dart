@@ -1,10 +1,10 @@
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
-import 'package:avtosavdo/features/costs/domain/logic/costs.dart';
-import 'package:avtosavdo/features/costs/domain/repositories/costs_repositories.dart';
-import 'package:avtosavdo/features/costs/domain/usecases/costs_usecases.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/costs/domain/entities/car_expense.dart';
+import 'package:avtohisob/features/costs/domain/logic/costs.dart';
+import 'package:avtohisob/features/costs/domain/repositories/costs_repositories.dart';
+import 'package:avtohisob/features/costs/domain/usecases/costs_usecases.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Car _car(int id, {int? total, int purchasePrice = 0, CarStatus status = CarStatus.sold}) => Car(

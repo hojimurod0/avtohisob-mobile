@@ -1,7 +1,0 @@
-{
-  "version": "0.2.0",
-  "configurations": [
-    { "name": "AvtoHisob (debug)", "request": "launch", "type": "dart" },
-    { "name": "AvtoHisob (release)", "request": "launch", "type": "dart", "flutterMode": "release" }
-  ]
-}

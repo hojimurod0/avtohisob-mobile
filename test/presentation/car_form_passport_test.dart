@@ -1,12 +1,13 @@
-import 'package:avtosavdo/core/di/injection.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/widgets/kit.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/cars/presentation/screens/car_form_screen.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/app/app_providers.dart';
+import 'package:avtohisob/core/di/injection.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/widgets/kit.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/cars/presentation/screens/car_form_screen.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,14 +36,17 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CarFormScreen())),
-                child: const Text('ochish'),
+      AppScope(
+        sl: sl,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const CarFormScreen())),
+                  child: const Text('ochish'),
+                ),
               ),
             ),
           ),
@@ -167,9 +171,12 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        home: CarFormScreen(car: store.cars.single),
+      AppScope(
+        sl: sl,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: CarFormScreen(car: store.cars.single),
+        ),
       ),
     );
     await tester.pumpAndSettle();

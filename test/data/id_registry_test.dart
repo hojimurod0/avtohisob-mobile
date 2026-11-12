@@ -1,6 +1,6 @@
-import 'package:avtosavdo/core/constants/app_info.dart';
-import 'package:avtosavdo/core/network/json_parsers.dart';
-import 'package:avtosavdo/features/sales/data/repositories/passport_photo_store.dart';
+import 'package:avtohisob/core/constants/app_info.dart';
+import 'package:avtohisob/core/network/json_parsers.dart';
+import 'package:avtohisob/features/sales/data/repositories/passport_photo_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,7 +43,9 @@ void main() {
 
   test('saytdagi shartnoma havolasi server UUID si bilan', () {
     final id = IdRegistry.toInt(a);
-    expect(AppInfo.saleUrl(id), 'https://avtosavdo.uz/clients/$a');
-    expect(AppInfo.saleUrl(999), AppInfo.webUrl); // noma'lum ID — bosh sahifa
+    const site = 'https://sayt.example/';
+    expect(AppInfo.saleUrl(id, site: site), 'https://sayt.example/clients/$a');
+    expect(AppInfo.saleUrl(999, site: site), site); // noma'lum ID — bosh sahifa
+    expect(AppInfo.saleUrl(id, site: ''), ''); // sayt manzili sozlanmagan
   });
 }

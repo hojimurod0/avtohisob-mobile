@@ -15,15 +15,17 @@ import '../../../../core/widgets/responsive.dart';
 import '../../../../core/utils/launchers.dart';
 import '../../../sales/domain/logic/insights.dart';
 import '../../../sales/presentation/screens/contract_screen.dart';
+import '../../domain/logic/client_filters.dart';
 import '../widgets/quick_payment.dart';
 
 /// Mijozlar bo'limi: ikki tab — barcha mijozlar va qarzdorlar.
 class ClientsScreen extends StatefulWidget {
-  const ClientsScreen({super.key});
+  const ClientsScreen({super.key, this.requestedTabNotifier});
 
-  /// Boshqa sahifadan kerakli tabni ochish (masalan, bildirishnomadan → Qarzdorlar).
-  static final requestedTab = ValueNotifier<int?>(null);
   static const debtorsTab = 2;
+
+  /// Boshqa sahifadan kerakli tabni ochish uchun tashqi notifier (ixtiyoriy).
+  final ValueNotifier<int?>? requestedTabNotifier;
 
   @override
   State<ClientsScreen> createState() => _ClientsScreenState();
@@ -37,16 +39,16 @@ class _ClientsScreenState extends State<ClientsScreen> {
   @override
   void initState() {
     super.initState();
-    _tab = ClientsScreen.requestedTab.value ?? _tab;
-    ClientsScreen.requestedTab.value = null;
+    _tab = widget.requestedTabNotifier?.value ?? _tab;
+    widget.requestedTabNotifier?.value = null;
     _pageController = PageController(initialPage: _tab);
-    ClientsScreen.requestedTab.addListener(_onRequested);
+    widget.requestedTabNotifier?.addListener(_onRequested);
   }
 
   void _onRequested() {
-    final t = ClientsScreen.requestedTab.value;
+    final t = widget.requestedTabNotifier?.value;
     if (t == null || !mounted) return;
-    ClientsScreen.requestedTab.value = null;
+    widget.requestedTabNotifier?.value = null;
     if (_tab == t) return;
     setState(() => _tab = t);
     if (_pageController.hasClients) _pageController.jumpToPage(t);
@@ -54,7 +56,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   @override
   void dispose() {
-    ClientsScreen.requestedTab.removeListener(_onRequested);
+    widget.requestedTabNotifier?.removeListener(_onRequested);
     _pageController.dispose();
     super.dispose();
   }
@@ -72,75 +74,51 @@ class _ClientsScreenState extends State<ClientsScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final overdue = context.select<SalesBloc, int>((b) => b.state.overdue.length);
-    // Pul to'liq berilgan — Naqd, oy kiritilgan (1 oy ham) — Nasiya (saytdagi bilan bir xil).
+    // 1 oy va undan ko'p muddat — Nasiya; to'liq to'lov — Naqd.
     final planCount = context.select<SalesBloc, int>((b) => b.state.sales.where((s) => !s.isCashLike).length);
     final cashCount = context.select<SalesBloc, int>((b) => b.state.sales.where((s) => s.isCashLike).length);
     final totalSold = context.select<SalesBloc, int>((b) => b.state.sales.length);
+    final planDebt = context.select<SalesBloc, int>(
+      (b) => b.state.sales.where((s) => !s.isCashLike).fold(0, (a, s) => a + (b.state.summaries[s.id]?.remaining ?? 0)),
+    );
+    final cashTotal = context.select<SalesBloc, int>((b) => b.state.sales.where((s) => s.isCashLike).fold(0, (a, s) => a + s.price));
+    final overdueAmount = context.select<SalesBloc, int>((b) => b.state.overdueTotal);
 
-    // Tanlangan tab — yashil fon va oq yozuv: qaysi bo'limdaligi bir qarashda ko'rinadi.
-    Widget tab(int i, String label, {int badge = 0}) {
-      final selected = _tab == i;
-      return Expanded(
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _onTabTapped(i),
-          child: AnimatedContainer(
-            duration: Motion.of(context, Motion.fast),
-            height: 36,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: BoxDecoration(
-              color: selected ? c.accent : Colors.transparent,
-              borderRadius: BorderRadius.circular(9),
-              boxShadow: selected ? [BoxShadow(color: c.accent.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 2))] : null,
+    Widget card(int i, IconData icon, String label, int badge, String line, Color tone, Color toneBg) => _SummaryCard(
+      selected: _tab == i,
+      icon: icon,
+      label: label,
+      badge: badge,
+      line: line,
+      tone: tone,
+      toneBg: toneBg,
+      onTap: () => _onTabTapped(i),
+    );
+
+    final cards = Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: card(0, Icons.credit_card_outlined, 'Nasiya', planCount, 'Qolgan qarz: ${formatMoney(planDebt)}', c.warnInk, c.warnBg),
             ),
-            // Tor ekranda (320 px) yozuv va son kesilmasdan biroz kichrayadi.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: selected ? c.onAccent : c.muted),
-                  ),
-                  if (badge > 0) ...[
-                    const SizedBox(width: 5),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: selected ? c.onAccent.withValues(alpha: 0.22) : (i == 2 ? c.badge : c.track),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '$badge',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: selected ? c.onAccent : (i == 2 ? Colors.white : c.muted),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(child: card(1, Icons.payments_outlined, 'Naqd', cashCount, 'Jami: ${formatMoney(cashTotal)}', c.okInk, c.okBg)),
+          ],
         ),
-      );
-    }
-
-    return _clientsBody(c, tab, totalSold, planCount, cashCount, overdue);
+        const SizedBox(height: 10),
+        card(2, Icons.warning_amber_rounded, 'Qarzdorlar', overdue, 'Kechikkan: ${formatMoney(overdueAmount)}', c.badInk, c.badBg),
+      ],
+    );
+    final hint = switch (_tab) {
+      0 => 'Nasiya — oyma-oy bo‘lib to‘lanadigan sotuvlar (1 oylik bo‘lsa ham). Kechikkanlar tepada.',
+      1 => 'Naqd — pul to‘liq bir yo‘la berilgan sotuvlar.',
+      _ => 'Qarzdorlar — to‘lov muddati o‘tib ketgan mijozlar.',
+    };
+    return _clientsBody(c, cards, hint, totalSold);
   }
 
-  Widget _clientsBody(
-    AppColors c,
-    Widget Function(int, String, {int badge}) tab,
-    int totalSold,
-    int planCount,
-    int cashCount,
-    int overdue,
-  ) {
+  Widget _clientsBody(AppColors c, Widget cards, String hint, int totalSold) {
     return SafeArea(
       bottom: false,
       child: Column(
@@ -171,19 +149,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                RichLine(['Jami ', '$totalSold ta', ' mijoz va sotuv'], size: 14),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(12)),
-                  child: Row(
-                    children: [
-                      tab(0, 'Nasiya', badge: planCount),
-                      tab(1, 'Naqd', badge: cashCount),
-                      tab(2, 'Qarzdorlar', badge: overdue),
-                    ],
-                  ),
-                ),
+                RichLine(['Jami ', '$totalSold ta', ' mijoz (sotilgan mashina)'], size: 14),
+                const SizedBox(height: 12),
+                cards,
+                const SizedBox(height: 8),
+                Text(hint, style: TextStyle(fontSize: 12.5, color: c.muted)),
               ],
             ),
           ),
@@ -214,21 +184,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
   }
 }
 
-/// Mijozlar ro'yxati (Nasiya yoki Naqd bo'yicha filtrlangan). Naqd — pul to'liq bir yo'la berilgan sotuvlar.
+/// Mijozlar ro'yxati (Nasiya yoki Naqd bo'yicha filtrlangan). Naqd — faqat naqd sotuvlar (1 oy va undan ko'p muddat — nasiya).
 /// Qidiruv: ism, telefon, mashina nomi yoki davlat raqami, pasport raqami yoki JShShIR.
-bool _clientMatches(String query, InventoryState inventory, Sale sale) {
-  if (query.isEmpty) return true;
-  final q = query.toLowerCase();
-  final compact = q.replaceAll(' ', '');
-  final digits = query.replaceAll(RegExp(r'\D'), '');
-  final car = inventory.carById(sale.carId);
-  return sale.buyerName.toLowerCase().contains(q) ||
-      (digits.isNotEmpty && sale.buyerPhone.replaceAll(RegExp(r'\D'), '').contains(digits)) ||
-      (digits.length >= 4 && sale.passportPinfl.contains(digits)) ||
-      (compact.length >= 3 && sale.passportNumber.toLowerCase().contains(compact)) ||
-      (car?.model.toLowerCase().contains(q) ?? false) ||
-      (compact.length >= 3 && (car?.plate.toLowerCase().replaceAll(' ', '').contains(compact) ?? false));
-}
+bool _clientMatches(String query, InventoryState inventory, Sale sale) =>
+    matchesClientQuery(query: query, sale: sale, car: inventory.carById(sale.carId));
 
 class _ClientsList extends StatefulWidget {
   const _ClientsList({this.filterType});
@@ -655,6 +614,110 @@ class _DebtorCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Mijozlar bo'limi kartasi (saytdagidek): nomi, soni va asosiy summa. Bosilsa — shu ro'yxat ochiladi.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.selected,
+    required this.icon,
+    required this.label,
+    required this.badge,
+    required this.line,
+    required this.tone,
+    required this.toneBg,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final IconData icon;
+  final String label;
+  final int badge;
+  final String line;
+  final Color tone;
+  final Color toneBg;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? toneBg : c.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: selected ? tone : c.line, width: selected ? 1.5 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(color: selected ? c.card : toneBg, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(icon, size: 19, color: tone),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink),
+                            ),
+                          ),
+                          if (badge > 0) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: label == 'Qarzdorlar' ? c.badge : c.track,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$badge',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: label == 'Qarzdorlar' ? Colors.white : c.muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          line,
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

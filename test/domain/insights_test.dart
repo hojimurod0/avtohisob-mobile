@@ -1,6 +1,6 @@
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/sales/domain/logic/insights.dart';
-import 'package:avtosavdo/features/sales/domain/logic/installment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/logic/insights.dart';
+import 'package:avtohisob/features/sales/domain/logic/installment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

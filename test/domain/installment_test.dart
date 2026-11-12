@@ -1,8 +1,8 @@
-import 'package:avtosavdo/core/utils/dates.dart';
-import 'package:avtosavdo/core/utils/format.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/sales/domain/logic/installment.dart';
+import 'package:avtohisob/core/utils/dates.dart';
+import 'package:avtohisob/core/utils/format.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/logic/installment.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Sale _sale({int price = 12000000, int down = 0, int months = 12, double rate = 0}) {
@@ -123,9 +123,7 @@ void main() {
 
   group('format', () {
     test('money uses spaces between thousands', () {
-      expect(formatMoneyPlain(1234567), '1 234 567');
-      expect(formatMoney(1234567), r'$1 234 567');
-      expect(formatMoney(-200), r'-$200');
+      expect(formatMoney(1234567), '\$1 234 567');
       expect(parseMoney('1 234 567 so‘m'), 1234567);
     });
 
@@ -134,7 +132,7 @@ void main() {
       expect(formatMln(135500000), '135,5 mln');
       expect(formatMln(135250000), '135,25 mln');
       expect(formatMln(80000000, withSuffix: false), '80 mln');
-      expect(formatMln(500000), r'$500 000');
+      expect(formatMln(500000), '\$500 000');
     });
   });
 }

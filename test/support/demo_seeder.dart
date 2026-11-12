@@ -1,12 +1,12 @@
-import 'package:avtosavdo/core/utils/dates.dart';
-import 'package:avtosavdo/core/utils/format.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/core/utils/dates.dart';
+import 'package:avtohisob/core/utils/format.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
 
 /// Namuna ma'lumotlar: 7 ta mashina, nomlari "Chevrolet" so'zisiz. Batafsil — [call].
 ///
@@ -21,11 +21,12 @@ class DemoSeeder {
   final SellCar sellCar;
   final AddPayment addPayment;
 
-  /// - Naqd: Malibu, Monza.
+  /// - Naqd: Lacetti.
   /// - Nasiya, o'z vaqtida to'layapti: Onix (2 oy to'lagan), Cobalt (1-to'lov hali kelmagan).
-  /// - Nasiya, kechikkan: Nexia (45 kun, hech narsa to'lamagan), Gentra (10 kun, qisman to'lagan).
-  /// - Omborda: Spark.
+  /// - Nasiya, kechikkan (1 qarzdor): Gentra (10 kun, qisman to'lagan).
+  /// - Omborda: Damas, Labo.
   ///
+  /// Narxlar yaxlit, oylik to'lovlar qoldiqsiz (qoldiq − oylar soni × oylik = 0).
   /// Sanalar bugungi kunga nisbatan hisoblanadi. Qayta chaqirilsa dublikat yaratmaydi
   /// (davlat raqami bo'yicha tekshiriladi), yarmida uzilgan bo'lsa — qolganini to'ldiradi.
   /// Boshqa xaridorga sotilgan yoki nomi boshqa mashinaga (haqiqiy ma'lumotga) tegmaydi.
@@ -90,27 +91,18 @@ class DemoSeeder {
 
     // ---------------- NAQD ----------------
     await sold(
-      model: 'Malibu',
-      year: 2023,
-      plate: '01 M 444 MA',
+      model: 'Lacetti',
+      year: 2020,
+      plate: '01 L 111 LA',
       buyer: 'Sardor Rahimov',
       phone: '+998 90 777 88 99',
       saleDate: daysAgo(34),
-      price: 25000,
-    );
-    await sold(
-      model: 'Monza',
-      year: 2024,
-      plate: '01 M 777 MB',
-      buyer: 'Kamol Yusupov',
-      phone: '+998 88 123 00 11',
-      saleDate: daysAgo(3),
-      price: 18900,
+      price: 9500,
     );
 
     // ---------------- NASIYA: o'z vaqtida to'layapti ----------------
 
-    // Onix — Jasur Aliyev: 2 oy to'lagan, keyingi to'lov ~20 kundan keyin.
+    // Onix — Jasur Aliyev: 14 000, boshlang'ich 4 000, 10 oyga 1 000 dan; 2 oy to'lagan.
     final onixSale = daysAgo(70);
     final onixDue1 = addMonths(onixSale, 1);
     final onix = await sold(
@@ -120,15 +112,15 @@ class DemoSeeder {
       buyer: 'Jasur Aliyev',
       phone: '+998 90 123 45 67',
       saleDate: onixSale,
-      price: 13850,
-      down: 4600,
-      months: 12,
+      price: 14000,
+      down: 4000,
+      months: 10,
       firstDue: onixDue1,
     );
-    await payment(onix, amount: 770, date: onixDue1, note: '1-oy to‘lovi');
-    await payment(onix, amount: 770, date: addMonths(onixDue1, 1), note: '2-oy to‘lovi');
+    await payment(onix, amount: 1000, date: onixDue1, note: '1-oy to‘lovi');
+    await payment(onix, amount: 1000, date: addMonths(onixDue1, 1), note: '2-oy to‘lovi');
 
-    // Cobalt — Abror Toshmatov: yaqinda olgan, 1-to'lov ~10 kundan keyin.
+    // Cobalt — Abror Toshmatov: 10 000, boshlang'ich 2 000, 8 oyga 1 000 dan; 1-to'lov ~10 kundan keyin.
     final cobaltSale = daysAgo(20);
     await sold(
       model: 'Cobalt',
@@ -137,30 +129,15 @@ class DemoSeeder {
       buyer: 'Abror Toshmatov',
       phone: '+998 93 555 44 11',
       saleDate: cobaltSale,
-      price: 9700,
-      down: 2800,
-      months: 12,
+      price: 10000,
+      down: 2000,
+      months: 8,
       firstDue: addMonths(cobaltSale, 1),
     );
 
-    // ---------------- NASIYA: kechikkan (qarzdorlar) ----------------
+    // ---------------- NASIYA: kechikkan (qarzdor) ----------------
 
-    // Nexia — Dilshod Karimov: 1-to'lov 45 kun oldin bo'lishi kerak edi, hech narsa to'lamagan.
-    final nexiaDue1 = daysAgo(45);
-    await sold(
-      model: 'Nexia',
-      year: 2022,
-      plate: '01 N 333 NA',
-      buyer: 'Dilshod Karimov',
-      phone: '+998 97 765 43 21',
-      saleDate: addMonths(nexiaDue1, -1),
-      price: 8450,
-      down: 2300,
-      months: 10,
-      firstDue: nexiaDue1,
-    );
-
-    // Gentra — Shohruh Ergashev: 1-oy (691) dan 450 to'lagan, qolgani qarz, 10 kun kechikkan.
+    // Gentra — Shohruh Ergashev: 11 000, boshlang'ich 2 000, 9 oyga 1 000 dan; 1-to'lov 10 kun kechikkan, 500 to'lagan.
     final gentraDue1 = daysAgo(10);
     final gentra = await sold(
       model: 'Gentra',
@@ -169,14 +146,15 @@ class DemoSeeder {
       buyer: 'Shohruh Ergashev',
       phone: '+998 99 410 20 30',
       saleDate: addMonths(gentraDue1, -1),
-      price: 10600,
-      down: 2300,
-      months: 12,
+      price: 11000,
+      down: 2000,
+      months: 9,
       firstDue: gentraDue1,
     );
-    await payment(gentra, amount: 450, date: daysAgo(5), note: '1-oy to‘lovining bir qismi');
+    await payment(gentra, amount: 500, date: daysAgo(5), note: '1-oy to‘lovining bir qismi');
 
     // ---------------- OMBORDA ----------------
-    await ensureCar('Spark', 2022, '01 S 666 SA', price: 6150, arrived: daysAgo(6));
+    await ensureCar('Damas', 2019, '01 D 666 DA', price: 12000, arrived: daysAgo(6));
+    await ensureCar('Labo', 2018, '01 B 777 BA', price: 6500, arrived: daysAgo(4));
   }
 }

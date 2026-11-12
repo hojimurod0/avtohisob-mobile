@@ -55,6 +55,12 @@ class AuthRepositoryImpl implements AuthRepository {
     return AppUser(id: 0, name: 'Diler', phone: phone);
   }
 
+  @override
+  Future<String?> savedPhone() async => (await SharedPreferences.getInstance()).getString(_phoneKey);
+
+  @override
+  Future<void> savePhone(String phone) => _savePhone(phone);
+
   Future<void> _savePhone(String phone) async => (await SharedPreferences.getInstance()).setString(_phoneKey, phone);
 
   @override

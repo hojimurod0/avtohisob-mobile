@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AvtoSavdo: barcha manzillar faqat HTTPS orqali. Server HTTP'da bo'lsa, uning manzilini shu yerga
-     <domain-config cleartextTrafficPermitted="true"><domain>...</domain></domain-config> qilib qo'shing. -->
+<!-- Barcha manzillar faqat HTTPS orqali. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
 </network-security-config>

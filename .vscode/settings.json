@@ -1,5 +1,0 @@
-{
-  "dart.lineLength": 120,
-  "editor.formatOnSave": true,
-  "[dart]": { "editor.rulers": [120] }
-}

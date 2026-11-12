@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Ilova mavzusi: tizim, yorug' yoki qorong'i rejim.
-final ValueNotifier<ThemeMode> appThemeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
+final ValueNotifier<ThemeMode> appThemeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.light);
 
 const _themePrefKey = 'settings.theme_mode';
 
@@ -15,7 +15,7 @@ Future<void> initThemeMode() async {
     } else if (saved == 'dark') {
       appThemeModeNotifier.value = ThemeMode.dark;
     } else {
-      appThemeModeNotifier.value = ThemeMode.system;
+      appThemeModeNotifier.value = ThemeMode.light;
     }
   } catch (_) {}
 }

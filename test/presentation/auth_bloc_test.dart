@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/features/auth/domain/entities/app_user.dart';
-import 'package:avtosavdo/features/auth/domain/repositories/auth_repository.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/login.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/logout.dart';
-import 'package:avtosavdo/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/features/auth/domain/entities/app_user.dart';
+import 'package:avtohisob/features/auth/domain/repositories/auth_repository.dart';
+import 'package:avtohisob/features/auth/domain/usecases/login.dart';
+import 'package:avtohisob/features/auth/domain/usecases/logout.dart';
+import 'package:avtohisob/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,6 +43,12 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   bool get hasSession => savedSession;
+
+  @override
+  Future<String?> savedPhone() async => lastPhone;
+
+  @override
+  Future<void> savePhone(String phone) async => lastPhone = phone;
 
   @override
   Future<AppUser?> savedUser() async => savedSession ? user : null;

@@ -1,19 +1,19 @@
 // Brauzerda dizaynni ko'rish uchun: SQLite o'rniga xotiradagi repozitoriy.
 //   flutter run -d chrome -t test/preview/main_preview.dart
 // Ma'lumot saqlanmaydi, har ochilganda namuna ma'lumot qayta yuklanadi.
-import 'package:avtosavdo/core/di/injection.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/services/voice_service.dart';
+import 'package:avtohisob/core/di/injection.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/services/voice_service.dart';
 import '../support/demo_seeder.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/reminders/domain/logic/reminders.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
-import 'package:avtosavdo/features/reminders/domain/repositories/reminder_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
-import 'package:avtosavdo/app/app.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/reminders/domain/logic/reminders.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/features/reminders/domain/repositories/reminder_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/app/app.dart';
 import 'package:flutter/material.dart';
 
 import '../helpers/fakes.dart';
@@ -76,6 +76,7 @@ Future<void> main() async {
     ..registerFactory(() => AttachSellerPassportPhoto(sl(), sl()))
     ..registerFactory(() => PassportPhotosPending(sl()))
     ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
+  registerFakeCosts(sl);
   await sl<DemoSeeder>()();
   runApp(const AvtoHisobApp());
 }

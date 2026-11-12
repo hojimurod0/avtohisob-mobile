@@ -1,73 +1,67 @@
 import '../../../../app/app_refresh.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_info.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../auth/domain/entities/app_user.dart';
-import '../../../auth/domain/usecases/change_password.dart';
+import '../../../auth/domain/logic/auth_validation.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../cars/presentation/bloc/inventory_bloc.dart';
 import '../../../sales/presentation/bloc/sales_bloc.dart';
 import '../../domain/entities/dealer_settings.dart';
-import '../../domain/usecases/get_settings.dart';
-import '../../domain/usecases/update_settings.dart';
+import '../bloc/settings_cubit.dart';
 
 /// Profil (pastki menyuning 4-bo'limi):
 /// - tepada avtosalon nomi va qalamcha (bosilsa — nom va hisobchi telefoni tahrirlanadi);
 /// - sozlamalar: parolni o'zgartirish (oyna) va qorong'i rejim (o'chirib-yoqgich);
 /// - eng pastda tizimdan chiqish.
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.inDrawer = false});
-
-  /// Yon menyuda (☰) ochilgan: tepada yopish tugmasi bor.
-  final bool inDrawer;
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => SettingsCubit(
+        getSettings: context.read(),
+        updateSettings: context.read(),
+        changePassword: context.read(),
+      )..load(),
+      child: const _ProfileView(),
+    );
+  }
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  DealerSettings? _settings;
+class _ProfileView extends StatelessWidget {
+  const _ProfileView();
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  /// Serverdagi sozlamalar. Nom login paytidagidan farq qilsa — hamma joyda yangisi ko'rinadi.
-  Future<void> _load() async {
-    try {
-      final s = await sl<GetSettings>()();
-      if (!mounted) return;
-      setState(() => _settings = s);
-      if (s.dealershipName.trim().isNotEmpty) {
-        context.read<AuthBloc>().add(AuthDealershipRenamed(s.dealershipName));
-      }
-    } catch (_) {
-      // Internet bo'lmasa — telefondagi nom ko'rinadi, tahrirlashda qayta yuklanadi.
+  Future<void> _refresh(BuildContext context) async {
+    await context.read<SettingsCubit>().load();
+    if (!context.mounted) return;
+    final name = context.read<SettingsCubit>().state.settings?.dealershipName.trim() ?? '';
+    if (name.isNotEmpty) {
+      context.read<AuthBloc>().add(AuthDealershipRenamed(name));
     }
   }
 
-  Future<void> _editDealer() async {
+  Future<void> _editDealer(BuildContext context) async {
     final user = context.read<AuthBloc>().state.user;
+    final settingsCubit = context.read<SettingsCubit>();
     final saved = await showModalBottomSheet<DealerSettings>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: 560),
-      builder: (_) => _DealerEditSheet(initial: _settings, fallbackName: user?.dealershipName ?? ''),
+      builder: (_) => BlocProvider.value(
+        value: settingsCubit,
+        child: _DealerEditSheet(initial: settingsCubit.state.settings, fallbackName: user?.dealershipName ?? ''),
+      ),
     );
-    if (saved == null || !mounted) return;
-    setState(() => _settings = saved);
+    if (saved == null || !context.mounted) return;
     context.read<AuthBloc>().add(AuthDealershipRenamed(saved.dealershipName));
     showMessage(ScaffoldMessenger.of(context), 'Ma’lumotlar saqlandi');
   }
@@ -83,67 +77,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (ok && context.mounted) context.read<AuthBloc>().add(const AuthLogoutRequested());
   }
 
-  Future<void> _changePassword() async {
-    // Ekran o'rtasida oyna (pastdan chiqadigan varaq emas).
-    final changed = await showDialog<bool>(context: context, builder: (_) => const _PasswordDialog());
-    if (changed == true && mounted) showMessage(ScaffoldMessenger.of(context), 'Parol o‘zgartirildi');
+  Future<void> _changePassword(BuildContext context) async {
+    final settingsCubit = context.read<SettingsCubit>();
+    final changed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) => BlocProvider.value(value: settingsCubit, child: const _PasswordSheet()),
+    );
+    if (changed == true && context.mounted) showMessage(ScaffoldMessenger.of(context), 'Parol o‘zgartirildi');
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Column(
-      children: [
-        // Sarlavha: o'ngda — tizimdan chiqish.
-        PageTitle(
-          title: 'Profil',
-          // Yon menyuda: yopish tugmasi.
-          leading: widget.inDrawer
-              ? IconButton(
-                  tooltip: 'Yopish',
-                  onPressed: () => Navigator.maybePop(context),
-                  style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
-                  icon: const Icon(Icons.close_rounded, size: 26),
-                )
-              : null,
-          trailing: IconButton(
-            tooltip: 'Tizimdan chiqish',
-            onPressed: () => _logout(context),
-            style: IconButton.styleFrom(backgroundColor: c.badBg, foregroundColor: c.bad),
-            icon: const Icon(Icons.logout_rounded, size: 20),
-          ),
-        ),
-        Expanded(
-          child: AppRefresh(
-            onRefresh: _load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                ContentWidth(
-                  maxWidth: ContentWidth.form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Avtosalon: nomi va qisqa holat (telefon ko'rsatilmaydi). Qalamcha — tahrirlash.
-                      _AccountCard(onEdit: _editDealer),
-                      const _GroupLabel('Xavfsizlik'),
-                      _PasswordCard(onChange: _changePassword),
-                      const _GroupLabel('Ko‘rinish'),
-                      const _ThemePicker(),
-                    ],
-                  ),
-                ),
-              ],
+    return BlocListener<SettingsCubit, SettingsState>(
+      listenWhen: (a, b) => a.settings?.dealershipName != b.settings?.dealershipName,
+      listener: (context, state) {
+        final name = state.settings?.dealershipName.trim() ?? '';
+        if (name.isNotEmpty) context.read<AuthBloc>().add(AuthDealershipRenamed(name));
+      },
+      child: Column(
+        children: [
+          // Sarlavha: o'ngda — tizimdan chiqish.
+          PageTitle(
+            title: 'Profil',
+            trailing: IconButton(
+              tooltip: 'Tizimdan chiqish',
+              onPressed: () => _logout(context),
+              style: IconButton.styleFrom(backgroundColor: c.badBg, foregroundColor: c.bad),
+              icon: const Icon(Icons.logout_rounded, size: 20),
             ),
           ),
-        ),
-        // Versiya — ekranning eng pastida doim ko'rinadi.
-        Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 10),
-          child: Text('AvtoHisob · versiya ${AppInfo.version}', style: TextStyle(fontSize: 12, color: c.muted)),
-        ),
-      ],
+          Expanded(
+            child: AppRefresh(
+              onRefresh: () => _refresh(context),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                children: [
+                  ContentWidth(
+                    maxWidth: ContentWidth.form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Avtosalon: nomi va qisqa holat (telefon ko'rsatilmaydi). Qalamcha — tahrirlash.
+                        _AccountCard(onEdit: () => _editDealer(context)),
+                        const _GroupLabel('Xavfsizlik'),
+                        _PasswordCard(onChange: () => _changePassword(context)),
+                        const _GroupLabel('Ko‘rinish'),
+                        const _ThemePicker(),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Versiya — ekranning eng pastida doim ko'rinadi.
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 10),
+            child: Text('AvtoHisob · versiya ${AppInfo.version}', style: TextStyle(fontSize: 12, color: c.muted)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -275,42 +273,36 @@ class _PasswordCard extends StatelessWidget {
     return Panel(
       radius: 16,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.lock_outline_rounded, size: 22, color: c.accent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Kirish paroli', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text('4 xonali PIN · ••••', style: TextStyle(fontSize: 13, color: c.muted)),
-                  ],
-                ),
-              ),
-            ],
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(12)),
+            child: Icon(Icons.lock_outline_rounded, size: 22, color: c.accent),
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Kirish paroli', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text('4 xonali PIN · ••••', style: TextStyle(fontSize: 13, color: c.muted)),
+              ],
+            ),
+          ),
+          FilledButton(
             onPressed: onChange,
             style: FilledButton.styleFrom(
-              backgroundColor: c.accentBg,
-              foregroundColor: c.accent,
-              minimumSize: const Size(0, 44),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+              backgroundColor: c.okBg,
+              foregroundColor: c.okInk,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: const Text('Parolni o‘zgartirish'),
+            child: const Text('O‘zgartirish'),
           ),
         ],
       ),
@@ -344,7 +336,7 @@ class _ThemePicker extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     Widget option(String label, IconData icon, bool selected, ThemeMode mode) => Expanded(
       child: Material(
-        color: selected ? c.accentBg : c.card,
+        color: selected ? c.okBg : c.card,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -363,7 +355,7 @@ class _ThemePicker extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   label,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? c.accent : c.muted),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? c.okInk : c.muted),
                 ),
               ],
             ),
@@ -450,10 +442,10 @@ class _DealerEditSheetState extends State<_DealerEditSheet> {
     if (_nameError != null || _phoneError != null) return;
     setState(() => _saving = true);
     try {
-      // Server boshqa sozlamalarni (eslatma vaqti va h.k.) ham kutadi — avval joriylari olinadi.
-      final base = widget.initial ?? await sl<GetSettings>()();
-      final saved = await sl<UpdateSettings>()(
-        base.copyWith(dealershipName: name, accountantPhone: digits.isEmpty ? '' : formatPhoneNumber(_phone.text)),
+      final saved = await context.read<SettingsCubit>().updateDealer(
+        initial: widget.initial,
+        dealershipName: name,
+        accountantPhone: digits.isEmpty ? '' : formatPhoneNumber(_phone.text),
       );
       if (mounted) Navigator.pop(context, saved);
       return;
@@ -507,21 +499,18 @@ class _DealerEditSheetState extends State<_DealerEditSheet> {
 }
 
 /// Yangi parol qo'yish: joriy PIN, yangi PIN va takrori. Muvaffaqiyatli bo'lsa — true.
-class _PasswordDialog extends StatefulWidget {
-  const _PasswordDialog();
+class _PasswordSheet extends StatefulWidget {
+  const _PasswordSheet();
 
   @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
+  State<_PasswordSheet> createState() => _PasswordSheetState();
 }
 
-class _PasswordDialogState extends State<_PasswordDialog> {
+class _PasswordSheetState extends State<_PasswordSheet> {
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _repeat = TextEditingController();
   bool _saving = false;
-
-  /// Ko'zi bosilib, raqamlari ochilgan maydonlar.
-  final _visible = <TextEditingController>{};
   String? _error;
 
   @override
@@ -538,10 +527,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
     final next = _next.text.trim();
     final error = !RegExp(r'^\d{4}$').hasMatch(current)
         ? 'Joriy parol 4 xonali raqam'
-        : validatePassword(next) ??
-              (next == current
-                  ? 'Yangi parol joriy paroldan farq qilishi kerak'
-                  : (next != _repeat.text.trim() ? 'Yangi parollar mos kelmadi' : null));
+        : validatePassword(next) ?? (next != _repeat.text.trim() ? 'Yangi parollar mos kelmadi' : null);
     if (error != null) {
       setState(() => _error = error);
       return;
@@ -551,7 +537,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       _error = null;
     });
     try {
-      await sl<ChangePassword>()(oldPin: current, newPin: next);
+      await context.read<SettingsCubit>().changePassword(oldPin: current, newPin: next);
       if (mounted) Navigator.pop(context, true);
       return;
     } on AppFailure catch (e) {
@@ -562,77 +548,42 @@ class _PasswordDialogState extends State<_PasswordDialog> {
     if (mounted) setState(() => _saving = false);
   }
 
-  Widget _pin(TextEditingController controller, String label, {bool autofocus = false, bool last = false, String? helper}) => TextField(
+  Widget _pin(TextEditingController controller, String label, {bool autofocus = false}) => TextField(
     controller: controller,
     autofocus: autofocus,
-    obscureText: !_visible.contains(controller),
+    obscureText: true,
     keyboardType: TextInputType.number,
-    // Faqat raqam; oxirgi maydonda klaviaturadagi "Tayyor" saqlaydi.
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    textInputAction: last ? TextInputAction.done : TextInputAction.next,
-    onChanged: (_) {
-      if (_error != null) setState(() => _error = null);
-    },
-    onSubmitted: last ? (_) => _submit() : null,
     maxLength: 4,
     enabled: !_saving,
-    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 6),
-    decoration: InputDecoration(
-      labelText: label,
-      helperText: helper,
-      hintText: '••••',
-      counterText: '',
-      prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
-      // Ko'z: bosilsa shu maydondagi parol ko'rinadi.
-      suffixIcon: IconButton(
-        tooltip: _visible.contains(controller) ? 'Yashirish' : 'Ko‘rsatish',
-        onPressed: () => setState(() => _visible.contains(controller) ? _visible.remove(controller) : _visible.add(controller)),
-        icon: Icon(_visible.contains(controller) ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 22),
-      ),
-    ),
+    decoration: InputDecoration(labelText: label, hintText: '••••', counterText: ''),
   );
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    return Dialog(
-      backgroundColor: c.card,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text('Parolni o‘zgartirish', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                  ),
-                  IconButton(
-                    tooltip: 'Yopish',
-                    onPressed: _saving ? null : () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _pin(_current, 'Joriy parol', autofocus: true),
-              const SizedBox(height: 14),
-              _pin(_next, 'Yangi parol', helper: '4 ta raqam'),
-              const SizedBox(height: 14),
-              _pin(_repeat, 'Yangi parolni takrorlang', last: true),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                ToneBanner(text: _error!, tone: Tone.bad, icon: Icons.error_outline_rounded),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _SheetHeader('Parolni o‘zgartirish'),
+            _pin(_current, 'Joriy parol', autofocus: true),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: _pin(_next, 'Yangi parol')),
+                const SizedBox(width: 12),
+                Expanded(child: _pin(_repeat, 'Takrorlang')),
               ],
-              const SizedBox(height: 18),
-              BigButton(label: 'Saqlash', icon: Icons.check_rounded, busy: _saving, busyLabel: 'Saqlanmoqda', onPressed: _submit),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              ToneBanner(text: _error!, tone: Tone.bad, icon: Icons.error_outline_rounded),
             ],
-          ),
+            const SizedBox(height: 18),
+            BigButton(label: 'Saqlash', icon: Icons.check_rounded, busy: _saving, busyLabel: 'Saqlanmoqda', onPressed: _submit),
+          ],
         ),
       ),
     );

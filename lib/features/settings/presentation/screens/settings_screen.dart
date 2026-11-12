@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_info.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../../auth/domain/usecases/change_password.dart';
+import '../../../auth/domain/logic/auth_validation.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../../core/services/voice_service.dart';
 
@@ -13,7 +12,7 @@ import '../../../../core/utils/format.dart';
 import '../../../reminders/presentation/bloc/reminder_cubit.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
-import '../../../auth/presentation/screens/login_screen.dart';
+import '../bloc/settings_cubit.dart';
 
 /// Foydalanuvchi sozlamalari ekrani:
 /// - Foydalanuvchi hisobi (telefon raqami)
@@ -21,6 +20,22 @@ import '../../../auth/presentation/screens/login_screen.dart';
 /// - Bildirishnomalar: kunlik to'lov eslatmasi
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => SettingsCubit(
+        getSettings: context.read(),
+        updateSettings: context.read(),
+        changePassword: context.read(),
+      ),
+      child: const _SettingsView(),
+    );
+  }
+}
+
+class _SettingsView extends StatelessWidget {
+  const _SettingsView();
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +127,7 @@ class _AccountPhoneCard extends StatefulWidget {
 }
 
 class _AccountPhoneCardState extends State<_AccountPhoneCard> {
-  late final Future<String?> _phone = getUserPhone();
+  late final Future<String?> _phone = context.read<AuthBloc>().loadSavedPhone();
 
   @override
   Widget build(BuildContext context) {
@@ -201,12 +216,16 @@ Future<void> _logout(BuildContext context) async {
 }
 
 Future<void> _changePassword(BuildContext context) async {
-  final changed = await showDialog<bool>(context: context, builder: (_) => const _ChangePasswordDialog());
+  final settingsCubit = context.read<SettingsCubit>();
+  final changed = await showDialog<bool>(
+    context: context,
+    builder: (_) => BlocProvider.value(value: settingsCubit, child: const _ChangePasswordDialog()),
+  );
   if (changed == true && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Parol muvaffaqiyatli o‘zgartirildi ✅'),
-        backgroundColor: context.colors.accent,
+      const SnackBar(
+        content: Text('Parol muvaffaqiyatli o‘zgartirildi ✅'),
+        backgroundColor: Color(0xFF10B981),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -258,7 +277,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     });
 
     try {
-      await sl<ChangePassword>()(oldPin: _current.text.trim(), newPin: _next.text.trim());
+      await context.read<SettingsCubit>().changePassword(oldPin: _current.text.trim(), newPin: _next.text.trim());
       if (mounted) {
         Navigator.pop(context, true);
       }
@@ -485,7 +504,7 @@ class _NotificationSettingsCardState extends State<_NotificationSettingsCard> {
     final cubit = context.read<ReminderCubit>();
     final state = context.watch<ReminderCubit>().state;
     final s = state.settings;
-    final voice = sl<VoiceService>();
+    final voice = context.read<VoiceService>();
 
     ButtonStyle outlined() => OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -506,10 +525,10 @@ class _NotificationSettingsCardState extends State<_NotificationSettingsCard> {
               Container(
                 width: 42,
                 height: 42,
-                decoration: BoxDecoration(color: s.enabled ? c.accentBg : c.track, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: s.enabled ? c.okBg : c.track, borderRadius: BorderRadius.circular(12)),
                 child: Icon(
                   s.enabled ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-                  color: s.enabled ? c.accent : c.icon,
+                  color: s.enabled ? c.okInk : c.icon,
                   size: 22,
                 ),
               ),
@@ -542,10 +561,10 @@ class _NotificationSettingsCardState extends State<_NotificationSettingsCard> {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: BoxDecoration(color: voice.enabled ? c.accentBg : c.track, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: voice.enabled ? c.okBg : c.track, borderRadius: BorderRadius.circular(12)),
                   child: Icon(
                     voice.enabled ? Icons.record_voice_over_rounded : Icons.voice_over_off_rounded,
-                    color: voice.enabled ? c.accent : c.icon,
+                    color: voice.enabled ? c.okInk : c.icon,
                     size: 20,
                   ),
                 ),

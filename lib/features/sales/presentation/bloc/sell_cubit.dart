@@ -7,10 +7,10 @@ import '../../../../core/utils/format.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/entities/sale.dart';
 import '../../domain/logic/installment.dart';
+import '../../../../core/bloc/action_cubit.dart';
+import '../../domain/repositories/passport_image_repository.dart';
 import '../../domain/repositories/photo_repository.dart';
 import '../../domain/usecases/sales_usecases.dart';
-import '../../../../core/bloc/action_cubit.dart';
-import '../widgets/passport_photo.dart' show PassportImage;
 
 /// Sotish qadamlari: mashina → xaridor → to'lov shartlari → tekshirib tasdiqlash.
 enum SellStep { car, buyer, terms, review }
@@ -168,23 +168,31 @@ class SellState extends Equatable {
 }
 
 class SellCubit extends Cubit<SellState> {
-  SellCubit({required SellCar sellCar, required PhotoRepository photos, PassportPhotosPending? photosPending, int? carId, int carPrice = 0})
-    : _sellCar = sellCar,
-      _photos = photos,
-      _photosPending = photosPending,
-      super(
-        SellState(
-          step: carId == null ? SellStep.car : SellStep.buyer,
-          firstStep: carId == null ? SellStep.car : SellStep.buyer,
-          carId: carId,
-          price: carPrice,
-          saleDate: today(),
-        ),
-      );
+  SellCubit({
+    required SellCar sellCar,
+    required PhotoRepository photos,
+    PassportPhotosPending? photosPending,
+    PassportImageRepository? passportImages,
+    int? carId,
+    int carPrice = 0,
+  }) : _sellCar = sellCar,
+       _photos = photos,
+       _photosPending = photosPending,
+       _passportImages = passportImages,
+       super(
+         SellState(
+           step: carId == null ? SellStep.car : SellStep.buyer,
+           firstStep: carId == null ? SellStep.car : SellStep.buyer,
+           carId: carId,
+           price: carPrice,
+           saleDate: today(),
+         ),
+       );
 
   final SellCar _sellCar;
   final PhotoRepository _photos;
   final PassportPhotosPending? _photosPending;
+  final PassportImageRepository? _passportImages;
   bool _sold = false;
 
   void selectCar(int carId, int price) => emit(state.copyWith(carId: carId, price: price));
@@ -293,7 +301,7 @@ class SellCubit extends Cubit<SellState> {
     emit(state.copyWith(action: state.action.next(ActionStatus.busy)));
     try {
       final saleId = await _sellCar(state.draft);
-      PassportImage.refresh();
+      _passportImages?.clear();
       _sold = true;
       final pending = await _photosPending?.call(saleId) ?? false;
       emit(

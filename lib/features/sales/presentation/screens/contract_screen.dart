@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/services/sms_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
@@ -14,6 +13,7 @@ import '../../../cars/domain/entities/car.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/entities/sale.dart';
 import '../../domain/logic/installment.dart';
+import '../../domain/logic/sms_templates.dart';
 import '../../../../core/bloc/action_cubit.dart';
 import '../../../cars/presentation/bloc/inventory_bloc.dart';
 import '../bloc/sales_bloc.dart';
@@ -43,13 +43,14 @@ class ContractScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ContractCubit(
+      create: (context) => ContractCubit(
         saleId: saleId,
-        deletePayment: sl(),
-        cancelSale: sl(),
-        voidPayment: sl(),
-        attachPassport: sl(),
-        updatePassportIds: sl(),
+        deletePayment: context.read(),
+        cancelSale: context.read(),
+        voidPayment: context.read(),
+        attachPassport: context.read(),
+        updatePassportIds: context.read(),
+        passportImages: context.read(),
       ),
       child: ActionFeedback<ContractCubit, ActionState>(
         select: (s) => s,
@@ -132,7 +133,7 @@ class _ContractView extends StatelessWidget {
                         carModel: car?.model ?? 'Avtomobil',
                         signature: _signature(context),
                       );
-                      sl<SmsService>().send(context: context, phone: sale.buyerPhone, message: msg);
+                      context.read<SmsService>().send(context: context, phone: sale.buyerPhone, message: msg);
                     }
                   },
                   itemBuilder: (_) => [
@@ -254,7 +255,7 @@ class _ClientCard extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(color: c.accentBg, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: c.okBg, shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: Text(
                   sale.buyerName.trim().isEmpty ? '?' : sale.buyerName.trim()[0].toUpperCase(),
@@ -324,7 +325,7 @@ class _ClientCard extends StatelessWidget {
                         carModel: carModel,
                         signature: _signature(context),
                       );
-                      sl<SmsService>().send(context: context, phone: sale.buyerPhone, message: msg);
+                      context.read<SmsService>().send(context: context, phone: sale.buyerPhone, message: msg);
                     },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: c.accent,

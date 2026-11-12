@@ -1,11 +1,11 @@
-import 'package:avtosavdo/core/events/data_changes.dart';
-import 'package:avtosavdo/core/network/api_endpoints.dart';
-import 'package:avtosavdo/core/network/api_exceptions.dart';
-import 'package:avtosavdo/core/network/json_parsers.dart';
-import 'package:avtosavdo/features/cars/data/models/car_dto.dart';
-import 'package:avtosavdo/features/costs/data/datasources/expenses_remote_data_source.dart';
-import 'package:avtosavdo/features/costs/data/models/expense_dto.dart';
-import 'package:avtosavdo/features/costs/data/repositories/remote_car_expenses_repository.dart';
+import 'package:avtohisob/core/events/data_changes.dart';
+import 'package:avtohisob/core/network/api_endpoints.dart';
+import 'package:avtohisob/core/network/api_exceptions.dart';
+import 'package:avtohisob/core/network/json_parsers.dart';
+import 'package:avtohisob/features/cars/data/models/car_dto.dart';
+import 'package:avtohisob/features/costs/data/datasources/expenses_remote_data_source.dart';
+import 'package:avtohisob/features/costs/data/models/expense_dto.dart';
+import 'package:avtohisob/features/costs/data/repositories/remote_car_expenses_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRemote implements ExpensesRemoteDataSource {

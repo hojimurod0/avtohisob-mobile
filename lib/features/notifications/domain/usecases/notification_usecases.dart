@@ -1,5 +1,5 @@
-import '../../../../core/services/push_service.dart';
 import '../repositories/notifications_repository.dart';
+import '../repositories/push_gateway.dart';
 
 class GetNotifications {
   const GetNotifications(this._repo);
@@ -32,7 +32,7 @@ class RegisterPushDevice {
   RegisterPushDevice(this._repo, this._push);
 
   final NotificationsRepository _repo;
-  final PushService _push;
+  final PushGateway _push;
   bool _listening = false;
 
   /// Serverga yozilgan token (logout da o'chirish uchun).
@@ -65,7 +65,7 @@ class UnregisterPushDevice {
   const UnregisterPushDevice(this._repo, this._push, this._register);
 
   final NotificationsRepository _repo;
-  final PushService _push;
+  final PushGateway _push;
   final RegisterPushDevice _register;
 
   Future<void> call() async {

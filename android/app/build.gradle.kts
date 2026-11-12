@@ -21,7 +21,7 @@ val keystoreProperties = Properties().apply {
 val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
-    namespace = "uz.avtosavdo.mobile"
+    namespace = "uz.avtohisob.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -37,12 +37,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "uz.avtosavdo.mobile"
+        applicationId = "uz.avtohisob.mobile"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Barcha telefonlar: arm64-v8a, armeabi-v7a (eski/arzon telefonlar) va x86_64.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     signingConfigs {

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/login.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/logout.dart';
-import 'package:avtosavdo/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:avtohisob/features/auth/domain/usecases/login.dart';
+import 'package:avtohisob/features/auth/domain/usecases/get_saved_phone.dart';
+import 'package:avtohisob/features/auth/domain/usecases/logout.dart';
+import 'package:avtohisob/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/features/auth/presentation/screens/login_screen.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/features/auth/presentation/screens/login_screen.dart';
 
 import 'auth_bloc_test.dart' show FakeAuthRepository;
 
@@ -29,10 +30,11 @@ void main() {
   });
 
   group('Auth Flow Tests', () {
-    test('getUserPhone and setUserPhone persist phone correctly', () async {
-      expect(await getUserPhone(), isNull);
-      await setUserPhone('+998940090356');
-      expect(await getUserPhone(), equals('+998940090356'));
+    test('AuthRepository savedPhone and savePhone persist phone correctly', () async {
+      final repo = FakeAuthRepository();
+      expect(await GetSavedPhone(repo)(), isNull);
+      await repo.savePhone('+998940090356');
+      expect(await GetSavedPhone(repo)(), equals('+998940090356'));
     });
 
     test('validateUzPhone checks length and operator code', () {

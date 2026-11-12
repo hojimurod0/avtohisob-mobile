@@ -8,14 +8,15 @@ import '../core/utils/format.dart';
 import '../features/cars/presentation/bloc/inventory_bloc.dart';
 import '../features/cars/presentation/screens/cars_screen.dart';
 import '../features/clients/presentation/screens/clients_screen.dart';
+import '../features/reports/presentation/screens/avtohisob_screen.dart';
 import '../features/costs/presentation/screens/profit_screen.dart';
 import '../features/sales/presentation/screens/sell_screen.dart';
 import '../features/sales/presentation/bloc/sales_bloc.dart';
-import '../core/widgets/header_actions.dart';
-import '../core/widgets/kit.dart' show AppLogo;
+import './header_actions.dart';
+import '../core/widgets/kit.dart' show BrandMark;
 import '../core/widgets/responsive.dart';
 
-enum HomeTab { cars, sell, clients, profit }
+enum HomeTab { cars, sell, clients, report, profit }
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -23,14 +24,17 @@ class HomeShell extends StatefulWidget {
   /// Joriy bo'lim. Boshqa sahifalardan bo'lim almashtirish uchun (masalan, to'lovdan keyin Kassa).
   static final tab = ValueNotifier<HomeTab>(HomeTab.cars);
 
+  /// Mijozlar sahifasidagi faol tab (masalan, Qarzdorlar).
+  static final clientsSubTab = ValueNotifier<int?>(null);
+
   /// Keng ekranda (web, planshet) ichki sahifalar shu navigatorda ochiladi — yon menyu ko'rinib turadi.
   static final _contentNav = GlobalKey<NavigatorState>();
 
   /// Ichki sahifalarni yopib, kerakli bo'limni ochadi.
-  static void open(BuildContext context, HomeTab target) {
+  static void open(BuildContext context, HomeTab target, {int? clientsTab}) {
+    if (clientsTab != null) clientsSubTab.value = clientsTab;
     Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
     _contentNav.currentState?.popUntil((r) => r.isFirst);
-    // Hisobot mobil ilovada yo'q (saytda) — Mashinalar ochiladi.
     tab.value = _tabs.any((t) => t.$1 == target) ? target : HomeTab.cars;
   }
 
@@ -103,7 +107,13 @@ class _HomeShellState extends State<HomeShell> {
     return withBack(
       Scaffold(
         // Sahifa pastki menyu tagiga kirmaydi: oxirgi karta doim menyudan yuqorida tugaydi.
-        body: const _TabPages(),
+        body: Column(
+          children: [
+            const AppTopBar(),
+            // Yuqori panel status bar joyini egallaydi — sahifalar uni qayta qo'shmaydi.
+            Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: const _TabPages())),
+          ],
+        ),
         // Klaviatura ochiq bo'lsa menyu yashiriladi. Klaviaturani faqat shu kichik vidjet kuzatadi —
         // sahifalar har kadrda qayta qurilmaydi.
         bottomNavigationBar: _HideWhenKeyboard(
@@ -132,15 +142,16 @@ class _TabPages extends StatelessWidget {
               index: switch (tab) {
                 HomeTab.sell => 1,
                 HomeTab.clients => 2,
-                HomeTab.profit => 3,
+                HomeTab.report => 3,
+                HomeTab.profit => 4,
                 _ => 0,
               },
               children: [
                 const CarsScreen(),
                 const SellTab(),
-                const ClientsScreen(),
-                // Foyda sahifasi birinchi ochilganda quriladi: xarajatlar keraksiz yuklanmasin.
-                _LazyTab(visible: tab == HomeTab.profit, child: const ProfitScreen()),
+                ClientsScreen(requestedTabNotifier: HomeShell.clientsSubTab),
+                const AvtoHisobScreen(),
+                const ProfitScreen(),
               ],
             ),
           ),
@@ -150,12 +161,13 @@ class _TabPages extends StatelessWidget {
   }
 }
 
-/// Mobil ilova: mashina olish, sotish, mijozlar va foyda. To'liq hisobot — veb-saytda ([AppInfo.webUrl]).
+/// Bo'limlar (saytdagidek): Mashinalar, Sotish, Mijozlar, Hisobot, Foyda. Profil — yuqori paneldagi avatarda.
 const _tabs = [
   (HomeTab.cars, Icons.directions_car_outlined, Icons.directions_car_rounded, 'Mashinalar'),
   (HomeTab.sell, Icons.handshake_outlined, Icons.handshake_rounded, 'Sotish'),
   (HomeTab.clients, Icons.people_outline_rounded, Icons.people_rounded, 'Mijozlar'),
-  (HomeTab.profit, Icons.insights_outlined, Icons.insights_rounded, 'Foyda'),
+  (HomeTab.report, Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, 'Hisobot'),
+  (HomeTab.profit, Icons.trending_up_rounded, Icons.trending_up_rounded, 'Foyda'),
 ];
 
 class _BottomNav extends StatelessWidget {
@@ -198,10 +210,9 @@ class _BottomNav extends StatelessWidget {
           child: Container(
             height: 66,
             decoration: BoxDecoration(
-              // Mavzu ranglari: yorug' rejimda oq karta, qorong'ida — sahifadan biroz ochroq karta.
-              color: c.card,
+              color: isDark ? const Color(0xFF131920).withValues(alpha: 0.98) : Colors.white.withValues(alpha: 0.98),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: c.line, width: 1.0),
+              border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFE2E8F0), width: 1.0),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -222,7 +233,24 @@ class _BottomNav extends StatelessWidget {
                       bottom: 5,
                       width: itemWidth - 8,
                       child: Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(19), color: c.accentBg),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(19),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: isDark
+                                ? [c.accent.withValues(alpha: 0.22), c.accent.withValues(alpha: 0.10)]
+                                : [c.accent.withValues(alpha: 0.14), c.accent.withValues(alpha: 0.06)],
+                          ),
+                          border: Border.all(color: c.accent.withValues(alpha: isDark ? 0.38 : 0.22), width: 1.0),
+                          boxShadow: [
+                            BoxShadow(
+                              color: c.accent.withValues(alpha: isDark ? 0.20 : 0.08),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     // Bo'limlar qatori
@@ -279,19 +307,7 @@ class _SideRail extends StatelessWidget {
           children: [
             const SizedBox(height: 16),
             // Brand mark & logo
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Column(
-                children: [
-                  const AppLogo(size: 40),
-                  const SizedBox(height: 4),
-                  Text(
-                    'AvtoHisob',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c.accent, letterSpacing: -0.2),
-                  ),
-                ],
-              ),
-            ),
+            const BrandMark(height: 30),
             const SizedBox(height: 18),
             // Sotish tugmasi
             Tooltip(
@@ -339,7 +355,9 @@ class _SideRail extends StatelessWidget {
             // Pastki tezkor boshqaruv: Xabarlar. Sozlamalar — Profil bo'limida, mavzu tugmasi — Sotishda.
             const Padding(
               padding: EdgeInsets.only(bottom: 12),
-              child: Column(children: [NotificationBellButton()]),
+              child: Column(
+                children: [NotificationBellButton(), SizedBox(height: 8), ThemeToggleButton(), SizedBox(height: 8), ProfileAvatarButton()],
+              ),
             ),
           ],
         ),
@@ -370,11 +388,14 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Tanlangan — ko'k (brend), qolganlari — bir xil kulrang (hech bir bo'lim alohida bo'yalmaydi).
     final activeColor = c.accent;
-    final inactiveColor = c.muted;
-    final activeTextColor = c.accent;
+    final isSell = tab == HomeTab.sell;
+    final inactiveColor = isSell
+        ? c.accent.withValues(alpha: isDark ? 0.75 : 0.65)
+        : (isDark ? const Color(0xFF8B949E) : const Color(0xFF64748B));
+    final activeTextColor = isDark ? Colors.white : c.ink;
 
     if (isVerticalRail) {
       return Semantics(
@@ -391,7 +412,11 @@ class _NavItem extends StatelessWidget {
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-              decoration: BoxDecoration(color: selected ? c.accentBg : Colors.transparent, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(
+                color: selected ? c.accent.withValues(alpha: isDark ? 0.22 : 0.12) : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+                border: selected ? Border.all(color: c.accent.withValues(alpha: isDark ? 0.40 : 0.25), width: 1.0) : null,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -471,7 +496,7 @@ class _NavItem extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: c.bad,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: c.card, width: 1.5),
+                          border: Border.all(color: isDark ? const Color(0xFF131920) : Colors.white, width: 1.5),
                           boxShadow: [BoxShadow(color: c.bad.withValues(alpha: 0.45), blurRadius: 4, offset: const Offset(0, 1))],
                         ),
                         child: Text(
@@ -555,27 +580,6 @@ class _LoadErrorBanner extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Bo'lim birinchi marta ko'ringanda quriladi, keyin holati saqlanadi.
-class _LazyTab extends StatefulWidget {
-  const _LazyTab({required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  State<_LazyTab> createState() => _LazyTabState();
-}
-
-class _LazyTabState extends State<_LazyTab> {
-  late bool _built = widget.visible;
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.visible) _built = true;
-    return _built ? widget.child : const SizedBox.shrink();
   }
 }
 

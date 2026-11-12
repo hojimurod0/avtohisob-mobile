@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/format.dart';
@@ -54,7 +53,7 @@ Future<void> showReceivePayment(BuildContext context, Sale sale) {
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (_) => BlocProvider(
-      create: (_) => PaymentCubit(saleId: sale.id!, addPayment: sl()),
+      create: (context) => PaymentCubit(saleId: sale.id!, addPayment: context.read()),
       child: _ReceiveSheet(sale: sale, hostContext: rootContext),
     ),
   );
@@ -98,7 +97,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
     final due = dueNow(summary);
     _due = due;
     final initial = due == null ? 0 : (due.amount < summary.remaining ? due.amount : summary.remaining);
-    _amount = TextEditingController(text: initial > 0 ? formatMoneyPlain(initial) : '');
+    _amount = TextEditingController(text: initial > 0 ? formatMoney(initial) : '');
     _note = TextEditingController();
     _selectedDate = today();
     _currency = 'UZS';
@@ -202,18 +201,18 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(14)),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(_due.label, style: TextStyle(fontSize: 13, color: c.accent)),
+                          child: Text(_due.label, style: TextStyle(fontSize: 13, color: c.okInk)),
                         ),
                         Text(
                           formatMoney(_due.amount),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: c.accent,
+                            color: c.okInk,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -401,17 +400,17 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(14)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Yopiladigan qarzlar (${allocations.length} ta):',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.accent),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.okInk),
                         ),
                         const SizedBox(height: 6),
                         for (final alloc in allocations) ...[
-                          Text('• ${alloc.label}: ${formatMoney(alloc.amount)}', style: TextStyle(fontSize: 12, color: c.accent)),
+                          Text('• ${alloc.label}: ${formatMoney(alloc.amount)}', style: TextStyle(fontSize: 12, color: c.okInk)),
                         ],
                       ],
                     ),

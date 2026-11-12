@@ -105,7 +105,7 @@ class _SaleSummary extends StatelessWidget {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(12)),
           child: Icon(icon, size: 21, color: c.accent),
         ),
         const SizedBox(width: 12),
@@ -171,10 +171,10 @@ class _SaleSummary extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(8)),
                     child: Text(
                       s.isPlan ? 'Nasiya · ${s.months} oy' : 'Naqd',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.accent),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.okInk),
                     ),
                   ),
                 ],
@@ -209,7 +209,7 @@ class _SaleSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Mijozlar → Nasiya bo‘limida ko‘rinadi',
+                  s.isPlan ? 'Mijozlar → Nasiya bo‘limida ko‘rinadi' : 'Mijozlar → Naqd bo‘limida ko‘rinadi',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.accent),
                 ),
               ] else

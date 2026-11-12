@@ -1,18 +1,19 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
-import 'package:avtosavdo/features/costs/domain/repositories/costs_repositories.dart';
-import 'package:avtosavdo/features/costs/domain/usecases/costs_usecases.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/costs/domain/entities/car_expense.dart';
+import 'package:avtohisob/features/costs/domain/entities/overhead.dart';
+import 'package:avtohisob/features/costs/domain/repositories/costs_repositories.dart';
+import 'package:avtohisob/features/costs/domain/usecases/costs_usecases.dart';
 import 'package:get_it/get_it.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
 
 /// Xotiradagi soxta ma'lumotlar bazasi: ombor va sotuvlar bitta joyda,
 /// chunki sotuv mashina holatini ham o'zgartiradi.
@@ -201,15 +202,25 @@ Car testCar({int? id, String model = 'Cobalt', int price = 100000000, String pla
 /// Serverdagi pasport rasmlari: testda tarmoq yo'q — rasm "yo'q" deb qaytadi.
 class FakePassportImages implements PassportImageRepository {
   int cleared = 0;
+  final _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  int get version => cleared;
 
   @override
   Future<Uint8List?> load(String path) async => null;
 
   @override
-  void clear() => cleared++;
+  void clear() {
+    cleared++;
+    _changes.add(null);
+  }
 }
 
-/// Xotiradagi mashina xarajatlari.
+
 class FakeCosts implements CarExpensesRepository {
   final expenses = <int, List<CarExpense>>{};
   final requested = <int>[];
@@ -238,15 +249,35 @@ class FakeCosts implements CarExpensesRepository {
   }
 }
 
+class FakeOverheads implements OverheadRepository {
+  final List<Overhead> items = [];
+  var _next = 1;
+
+  @override
+  Future<List<Overhead>> list({bool refresh = false}) async => List.of(items);
+
+  @override
+  Future<void> add({required DateTime date, required String category, required String note, required int amount}) async =>
+      items.add(Overhead(id: 'o${_next++}', date: date, category: category, note: note, amount: amount));
+
+  @override
+  Future<void> delete(String id) async => items.removeWhere((o) => o.id == id);
+}
+
 /// Foyda va xarajatlar use case'larini [sl] ga ro'yxatdan o'tkazadi (ekran testlari uchun).
 FakeCosts registerFakeCosts(GetIt sl, [FakeCosts? costs]) {
   final c = costs ?? FakeCosts();
   sl
     ..registerSingleton<CarExpensesRepository>(c)
+    ..registerSingleton<OverheadRepository>(FakeOverheads())
     ..registerFactory(() => GetCarExpenses(sl()))
     ..registerFactory(() => LoadCarsExpenses(sl()))
     ..registerFactory(() => AddCarExpense(sl()))
     ..registerFactory(() => DeleteCarExpense(sl()))
-    ..registerFactory(() => SetPurchasePrice(sl()));
+    ..registerFactory(() => SetPurchasePrice(sl()))
+    ..registerFactory(() => GetOverheads(sl()))
+    ..registerFactory(() => AddOverhead(sl()))
+    ..registerFactory(() => DeleteOverhead(sl()));
   return c;
 }
+

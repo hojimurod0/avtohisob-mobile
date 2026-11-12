@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "AvtoSavdo" "\0"
-            VALUE "FileDescription", "AvtoSavdo" "\0"
+            VALUE "CompanyName", "uz.avtohisob" "\0"
+            VALUE "FileDescription", "AvtoHisob" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "AvtoSavdo" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 AvtoSavdo. All rights reserved." "\0"
-            VALUE "OriginalFilename", "avtosavdo.exe" "\0"
-            VALUE "ProductName", "AvtoSavdo" "\0"
+            VALUE "InternalName", "avtohisob" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 uz.avtohisob. All rights reserved." "\0"
+            VALUE "OriginalFilename", "avtohisob.exe" "\0"
+            VALUE "ProductName", "AvtoHisob" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

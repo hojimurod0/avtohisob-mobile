@@ -10,6 +10,7 @@ import '../../../sales/domain/entities/sale.dart';
 import '../../../sales/presentation/bloc/sales_bloc.dart';
 import '../../../sales/presentation/screens/contract_screen.dart';
 import '../../../sales/presentation/widgets/receive_payment_sheet.dart';
+import '../../domain/logic/client_filters.dart';
 
 /// Mijozlar sahifasining o'ng pastidagi "Yangi to'lov" tugmasi.
 /// Bosiladi → ism yoziladi → mijoz tanlanadi → to'lov oynasi ochiladi.
@@ -58,31 +59,7 @@ class _ClientPickerSheetState extends State<_ClientPickerSheet> {
 
   /// Har bir so'z alohida qidiriladi ("ali cobalt", "01 a 123"): ism, telefon, mashina nomi, yili,
   /// davlat raqami, pasport raqami va izoh bo'yicha. Hamma so'z topilsa — mos keladi.
-  bool _matches(Sale sale, Car? car) {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    final plate = normalizePlate(car?.plate ?? '');
-    final phone = sale.buyerPhone.replaceAll(RegExp(r'\D'), '');
-    final haystack = [
-      sale.buyerName,
-      car?.model ?? '',
-      if (car?.year != null) '${car!.year}',
-      sale.passportNumber,
-      sale.note,
-      sale.isPlan ? 'nasiya' : 'naqd',
-    ].join(' ').toLowerCase();
-    // Raqam butunligicha ham qidiriladi: "01A123" yoki "01 A 123 BC".
-    if (plate.isNotEmpty && normalizePlate(q).length >= 2 && plate.contains(normalizePlate(q))) return true;
-    final digitsAll = q.replaceAll(RegExp(r'\D'), '');
-    if (digitsAll.length >= 4 && phone.contains(digitsAll)) return true;
-    return q.split(RegExp(r'\s+')).every((word) {
-      if (haystack.contains(word)) return true;
-      final w = normalizePlate(word);
-      if (w.isNotEmpty && plate.contains(w)) return true;
-      final d = word.replaceAll(RegExp(r'\D'), '');
-      return d.length >= 3 && d.length == word.length && phone.contains(d);
-    });
-  }
+  bool _matches(Sale sale, Car? car) => matchesQuickPaymentQuery(query: _query, sale: sale, car: car);
 
   @override
   Widget build(BuildContext context) {

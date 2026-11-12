@@ -6,17 +6,15 @@ abstract final class AppInfo {
 
   /// Veb-sayt: hisobot, mijozlar, nasiya va avvalgi mashinalar shu yerda.
   /// Manzil `env/prod.json` dagi `WEB_URL` dan olinadi (domen o'zgarsa — faqat shu fayl).
-  static const String webUrl = String.fromEnvironment(
-    'WEB_URL',
-    defaultValue: 'https://avtosavdo.uz/',
-  );
+  /// Berilmagan bo'lsa bo'sh — "Saytda ko'rish" tugmalari "sayt manzili sozlanmagan" deydi.
+  static const String webUrl = String.fromEnvironment('WEB_URL');
 
   /// Saytdagi shartnoma sahifasi (`/clients/<sotuv UUID>`).
   /// Server ID si noma'lum bo'lsa — bosh sahifa.
-  static String saleUrl(int saleId) {
+  static String saleUrl(int saleId, {String site = webUrl}) {
     final uuid = IdRegistry.toUuid(saleId);
-    if (!uuid.contains('-')) return webUrl;
-    final base = webUrl.endsWith('/') ? webUrl : '$webUrl/';
+    if (site.isEmpty || !uuid.contains('-')) return site;
+    final base = site.endsWith('/') ? site : '$site/';
     return '${base}clients/${Uri.encodeComponent(uuid)}';
   }
 }

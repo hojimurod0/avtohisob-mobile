@@ -1,14 +1,15 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/bloc/action_cubit.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../costs/domain/logic/costs.dart' show carCostOf;
 import '../../../costs/domain/usecases/costs_usecases.dart';
+import '../../../sales/domain/repositories/passport_image_repository.dart';
+import '../../../sales/domain/repositories/photo_repository.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/logic/car_validation.dart';
 import '../../domain/usecases/inventory_usecases.dart';
-import '../../../../core/bloc/action_cubit.dart';
-import '../../../sales/presentation/widgets/passport_photo.dart' show PassportImage;
 
 class CarFormState extends Equatable {
   const CarFormState({this.errors = const {}, this.action = const ActionState(), this.purchasePrice});
@@ -31,15 +32,28 @@ class CarFormState extends Equatable {
 }
 
 class CarFormCubit extends Cubit<CarFormState> {
-  CarFormCubit({required SaveCar saveCar, GetCarExpenses? getExpenses, SetPurchasePrice? setPurchasePrice})
-    : _saveCar = saveCar,
-      _getExpenses = getExpenses,
-      _setPurchasePrice = setPurchasePrice,
-      super(const CarFormState());
+  CarFormCubit({
+    required SaveCar saveCar,
+    GetCarExpenses? getExpenses,
+    SetPurchasePrice? setPurchasePrice,
+    PhotoRepository? photos,
+    PassportImageRepository? passportImages,
+  }) : _saveCar = saveCar,
+       _getExpenses = getExpenses,
+       _setPurchasePrice = setPurchasePrice,
+       _photos = photos,
+       _passportImages = passportImages,
+       super(const CarFormState());
 
   final SaveCar _saveCar;
   final GetCarExpenses? _getExpenses;
   final SetPurchasePrice? _setPurchasePrice;
+  final PhotoRepository? _photos;
+  final PassportImageRepository? _passportImages;
+
+  Future<String?> pickPhoto(PhotoSource source) async => _photos?.pick(source);
+
+  Future<void> deletePhoto(String path) async => _photos?.delete(path);
 
   /// Tahrirlash: olingan narxini xarajatlardan o'qiydi ("Mashina olingan narxi" yozuvi).
   Future<void> loadPurchasePrice(Car car) async {
@@ -76,7 +90,7 @@ class CarFormCubit extends Cubit<CarFormState> {
     try {
       final saved = await _saveCar.save(car);
       final photosOk = saved.photosOk;
-      PassportImage.refresh();
+      _passportImages?.clear();
       var purchaseOk = true;
       if (purchasePrice != null && _setPurchasePrice != null) {
         try {

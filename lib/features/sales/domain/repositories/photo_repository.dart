@@ -1,4 +1,6 @@
-enum PhotoSource { camera, gallery }
+import '../../../../core/utils/photo_source.dart';
+
+export '../../../../core/utils/photo_source.dart';
 
 /// Mashina va pasport rasmlarini saqlash.
 abstract interface class PhotoRepository {

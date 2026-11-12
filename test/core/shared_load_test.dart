@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:avtosavdo/core/events/data_changes.dart';
+import 'package:avtohisob/core/events/data_changes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,6 +1,6 @@
-import 'package:avtosavdo/features/cars/data/models/car_dto.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/cars/domain/logic/car_validation.dart';
+import 'package:avtohisob/features/cars/data/models/car_dto.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/cars/domain/logic/car_validation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Server omborda bir xil raqamli ikkita mashinaga ruxsat bermaydi (409 CAR_ALREADY_IN_STOCK).

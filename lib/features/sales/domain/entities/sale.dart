@@ -84,8 +84,9 @@ class Sale extends Equatable {
 
   bool get isPlan => type == SaleType.plan;
 
-  /// Naqd: pul to'liq bir yo'la berilgan. Oy kiritilgan bo'lsa (1 oy bo'lsa ham) — nasiya (saytdagi bilan bir xil).
-  bool get isCashLike => !isPlan || months <= 0;
+  /// Naqd sotuv yoki muddati 1 oy va undan ko'p bo'lmagan reja (to'liq to'lov). Bu yerda 1 oy ham nasiya.
+  /// Shartnoma hisob-kitobi o'zgarmaydi — faqat guruhlash.
+  bool get isCashLike => !isPlan || months < 1;
 
   DateTime get firstDue => firstDueDate ?? addMonths(saleDate, 1);
 

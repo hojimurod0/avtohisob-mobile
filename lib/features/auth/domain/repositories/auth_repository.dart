@@ -13,6 +13,11 @@ abstract interface class AuthRepository {
   /// Telefonda saqlangan sessiya bormi (PIN bilan bir marta kirilgan va chiqilmagan).
   bool get hasSession;
 
+  /// Oxirgi kirgan telefon raqami (login maydonini oldindan to'ldirish uchun).
+  Future<String?> savedPhone();
+
+  Future<void> savePhone(String phone);
+
   /// Oxirgi kirgan foydalanuvchi (internetsiz ham — telefondan).
   Future<AppUser?> savedUser();
 

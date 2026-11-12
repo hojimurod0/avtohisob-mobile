@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../features/sales/domain/repositories/photo_repository.dart';
+import '../utils/photo_source.dart';
 import '../bloc/action_cubit.dart';
 import './kit.dart';
 

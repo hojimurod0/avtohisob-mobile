@@ -1,23 +1,24 @@
 // Pasport oqimlarini brauzerda qo'lda tekshirish: soxta xotira bazasi, namuna mashina va sotuvlar.
 //   flutter build web -t test/preview/passport_preview.dart
-import 'package:avtosavdo/core/di/injection.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/utils/dates.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/cars/presentation/bloc/inventory_bloc.dart';
-import 'package:avtosavdo/features/cars/presentation/screens/car_detail_screen.dart';
-import 'package:avtosavdo/features/cars/presentation/screens/car_form_screen.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
-import 'package:avtosavdo/features/sales/presentation/bloc/sales_bloc.dart';
-import 'package:avtosavdo/features/sales/presentation/screens/contract_screen.dart';
-import 'package:avtosavdo/features/sales/presentation/screens/sell_screen.dart';
+import 'package:avtohisob/app/app_providers.dart';
+import 'package:avtohisob/core/di/injection.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/utils/dates.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/cars/presentation/bloc/inventory_bloc.dart';
+import 'package:avtohisob/features/cars/presentation/screens/car_detail_screen.dart';
+import 'package:avtohisob/features/cars/presentation/screens/car_form_screen.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/features/sales/presentation/bloc/sales_bloc.dart';
+import 'package:avtohisob/features/sales/presentation/screens/contract_screen.dart';
+import 'package:avtohisob/features/sales/presentation/screens/sell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -84,12 +85,15 @@ Future<void> main() async {
   );
 
   runApp(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (_) => InventoryBloc(sl())..add(const InventoryStarted())),
-        BlocProvider(create: (_) => SalesBloc(sl())..add(const SalesStarted())),
-      ],
-      child: MaterialApp(debugShowCheckedModeBanner: false, theme: AppTheme.light(), home: const _Menu()),
+    AppScope(
+      sl: sl,
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => InventoryBloc(sl())..add(const InventoryStarted())),
+          BlocProvider(create: (_) => SalesBloc(sl())..add(const SalesStarted())),
+        ],
+        child: MaterialApp(debugShowCheckedModeBanner: false, theme: AppTheme.light(), home: const _Menu()),
+      ),
     ),
   );
 }

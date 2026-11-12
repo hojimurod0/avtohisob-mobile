@@ -88,8 +88,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _openDebtors() {
-    ClientsScreen.requestedTab.value = ClientsScreen.debtorsTab;
-    HomeShell.open(context, HomeTab.clients);
+    HomeShell.open(context, HomeTab.clients, clientsTab: ClientsScreen.debtorsTab);
   }
 
   Future<void> _handleMarkAllRead(BuildContext context) async {

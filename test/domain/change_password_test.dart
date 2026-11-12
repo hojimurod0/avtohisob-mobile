@@ -1,5 +1,5 @@
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/change_password.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/features/auth/domain/usecases/change_password.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../presentation/auth_bloc_test.dart' show FakeAuthRepository;

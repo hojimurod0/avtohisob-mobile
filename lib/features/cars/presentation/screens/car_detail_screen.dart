@@ -3,7 +3,6 @@ import '../../../../app/app_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../core/utils/format.dart';
@@ -40,14 +39,22 @@ class CarDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => CarDetailCubit(carId: carId, deleteCar: sl(), updateSellerIds: sl(), attachSellerPhoto: sl())),
         BlocProvider(
-          create: (_) => CarCostsCubit(
+          create: (context) => CarDetailCubit(
             carId: carId,
-            getExpenses: sl(),
-            addExpense: sl(),
-            deleteExpense: sl(),
-            setPurchasePrice: sl(),
+            deleteCar: context.read(),
+            updateSellerIds: context.read(),
+            attachSellerPhoto: context.read(),
+            passportImages: context.read(),
+          ),
+        ),
+        BlocProvider(
+          create: (context) => CarCostsCubit(
+            carId: carId,
+            getExpenses: context.read(),
+            addExpense: context.read(),
+            deleteExpense: context.read(),
+            setPurchasePrice: context.read(),
           )..load(),
         ),
       ],

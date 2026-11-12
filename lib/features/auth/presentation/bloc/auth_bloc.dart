@@ -45,6 +45,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  /// Login maydonini oldindan to'ldirish uchun oxirgi saqlangan telefon raqami.
+  Future<String?> loadSavedPhone() => _repository.savedPhone();
+
   /// Saqlangan sessiya bilan kirish: PIN faqat birinchi marta (yoki chiqqandan / ilova tozalangandan keyin).
   /// Token eskirgan bo'lsa, birinchi so'rovda refresh qilinadi; u ham o'tmasa — [AuthSessionExpired] → login.
   Future<void> _onResumed(AuthSessionResumed event, Emitter<AuthState> emit) async {

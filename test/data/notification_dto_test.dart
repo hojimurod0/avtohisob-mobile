@@ -1,8 +1,8 @@
-import 'package:avtosavdo/features/notifications/data/models/notification_dto.dart';
-import 'package:avtosavdo/features/notifications/domain/entities/app_notification.dart';
-import 'package:avtosavdo/features/notifications/domain/repositories/notifications_repository.dart';
-import 'package:avtosavdo/features/notifications/domain/usecases/notification_usecases.dart';
-import 'package:avtosavdo/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:avtohisob/features/notifications/data/models/notification_dto.dart';
+import 'package:avtohisob/features/notifications/domain/entities/app_notification.dart';
+import 'package:avtohisob/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:avtohisob/features/notifications/domain/usecases/notification_usecases.dart';
+import 'package:avtohisob/features/notifications/presentation/bloc/notifications_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRepo implements NotificationsRepository {

@@ -2,12 +2,10 @@ import '../../../../app/app_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../domain/entities/car.dart';
 import '../../domain/logic/car_validation.dart' show formatUzPlate, isNoPlate;
-import '../../domain/usecases/inventory_usecases.dart';
 import '../bloc/inventory_bloc.dart';
 import '../../../sales/presentation/bloc/sales_bloc.dart';
 import '../../../../core/widgets/kit.dart';
@@ -16,7 +14,6 @@ import '../../../../core/widgets/shimmer.dart';
 import './car_detail_screen.dart';
 import './car_form_screen.dart';
 import '../widgets/car_actions_menu.dart';
-import '../../../settings/presentation/screens/profile_screen.dart';
 
 /// Birinchi sahifa: ombordagi mashinalar ro'yxati. "+" tugmasi bilan yangi mashina qo'shiladi.
 class CarsScreen extends StatefulWidget {
@@ -40,6 +37,7 @@ class _CarsScreenState extends State<CarsScreen> {
   void _add() => Navigator.push(context, MaterialPageRoute(builder: (_) => const CarFormScreen()));
 
   Future<void> _deleteCar(Car car) async {
+    final bloc = context.read<InventoryBloc>();
     final ok = await confirmAction(
       context,
       title: 'Mashinani o‘chirish',
@@ -49,7 +47,7 @@ class _CarsScreenState extends State<CarsScreen> {
     );
     if (!ok) return;
     try {
-      await sl<DeleteCar>()(car.id!);
+      await bloc.deleteCar(car.id!);
       if (mounted) {
         showMessage(ScaffoldMessenger.of(context), '${car.model} ombordan o‘chirildi');
       }
@@ -74,24 +72,10 @@ class _CarsScreenState extends State<CarsScreen> {
 
     // Sarlavha, "Mashina olish" va qidiruv joyida turadi — faqat kartalar ro'yxati aylanadi.
     return Scaffold(
-      // Profil: yon tomondan ochiladigan menyu (☰).
-      drawer: Drawer(
-        width: (MediaQuery.sizeOf(context).width * 0.92).clamp(0.0, 380.0),
-        child: const SafeArea(child: ProfileScreen(inDrawer: true)),
-      ),
       body: Column(
         children: [
           PageTitle(
             title: 'Mashinalar',
-            // ☰ — yon menyu: Profil (sozlamalar, avtosalon, chiqish). Pastki menyuda faqat 4 ta asosiy bo'lim.
-            leading: Builder(
-              builder: (context) => IconButton(
-                tooltip: 'Menyu',
-                onPressed: () => Scaffold.of(context).openDrawer(),
-                style: IconButton.styleFrom(foregroundColor: c.ink, padding: EdgeInsets.zero, minimumSize: const Size(40, 40)),
-                icon: const Icon(Icons.menu_rounded, size: 28),
-              ),
-            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -206,7 +190,7 @@ class CarCard extends StatelessWidget {
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(16)),
             child: Icon(Icons.directions_car_outlined, size: 28, color: c.accent),
           ),
           const SizedBox(width: 12),

@@ -1,29 +1,30 @@
-import 'package:avtosavdo/core/di/injection.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/utils/dates.dart';
-import 'package:avtosavdo/core/widgets/kit.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/cars/presentation/bloc/inventory_bloc.dart';
-import 'package:avtosavdo/features/cars/presentation/screens/car_detail_screen.dart';
-import 'package:avtosavdo/features/cars/presentation/screens/car_form_screen.dart';
-import 'package:avtosavdo/features/costs/domain/entities/car_expense.dart';
-import 'package:avtosavdo/features/costs/domain/logic/costs.dart';
-import 'package:avtosavdo/features/costs/presentation/screens/profit_cars_screen.dart';
-import 'package:avtosavdo/features/costs/presentation/screens/profit_screen.dart';
-import 'package:avtosavdo/features/notifications/domain/entities/app_notification.dart';
-import 'package:avtosavdo/features/notifications/domain/repositories/notifications_repository.dart';
-import 'package:avtosavdo/features/notifications/domain/usecases/notification_usecases.dart';
-import 'package:avtosavdo/features/notifications/presentation/bloc/notifications_cubit.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
-import 'package:avtosavdo/features/sales/presentation/bloc/sales_bloc.dart';
-import 'package:avtosavdo/features/sales/presentation/screens/sell_screen.dart';
+import 'package:avtohisob/app/app_providers.dart';
+import 'package:avtohisob/core/di/injection.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/utils/dates.dart';
+import 'package:avtohisob/core/widgets/kit.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/cars/presentation/bloc/inventory_bloc.dart';
+import 'package:avtohisob/features/cars/presentation/screens/car_detail_screen.dart';
+import 'package:avtohisob/features/cars/presentation/screens/car_form_screen.dart';
+import 'package:avtohisob/features/costs/domain/entities/car_expense.dart';
+import 'package:avtohisob/features/costs/domain/logic/costs.dart';
+import 'package:avtohisob/features/costs/presentation/screens/profit_cars_screen.dart';
+import 'package:avtohisob/features/costs/presentation/screens/profit_screen.dart';
+import 'package:avtohisob/features/notifications/domain/entities/app_notification.dart';
+import 'package:avtohisob/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:avtohisob/features/notifications/domain/usecases/notification_usecases.dart';
+import 'package:avtohisob/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/features/sales/presentation/bloc/sales_bloc.dart';
+import 'package:avtohisob/features/sales/presentation/screens/sell_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,19 +79,22 @@ void main() {
     addTearDown(tester.view.reset);
     final notifications = _NoNotifications();
     await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider(lazy: false, create: (_) => InventoryBloc(sl())..add(const InventoryStarted())),
-          BlocProvider(lazy: false, create: (_) => SalesBloc(sl())..add(const SalesStarted())),
-          BlocProvider(
-            create: (_) => NotificationsCubit(
-              getNotifications: GetNotifications(notifications),
-              markRead: MarkNotificationRead(notifications),
-              markManyRead: MarkNotificationsRead(notifications),
+      AppScope(
+        sl: sl,
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(lazy: false, create: (_) => InventoryBloc(sl())..add(const InventoryStarted())),
+            BlocProvider(lazy: false, create: (_) => SalesBloc(sl())..add(const SalesStarted())),
+            BlocProvider(
+              create: (_) => NotificationsCubit(
+                getNotifications: GetNotifications(notifications),
+                markRead: MarkNotificationRead(notifications),
+                markManyRead: MarkNotificationsRead(notifications),
+              ),
             ),
-          ),
-        ],
-        child: MaterialApp(theme: AppTheme.light(), home: screen),
+          ],
+          child: MaterialApp(theme: AppTheme.light(), home: screen),
+        ),
       ),
     );
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/features/auth/presentation/screens/splash_screen.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/features/auth/presentation/screens/splash_screen.dart';
 
 void main() {
   testWidgets('SplashScreen shows brand and calls onDone after animation', (tester) async {
@@ -14,7 +14,7 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 1200));
-    expect(find.text('AvtoHisob'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     expect(done, isFalse);
 
     await tester.pump(SplashScreen.duration);

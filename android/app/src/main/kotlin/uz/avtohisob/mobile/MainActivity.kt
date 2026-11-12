@@ -1,4 +1,4 @@
-package uz.avtosavdo.mobile
+package uz.avtohisob.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

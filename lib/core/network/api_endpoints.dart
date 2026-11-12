@@ -21,6 +21,10 @@ abstract final class ApiEndpoints {
   // Xarajat identifikatori serverdagidek (satr) yuboriladi.
   static String expense(String id) => '/expenses/${Uri.encodeComponent(id)}';
 
+  // Umumiy xarajatlar (ijara, oylik...): GET — ro'yxat, POST — qo'shish, DELETE — o'chirish.
+  static const String overheads = '/overheads';
+  static String overhead(String id) => '/overheads/${Uri.encodeComponent(id)}';
+
   // Sotuvlar
   static const String sales = '/sales';
   static const String salesPreview = '/sales/preview';

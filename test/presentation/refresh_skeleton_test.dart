@@ -1,6 +1,6 @@
-import 'package:avtosavdo/app/app_refresh.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/widgets/shimmer.dart';
+import 'package:avtohisob/app/app_refresh.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/widgets/shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

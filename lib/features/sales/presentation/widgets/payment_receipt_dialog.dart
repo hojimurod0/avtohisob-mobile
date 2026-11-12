@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/constants/app_info.dart';
-import '../../../../core/di/injection.dart';
 import '../../../../core/services/sms_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/utils/launchers.dart';
 import '../../domain/entities/payment.dart';
+import '../../domain/logic/sms_templates.dart';
 import '../../../../core/widgets/motion.dart';
 
 /// Rasmiy fiskal integratsiya bo'lmagani uchun "To‘lov tasdig‘i" (Kvitansiya) deb nomlanadi.
@@ -25,6 +26,7 @@ class PaymentReceiptDialog extends StatelessWidget {
     required this.remainingAfter,
     this.note = '',
     this.saleId,
+    this.smsService,
   });
 
   final String receiptNumber;
@@ -41,6 +43,16 @@ class PaymentReceiptDialog extends StatelessWidget {
 
   /// Saytdagi shartnoma sahifasi uchun (`/clients/<id>`); yo'q bo'lsa — havola chiqmaydi.
   final int? saleId;
+  final SmsService? smsService;
+
+  SmsService _resolveSms(BuildContext context) {
+    if (smsService != null) return smsService!;
+    try {
+      return context.read<SmsService>();
+    } catch (_) {
+      return SmsService();
+    }
+  }
 
   static Future<void> show(
     BuildContext context, {
@@ -122,7 +134,7 @@ class PaymentReceiptDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: c.accentBg,
+                color: c.okBg,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -184,7 +196,7 @@ class PaymentReceiptDialog extends StatelessWidget {
                             amount: amount,
                             remainingAfter: remainingAfter,
                           );
-                          sl<SmsService>().send(context: context, phone: buyerPhone, message: sms);
+                          _resolveSms(context).send(context: context, phone: buyerPhone, message: sms);
                         },
                         style: FilledButton.styleFrom(
                           backgroundColor: c.accent,

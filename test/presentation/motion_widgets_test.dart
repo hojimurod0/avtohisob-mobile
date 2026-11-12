@@ -1,6 +1,6 @@
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/widgets/kit.dart';
-import 'package:avtosavdo/core/widgets/motion.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/widgets/kit.dart';
+import 'package:avtohisob/core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

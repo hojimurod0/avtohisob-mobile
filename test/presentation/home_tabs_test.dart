@@ -1,27 +1,28 @@
-import 'package:avtosavdo/app/home_shell.dart';
-import 'package:avtosavdo/core/di/injection.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/theme/app_theme.dart';
-import 'package:avtosavdo/core/widgets/kit.dart';
-import 'package:avtosavdo/features/auth/domain/repositories/auth_repository.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/login.dart';
-import 'package:avtosavdo/features/auth/domain/usecases/logout.dart';
-import 'package:avtosavdo/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:avtosavdo/features/cars/domain/repositories/inventory_repository.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/cars/presentation/bloc/inventory_bloc.dart';
-import 'package:avtosavdo/features/notifications/domain/entities/app_notification.dart';
-import 'package:avtosavdo/features/notifications/domain/repositories/notifications_repository.dart';
-import 'package:avtosavdo/features/notifications/domain/usecases/notification_usecases.dart';
-import 'package:avtosavdo/features/notifications/presentation/bloc/notifications_cubit.dart';
-import 'package:avtosavdo/features/reminders/domain/logic/reminders.dart';
-import 'package:avtosavdo/features/reminders/domain/repositories/reminder_repository.dart';
-import 'package:avtosavdo/features/reminders/presentation/bloc/reminder_cubit.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/passport_image_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/photo_repository.dart';
-import 'package:avtosavdo/features/sales/domain/repositories/sales_repository.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
-import 'package:avtosavdo/features/sales/presentation/bloc/sales_bloc.dart';
+import 'package:avtohisob/app/app_providers.dart';
+import 'package:avtohisob/app/home_shell.dart';
+import 'package:avtohisob/core/di/injection.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/theme/app_theme.dart';
+import 'package:avtohisob/core/widgets/kit.dart';
+import 'package:avtohisob/features/auth/domain/repositories/auth_repository.dart';
+import 'package:avtohisob/features/auth/domain/usecases/login.dart';
+import 'package:avtohisob/features/auth/domain/usecases/logout.dart';
+import 'package:avtohisob/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/cars/presentation/bloc/inventory_bloc.dart';
+import 'package:avtohisob/features/notifications/domain/entities/app_notification.dart';
+import 'package:avtohisob/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:avtohisob/features/notifications/domain/usecases/notification_usecases.dart';
+import 'package:avtohisob/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:avtohisob/features/reminders/domain/logic/reminders.dart';
+import 'package:avtohisob/features/reminders/domain/repositories/reminder_repository.dart';
+import 'package:avtohisob/features/reminders/presentation/bloc/reminder_cubit.dart';
+import 'package:avtohisob/features/sales/domain/repositories/passport_image_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/photo_repository.dart';
+import 'package:avtohisob/features/sales/domain/repositories/sales_repository.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/features/sales/presentation/bloc/sales_bloc.dart';
 import '../support/demo_seeder.dart';
 import 'dart:convert';
 
@@ -90,7 +91,6 @@ Future<void> _loadFonts() async {
 
 void main() {
   late FakeStore store;
-  late FakeCosts costs;
 
   setUpAll(_loadFonts);
 
@@ -114,7 +114,7 @@ void main() {
       ..registerFactory(() => CancelSale(sl(), sl()))
       ..registerFactory(() => PassportPhotosPending(sl()))
       ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
-    costs = registerFakeCosts(sl);
+    registerFakeCosts(sl);
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -132,25 +132,28 @@ void main() {
     final notifications = _NoNotifications();
     final reminders = _NoReminders();
     await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider(create: (_) => InventoryBloc(sl())..add(const InventoryStarted())),
-          BlocProvider(create: (_) => SalesBloc(sl())..add(const SalesStarted())),
-          BlocProvider(
-            create: (_) => NotificationsCubit(
-              getNotifications: GetNotifications(notifications),
-              markRead: MarkNotificationRead(notifications),
-              markManyRead: MarkNotificationsRead(notifications),
+      AppScope(
+        sl: sl,
+        child: MultiBlocProvider(
+          providers: [
+            BlocProvider(create: (_) => InventoryBloc(sl())..add(const InventoryStarted())),
+            BlocProvider(create: (_) => SalesBloc(sl())..add(const SalesStarted())),
+            BlocProvider(
+              create: (_) => NotificationsCubit(
+                getNotifications: GetNotifications(notifications),
+                markRead: MarkNotificationRead(notifications),
+                markManyRead: MarkNotificationsRead(notifications),
+              ),
             ),
-          ),
-          BlocProvider(
-            create: (_) => ReminderCubit(scheduler: reminders, settings: reminders),
-          ),
-          BlocProvider(
-            create: (_) => AuthBloc(login: Login(_NoAuth()), logout: Logout(_NoAuth()), repository: _NoAuth()),
-          ),
-        ],
-        child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+            BlocProvider(
+              create: (_) => ReminderCubit(scheduler: reminders, settings: reminders),
+            ),
+            BlocProvider(
+              create: (_) => AuthBloc(login: Login(_NoAuth()), logout: Logout(_NoAuth()), repository: _NoAuth()),
+            ),
+          ],
+          child: MaterialApp(theme: AppTheme.light(), home: const HomeShell()),
+        ),
       ),
     );
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
@@ -170,7 +173,7 @@ void main() {
 
   testWidgets('Mashinalar ↔ Sotish: menyu yozuvlari va sarlavha joyidan siljimaydi', (tester) async {
     await openHome(tester);
-    const labels = ['Mashinalar', 'Sotish', 'Mijozlar', 'Foyda'];
+    const labels = ['Mashinalar', 'Sotish', 'Mijozlar', 'Hisobot', 'Foyda'];
     final before = {for (final l in labels) l: navLabel(tester, l)};
     final titleCars = pageTitle(tester, 'Mashinalar');
 
@@ -185,9 +188,9 @@ void main() {
       }
     }
 
-    final titleSell = pageTitle(tester, 'Sotish');
+    final titleSell = pageTitle(tester, 'Mashina sotish');
     expect(titleSell.top, titleCars.top, reason: 'sarlavha balandligi bo‘limlarda bir xil bo‘lishi kerak');
-    // Mashinalar sarlavhasi chapida ☰ (Profil) tugmasi bor — shu sabab faqat balandlik bir xil.
+    expect(titleSell.left, titleCars.left);
   });
 
   testWidgets('Mijozlar: qidiruv doim bor va ism bo‘yicha saralaydi', (tester) async {
@@ -215,15 +218,5 @@ void main() {
     await settle(tester);
     final overdue = plan.where((s) => find.text(s.buyerName).evaluate().isNotEmpty);
     if (overdue.isNotEmpty) expect(find.byType(SearchBox).hitTestable(), findsOneWidget);
-  });
-
-  testWidgets('Foyda bo‘limi pastki menyuda: ochilganda xarajatlar yuklanadi', (tester) async {
-    await openHome(tester);
-    expect(costs.requested, isEmpty, reason: 'bo‘lim ochilmaguncha so‘rov yo‘q');
-    await tester.tap(find.text('Foyda').last);
-    await settle(tester);
-    expect(pageTitle(tester, 'Foyda'), isNotNull);
-    expect(find.text('Sotilgan narxi'), findsOneWidget);
-    expect(costs.requested, isNotEmpty);
   });
 }

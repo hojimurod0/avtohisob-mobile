@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/kit.dart' show AppLogo;
 
 /// Ilova ochilganda ko'rinadigan animatsiyali ekran:
 /// logo kattalashib chiqadi, nom va shior paydo bo'ladi, mashina yo'l bo'ylab yuradi.
@@ -30,9 +29,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   late final _logoScale = Tween<double>(begin: 0.5, end: 1).animate(_interval(0.0, 0.4, Curves.easeOutBack));
   late final _logoFade = _interval(0.0, 0.25, Curves.easeIn);
-  late final _titleFade = _interval(0.25, 0.55, Curves.easeOut);
-  late final _titleSlide = Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero).animate(_interval(0.25, 0.55, Curves.easeOutCubic));
-  late final _taglineFade = _interval(0.4, 0.7, Curves.easeOut);
   late final _road = _interval(0.3, 0.92, Curves.easeInOutCubic);
   late final _exit = Tween<double>(begin: 1, end: 0).animate(_interval(0.92, 1.0, Curves.easeIn));
 
@@ -83,22 +79,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
-                FadeTransition(
-                  opacity: _titleFade,
-                  child: SlideTransition(
-                    position: _titleSlide,
-                    child: Text(
-                      'AvtoHisob',
-                      style: TextStyle(color: c.onHero, fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: 0.5),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                FadeTransition(
-                  opacity: _taglineFade,
-                  child: Text('Mashina savdosi — bir joyda', style: TextStyle(color: c.heroMuted, fontSize: 15)),
-                ),
                 const SizedBox(height: 40),
                 RepaintBoundary(
                   child: _Road(progress: _road, colors: c),
@@ -126,7 +106,10 @@ class _Logo extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         boxShadow: [BoxShadow(color: colors.heroUp.withValues(alpha: 0.35), blurRadius: 32, spreadRadius: 4)],
       ),
-      child: const AppLogo(size: 112),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Image.asset('assets/icon/app_icon.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+      ),
     );
   }
 }

@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../theme/app_theme.dart';
-import '../../features/notifications/presentation/bloc/notifications_cubit.dart';
-import '../../features/notifications/presentation/screens/notifications_screen.dart';
-import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../core/theme/app_theme.dart';
+import '../core/widgets/kit.dart' show BrandMark;
+import '../features/auth/domain/entities/app_user.dart';
+import '../features/auth/presentation/bloc/auth_bloc.dart';
+import '../features/notifications/presentation/bloc/notifications_cubit.dart';
+import '../features/notifications/presentation/screens/notifications_screen.dart';
+import '../features/settings/presentation/screens/profile_screen.dart';
+import '../features/settings/presentation/screens/settings_screen.dart';
 
 /// Bildirishnomalar tugmasi (barcha sahifalar uchun yagona, o'qilmaganlar soni bilan).
 class NotificationBellButton extends StatelessWidget {
@@ -160,3 +164,72 @@ class ThemeToggleButton extends StatelessWidget {
     );
   }
 }
+
+/// Mobil yuqori panel (saytdagidek): chapda AH belgisi, o'ngda bildirishnoma, mavzu va profil.
+class AppTopBar extends StatelessWidget {
+  const AppTopBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Row(
+          children: [
+            BrandMark(height: 34),
+            Spacer(),
+            NotificationBellButton(),
+            SizedBox(width: 8),
+            ThemeToggleButton(),
+            SizedBox(width: 8),
+            ProfileAvatarButton(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Profil: avtosalon nomining birinchi harfi. Bosilsa — Profil sahifasi.
+class ProfileAvatarButton extends StatelessWidget {
+  const ProfileAvatarButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final user = context.select<AuthBloc, AppUser?>((b) => b.state.user);
+    final name = (user?.dealershipName.trim().isNotEmpty ?? false) ? user!.dealershipName.trim() : (user?.name.trim() ?? '');
+    final letter = name.isEmpty ? 'A' : name.characters.first.toUpperCase();
+    return Semantics(
+      label: 'Profil',
+      button: true,
+      child: Material(
+        color: c.accentBg,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(toolbarHeight: 44),
+                  body: const ProfileScreen(),
+                ),
+              ),
+            );
+          },
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Center(
+              child: Text(letter, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.accent)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

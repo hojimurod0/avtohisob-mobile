@@ -1,9 +1,9 @@
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/cars/domain/logic/car_validation.dart';
-import 'package:avtosavdo/features/sales/domain/logic/installment.dart';
-import 'package:avtosavdo/features/reminders/domain/logic/reminders.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/cars/domain/logic/car_validation.dart';
+import 'package:avtohisob/features/sales/domain/logic/installment.dart';
+import 'package:avtohisob/features/reminders/domain/logic/reminders.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';

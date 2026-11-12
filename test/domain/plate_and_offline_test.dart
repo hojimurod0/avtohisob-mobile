@@ -1,6 +1,6 @@
-import 'package:avtosavdo/core/network/offline_cache.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/cars/domain/logic/car_validation.dart';
+import 'package:avtohisob/core/network/offline_cache.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/cars/domain/logic/car_validation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

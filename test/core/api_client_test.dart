@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:avtosavdo/core/network/api_client.dart';
-import 'package:avtosavdo/core/network/api_config.dart';
-import 'package:avtosavdo/core/network/api_exceptions.dart';
-import 'package:avtosavdo/core/network/session_events.dart';
+import 'package:avtohisob/core/network/api_client.dart';
+import 'package:avtohisob/core/network/api_config.dart';
+import 'package:avtohisob/core/network/api_exceptions.dart';
+import 'package:avtohisob/core/network/session_events.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

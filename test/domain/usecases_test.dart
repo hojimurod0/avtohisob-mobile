@@ -1,9 +1,9 @@
-import 'package:avtosavdo/core/error/app_failure.dart';
-import 'package:avtosavdo/core/utils/dates.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/cars/domain/usecases/inventory_usecases.dart';
-import 'package:avtosavdo/features/sales/domain/usecases/sales_usecases.dart';
+import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/core/utils/dates.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/cars/domain/usecases/inventory_usecases.dart';
+import 'package:avtohisob/features/sales/domain/usecases/sales_usecases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fakes.dart';

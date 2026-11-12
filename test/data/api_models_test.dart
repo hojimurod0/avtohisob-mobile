@@ -1,14 +1,14 @@
-import 'package:avtosavdo/core/network/api_endpoints.dart';
-import 'package:avtosavdo/features/auth/data/models/auth_dto.dart';
-import 'package:avtosavdo/features/cars/data/models/car_dto.dart';
-import 'package:avtosavdo/core/network/json_parsers.dart';
-import 'package:avtosavdo/features/sales/data/models/sale_dto.dart';
-import 'package:avtosavdo/features/settings/data/models/settings_dto.dart';
-import 'package:avtosavdo/features/auth/domain/entities/app_user.dart';
-import 'package:avtosavdo/features/cars/domain/entities/car.dart';
-import 'package:avtosavdo/features/sales/domain/entities/payment.dart';
-import 'package:avtosavdo/features/sales/domain/entities/sale.dart';
-import 'package:avtosavdo/features/settings/domain/entities/dealer_settings.dart';
+import 'package:avtohisob/core/network/api_endpoints.dart';
+import 'package:avtohisob/features/auth/data/models/auth_dto.dart';
+import 'package:avtohisob/features/cars/data/models/car_dto.dart';
+import 'package:avtohisob/core/network/json_parsers.dart';
+import 'package:avtohisob/features/sales/data/models/sale_dto.dart';
+import 'package:avtohisob/features/settings/data/models/settings_dto.dart';
+import 'package:avtohisob/features/auth/domain/entities/app_user.dart';
+import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/sales/domain/entities/payment.dart';
+import 'package:avtohisob/features/sales/domain/entities/sale.dart';
+import 'package:avtohisob/features/settings/domain/entities/dealer_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

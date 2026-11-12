@@ -49,6 +49,10 @@ Future<void> shareText(BuildContext context, String text, {String? subject}) asy
 
 /// Veb-saytni brauzerda ochadi (hisobot va mijozlar saytda).
 Future<void> openWebsite(BuildContext context, String url) async {
+  if (url.isEmpty) {
+    showMessage(ScaffoldMessenger.of(context), 'Sayt manzili sozlanmagan', error: true);
+    return;
+  }
   final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   if (!ok && context.mounted) {
     showMessage(ScaffoldMessenger.of(context), 'Saytni ochib bo‘lmadi: $url', error: true);

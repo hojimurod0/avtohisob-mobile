@@ -1,4 +1,4 @@
-import 'package:avtosavdo/core/services/sms_service.dart';
+import 'package:avtohisob/features/sales/domain/logic/sms_templates.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
