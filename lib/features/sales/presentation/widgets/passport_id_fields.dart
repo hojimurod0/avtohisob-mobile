@@ -4,8 +4,8 @@ import '../../../../core/widgets/kit.dart';
 import '../../domain/logic/passport_validation.dart';
 import 'passport_input_formatters.dart';
 
-/// Mijoz hujjati qo'lda kiritiladi: ID-karta raqami va JShShIR.
-/// Telefonda pasport rasmi bilan birga, vebda rasm o'rniga ishlatiladi.
+/// Hujjat raqami (ID) qo'lda kiritiladi. JShShIR endi so'ralmaydi —
+/// [pinfl] faqat avval kiritilgan qiymatni saqlab qolish uchun.
 class PassportIdFields extends StatelessWidget {
   const PassportIdFields({
     super.key,
@@ -26,41 +26,15 @@ class PassportIdFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final numberField = LabeledField(
-      label: 'ID-karta raqami',
+    // JShShIR so'ralmaydi: faqat ID. [pinfl] dagi avvalgi qiymat o'zgarmay saqlanadi.
+    return LabeledField(
+      label: 'ID',
       controller: number,
       hint: 'AD1234567',
       maxLength: docNumberLength,
       formatters: const [DocNumberInputFormatter()],
       errorText: numberError,
       onChanged: onNumberChanged,
-    );
-    final pinflField = LabeledField(
-      label: 'JShShIR',
-      controller: pinfl,
-      hint: '14 raqam',
-      number: true,
-      maxLength: pinflLength,
-      formatters: const [PinflInputFormatter()],
-      errorText: pinflError,
-      onChanged: onPinflChanged,
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        // Tor joyda (telefondagi oyna) — ustma-ust, raqam va yorliq qirqilmasin.
-        if (box.maxWidth < 320) {
-          return Column(mainAxisSize: MainAxisSize.min, children: [numberField, const SizedBox(height: 12), pinflField]);
-        }
-        // Ikkalasi bitta qatorda — forma kam joy oladi. JShShIR uzunroq, shuning uchun kengroq.
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 9, child: numberField),
-            const SizedBox(width: 10),
-            Expanded(flex: 11, child: pinflField),
-          ],
-        );
-      },
     );
   }
 }
@@ -105,7 +79,7 @@ class PassportIdsDialogState extends State<PassportIdsDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Pasport ma’lumotlari', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+      title: const Text('Pasport ma‘lumotlari', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       content: SizedBox(
         width: 360,
         child: PassportIdFields(

@@ -31,5 +31,8 @@ final class AuthDealershipRenamed extends AuthEvent {
 
 /// Server sessiyasi tugadi (refresh token ham eskirgan).
 final class AuthSessionExpired extends AuthEvent {
-  const AuthSessionExpired();
+  const AuthSessionExpired([this.reason]);
+
+  /// Sabab (masalan, xodim bloklangan); null — odatiy "Sessiya tugadi".
+  final String? reason;
 }

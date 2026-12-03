@@ -15,6 +15,8 @@ class AuthUserDto {
     required this.role,
     required this.dealershipId,
     required this.dealershipName,
+    this.position = '',
+    this.ownerName = '',
     this.token,
     this.accessToken,
     this.refreshToken,
@@ -33,6 +35,10 @@ class AuthUserDto {
   final int? dealershipId;
   @JsonKey(fromJson: strFrom)
   final String dealershipName;
+  @JsonKey(fromJson: strFrom)
+  final String position;
+  @JsonKey(fromJson: strFrom)
+  final String ownerName;
   final String? token;
   final String? accessToken;
   final String? refreshToken;
@@ -48,7 +54,8 @@ class AuthUserDto {
     id: id,
     name: name,
     phone: phone,
-    role: role == 'manager' ? UserRole.manager : UserRole.owner,
+    role: UserRole.parse(role),
+    position: position,
     dealershipId: dealershipId,
     dealershipName: dealershipName,
   );

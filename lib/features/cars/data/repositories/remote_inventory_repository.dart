@@ -30,7 +30,7 @@ class RemoteInventoryRepository implements InventoryRepository {
   List<Car> _lastCars = const [];
 
   @override
-  Stream<void> get changes => _changes.stream;
+  Stream<DataChange> get changes => _changes.stream;
 
   /// "Kimdan olindi" endi serverda (`seller_name`/`seller_phone`). Bu yerda — v1.6.0 gacha shu telefonda
   /// saqlangan eski yozuvlar: ko'rsatishda zaxira sifatida o'qiladi va bir marta serverga ko'chiriladi.
@@ -109,8 +109,9 @@ class RemoteInventoryRepository implements InventoryRepository {
         _lastCars = cars;
         return cars;
       });
-    } catch (_) {
-      if (_lastCars.isNotEmpty) return _lastCars;
+    } catch (e) {
+      // 429 da eski ro'yxat jim qaytarilmaydi: ekranda "so'rovlar juda ko'p" va keyinroq o'zi qayta yuklanadi.
+      if (_lastCars.isNotEmpty && !isRateLimited(e)) return _lastCars;
       rethrow;
     }
   }
@@ -129,10 +130,24 @@ class RemoteInventoryRepository implements InventoryRepository {
   }
 
   @override
+  Future<Car?> reloadCar(int id) => guardApi(() async {
+    final CarDto dto;
+    try {
+      dto = await _remote.getCar(id);
+    } on NotFoundException {
+      _lastCars = [for (final c in _lastCars) if (c.id != id) c];
+      return null;
+    }
+    final car = _withLocalSeller(dto.toEntity(), await _sellerNotes());
+    _lastCars = [car, for (final c in _lastCars) if (c.id != id) c]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return car;
+  });
+
+  @override
   Future<int> addCar(Car car) => guardApi(() async {
     final created = await _remote.createCar(CarRequestDto.fromEntity(car));
     await _uploadSellerPassport(created.id, car);
-    _changes.notify();
+    _changes.notify(DataChange.car(created.id));
     return created.id;
   });
 
@@ -141,7 +156,7 @@ class RemoteInventoryRepository implements InventoryRepository {
     await _remote.updateCar(car.id!, CarRequestDto.fromEntity(car));
     await _forgetSellerNote(car.id!);
     await _uploadSellerPassport(car.id!, car);
-    _changes.notify();
+    _changes.notify(DataChange.car(car.id!));
   });
 
   /// Oxirgi saqlashda pasport rasmi yuklanmagan mashinalar.
@@ -168,7 +183,7 @@ class RemoteInventoryRepository implements InventoryRepository {
   @override
   Future<void> updateSellerPassportIds({required int carId, required String number, required String pinfl}) => guardApi(() async {
     await _remote.updateSellerPassport(carId, number: number, pinfl: pinfl);
-    _changes.notify();
+    _changes.notify(DataChange.car(carId));
   });
 
   @override
@@ -178,7 +193,7 @@ class RemoteInventoryRepository implements InventoryRepository {
     } on TimeoutException {
       throw const AppFailure('Rasm yuklanmadi: internet juda sekin. Qayta urinib ko‘ring');
     }
-    _changes.notify();
+    _changes.notify(DataChange.car(carId));
   });
 
   /// Serverdan kelgan manzil: to'liq URL, `/uploads/...` yoki API yo'li (`/api/...`, `/cars/...`).
@@ -191,6 +206,6 @@ class RemoteInventoryRepository implements InventoryRepository {
     } on NotFoundException catch (_) {
       // Serverda allaqachon yo'q bo'lsa (404), o'chirilgan hisoblanadi
     }
-    _changes.notify();
+    _changes.notify(DataChange.car(id));
   });
 }

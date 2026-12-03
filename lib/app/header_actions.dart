@@ -30,11 +30,11 @@ class NotificationBellButton extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isDark ? c.card : Colors.white,
+              color: c.card,
               border: Border.all(color: c.line.withValues(alpha: isDark ? 0.6 : 0.9)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+                  color: c.shadow.withValues(alpha: isDark ? 0.35 : 0.05),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
@@ -43,8 +43,8 @@ class NotificationBellButton extends StatelessWidget {
             child: IconButton(
               tooltip: 'Bildirishnomalar',
               iconSize: 21,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              padding: const EdgeInsets.all(9),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              padding: const EdgeInsets.all(11),
               style: IconButton.styleFrom(foregroundColor: unread > 0 ? c.accent : c.ink, backgroundColor: Colors.transparent),
               onPressed: () {
                 HapticFeedback.selectionClick();
@@ -63,14 +63,14 @@ class NotificationBellButton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: c.badge,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: isDark ? c.card : Colors.white, width: 1.5),
+                    border: Border.all(color: c.card, width: 1.5),
                     boxShadow: [BoxShadow(color: c.badge.withValues(alpha: 0.4), blurRadius: 4, offset: const Offset(0, 1))],
                   ),
-                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
                   alignment: Alignment.center,
                   child: Text(
                     unread > 99 ? '99+' : '$unread',
-                    style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, height: 1.0),
+                    style: TextStyle(color: c.onBadge, fontSize: 11, fontWeight: FontWeight.w800, height: 1.0),
                   ),
                 ),
               ),
@@ -96,11 +96,11 @@ class SettingsIconButton extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isDark ? c.card : Colors.white,
+          color: c.card,
           border: Border.all(color: c.line.withValues(alpha: isDark ? 0.6 : 0.9)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+              color: c.shadow.withValues(alpha: isDark ? 0.35 : 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -109,8 +109,8 @@ class SettingsIconButton extends StatelessWidget {
         child: IconButton(
           tooltip: 'Sozlamalar',
           iconSize: 21,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          padding: const EdgeInsets.all(9),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: const EdgeInsets.all(11),
           style: IconButton.styleFrom(foregroundColor: c.ink, backgroundColor: Colors.transparent),
           onPressed: () {
             HapticFeedback.selectionClick();
@@ -138,11 +138,11 @@ class ThemeToggleButton extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isDark ? c.card : Colors.white,
+          color: c.card,
           border: Border.all(color: c.line.withValues(alpha: isDark ? 0.6 : 0.9)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
+              color: c.shadow.withValues(alpha: isDark ? 0.35 : 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -151,9 +151,9 @@ class ThemeToggleButton extends StatelessWidget {
         child: IconButton(
           tooltip: isDark ? 'Yorug‘ rejimga o‘tish' : 'Qorong‘i rejimga o‘tish',
           iconSize: 21,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          padding: const EdgeInsets.all(9),
-          style: IconButton.styleFrom(foregroundColor: isDark ? const Color(0xFFFBBF24) : c.ink, backgroundColor: Colors.transparent),
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          padding: const EdgeInsets.all(11),
+          style: IconButton.styleFrom(foregroundColor: isDark ? c.warn : c.ink, backgroundColor: Colors.transparent),
           onPressed: () {
             HapticFeedback.selectionClick();
             updateThemeMode(isDark ? ThemeMode.light : ThemeMode.dark);

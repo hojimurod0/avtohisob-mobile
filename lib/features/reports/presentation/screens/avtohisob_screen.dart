@@ -5,6 +5,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
+import '../../../../core/widgets/shimmer.dart';
+import '../../../cars/presentation/bloc/inventory_bloc.dart' show LoadStatus;
 import '../../../costs/presentation/widgets/profit_bars.dart';
 import '../../../sales/presentation/bloc/sales_bloc.dart';
 import '../../domain/logic/reports_summary.dart';
@@ -67,68 +69,82 @@ class _AvtoHisobScreenState extends State<AvtoHisobScreen> {
       children: [
         PageTitle(
           title: 'Hisobot',
-          subtitle: Text('Naqd va nasiya pullari birga — qancha tushdi va ko‘chada qancha qoldi', style: TextStyle(fontSize: 13.5, color: c.muted)),
+          subtitle: Text(
+            'Naqd va nasiya pullari birga — qancha tushdi va ko‘chada qancha qoldi',
+            style: TextStyle(fontSize: 13.5, color: c.muted),
+          ),
         ),
         Expanded(
           child: ListView(
             padding: pagePadding(context, top: 12, bottom: 28, maxWidth: 720),
-            children: [
-              SegmentedButton<ReportsTab>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ReportsTab.all, icon: Icon(Icons.layers_outlined, size: 18), label: Text('Hammasi')),
-                  ButtonSegment(value: ReportsTab.plan, icon: Icon(Icons.credit_card_outlined, size: 18), label: Text('Nasiya')),
-                  ButtonSegment(value: ReportsTab.cash, icon: Icon(Icons.payments_outlined, size: 18), label: Text('Naqd')),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (v) => setState(() => _tab = v.first),
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                decoration: BoxDecoration(color: c.hero, borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(summary.heroLabel, style: TextStyle(fontSize: 13.5, color: c.heroMuted)),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        formatMoney(summary.totalAmount),
-                        maxLines: 1,
-                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: c.onHero, letterSpacing: -0.5),
+            // Birinchi yuklanishda (ma'lumot hali kelmagan) — shimmer.
+            children: s.status == LoadStatus.loading && s.sales.isEmpty
+                ? const [SkeletonColumn(count: 4, tileHeight: 96, leading: 0, trailing: false)]
+                : [
+                    SegmentedButton<ReportsTab>(
+                      showSelectedIcon: false,
+                      // Tor telefonda (≤ 400 px) belgilarsiz — "Hammasi" ikki qatorga bo'linmasin.
+                      segments: [
+                        for (final (tab, icon, label) in const [
+                          (ReportsTab.all, Icons.layers_outlined, 'Hammasi'),
+                          (ReportsTab.plan, Icons.credit_card_outlined, 'Nasiya'),
+                          (ReportsTab.cash, Icons.payments_outlined, 'Naqd'),
+                        ])
+                          ButtonSegment(
+                            value: tab,
+                            icon: MediaQuery.sizeOf(context).width > 400 ? Icon(icon, size: 18) : null,
+                            label: Text(label, maxLines: 1, softWrap: false),
+                          ),
+                      ],
+                      selected: {_tab},
+                      onSelectionChanged: (v) => setState(() => _tab = v.first),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                      decoration: BoxDecoration(color: c.hero, borderRadius: BorderRadius.circular(16)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(summary.heroLabel, style: TextStyle(fontSize: 13.5, color: c.heroMuted)),
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              formatMoney(summary.totalAmount),
+                              maxLines: 1,
+                              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: c.onHero, letterSpacing: -0.5),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(summary.heroSub, style: TextStyle(fontSize: 13.5, color: c.heroMuted)),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(summary.heroSub, style: TextStyle(fontSize: 13.5, color: c.heroMuted)),
+                    const SizedBox(height: 12),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 1.35,
+                      children: tiles,
+                    ),
+                    const SizedBox(height: 14),
+                    Panel(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionTitle('Oyma-oy tushgan pul', size: 16),
+                          const SizedBox(height: 10),
+                          ProfitBars(items: summary.bars, height: 120),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.35,
-                children: tiles,
-              ),
-              const SizedBox(height: 14),
-              Panel(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SectionTitle('Oyma-oy tushgan pul', size: 16),
-                    const SizedBox(height: 10),
-                    ProfitBars(items: summary.bars, height: 120),
-                  ],
-                ),
-              ),
-            ],
           ),
         ),
       ],
@@ -164,7 +180,12 @@ class _Tile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink),
+                ),
               ),
             ],
           ),
@@ -172,11 +193,20 @@ class _Tile extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(formatMoney(value), maxLines: 1, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: tone)),
+            child: Text(
+              formatMoney(value),
+              maxLines: 1,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: tone),
+            ),
           ),
           if (note != null) ...[
             const SizedBox(height: 2),
-            Text(note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.muted)),
+            Text(
+              note!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: c.muted),
+            ),
           ],
         ],
       ),

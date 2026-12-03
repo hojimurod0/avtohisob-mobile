@@ -32,6 +32,8 @@ class NotificationsState {
     this.hasMore = false,
     this.loadingMore = false,
     this.moreError = false,
+    this.serverUnread,
+    this.unreadBase = 0,
   });
 
   final List<AppNotification> items;
@@ -61,7 +63,23 @@ class NotificationsState {
   final bool loadingMore;
   final bool moreError;
 
-  int get unread => items.where((n) => !n.isRead).length;
+  /// Serverdagi barcha o'qilmaganlar soni (oxirgi yuklashda). Null — server bermadi.
+  final int? serverUnread;
+
+  /// O'sha paytda yuklangan xabarlar ichidagi o'qilmaganlar: `serverUnread − unreadBase` — hali yuklanmagan
+  /// (ro'yxatda yo'q) o'qilmaganlar.
+  final int unreadBase;
+
+  int get _loadedUnread => items.where((n) => !n.isRead).length;
+
+  /// O'qilmaganlar: yuklanganlar (ekranda o'qilgan qilinsa darhol kamayadi) + serverda qolgan, hali yuklanmaganlar.
+  int get unread {
+    final loaded = _loadedUnread;
+    final server = serverUnread;
+    if (server == null) return loaded;
+    final hidden = server - unreadBase;
+    return loaded + (hidden > 0 ? hidden : 0);
+  }
 
   int get overdueCount => items.where((n) => n.type.toLowerCase().contains('overdue')).length;
 
@@ -105,6 +123,8 @@ class NotificationsState {
     bool? hasMore,
     bool? loadingMore,
     bool? moreError,
+    int? Function()? serverUnread,
+    int? unreadBase,
   }) {
     final nextFilter = filter ?? (unreadOnly != null ? (unreadOnly ? NotificationFilter.unread : NotificationFilter.all) : this.filter);
     final nextUnreadOnly = unreadOnly ?? (filter != null ? filter == NotificationFilter.unread : this.unreadOnly);
@@ -121,6 +141,8 @@ class NotificationsState {
       hasMore: hasMore ?? this.hasMore,
       loadingMore: loadingMore ?? this.loadingMore,
       moreError: moreError ?? this.moreError,
+      serverUnread: serverUnread != null ? serverUnread() : this.serverUnread,
+      unreadBase: unreadBase ?? this.unreadBase,
     );
   }
 }
@@ -166,6 +188,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       emit(
         state.copyWith(
           items: _sorted(first.items),
+          serverUnread: () => first.unreadCount,
+          unreadBase: first.items.where((n) => !n.isRead).length,
           loading: false,
           loadedAt: DateTime.now(),
           page: 1,
@@ -188,9 +212,12 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       final next = await _get(page: state.page + 1);
       if (isClosed) return;
       final known = {for (final n in state.items) n.id};
+      final added = next.items.where((n) => !known.contains(n.id)).toList();
       emit(
         state.copyWith(
-          items: _sorted([...state.items, ...next.items.where((n) => !known.contains(n.id))]),
+          items: _sorted([...state.items, ...added]),
+          // Yangi yuklangan o'qilmaganlar endi "yashirin" emas — ikki marta sanalmasin.
+          unreadBase: state.unreadBase + added.where((n) => !n.isRead).length,
           page: state.page + 1,
           hasMore: next.hasMore,
           loadingMore: false,
@@ -222,29 +249,57 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   /// Guruhdagi (bir mijozning to'lovlari) hamma xabarni o'qilgan qiladi.
-  Future<void> markAllOf(List<AppNotification> items) => _markIds({
-    for (final n in items)
-      if (!n.isRead) n.id,
-  });
+  /// Bittalab yuboriladi: ko'p id li [_markMany] serverda "read-all" ni chaqiradi va BOSHQA mijozlarning
+  /// xabarlarini ham o'qilgan qilib qo'yardi.
+  Future<void> markAllOf(List<AppNotification> items) async {
+    final ids = {
+      for (final n in items)
+        if (!n.isRead) n.id,
+    };
+    if (ids.isEmpty) return;
+    _setRead(ids, true);
+    final failed = <String>{};
+    for (final id in ids) {
+      try {
+        await _markRead(id);
+      } catch (_) {
+        failed.add(id);
+      }
+    }
+    if (failed.isNotEmpty && !isClosed) _setRead(failed, false);
+  }
 
   /// Hammasini o'qilgan qiladi.
   Future<void> markAllRead() async {
     if (state.isMarkingAll) return;
     emit(state.copyWith(isMarkingAll: true, error: state.error));
+    var ok = false;
+    final ids = {
+      for (final n in state.items)
+        if (!n.isRead) n.id,
+    };
+    // Yuklangan sahifada o'qilmagan qolmagan, lekin serverda (keyingi sahifalarda) bor — baribir serverga yuboriladi.
+    final hidden = state.unread - ids.length;
     try {
-      await _markIds({
-        for (final n in state.items)
-          if (!n.isRead) n.id,
-      });
+      ok = await _markIds(ids, force: hidden > 0);
     } finally {
-      if (!isClosed) emit(state.copyWith(isMarkingAll: false, error: state.error));
+      // Server "read-all" hammasini (1-sahifadan tashqaridagilarni ham) o'qildi qiladi — yashirin o'qilmaganlar ham 0.
+      if (!isClosed) {
+        emit(state.copyWith(isMarkingAll: false, unreadBase: ok ? state.serverUnread : null, error: state.error));
+      }
+    }
+    // Aniq son serverdan qayta olinadi. Oldin boshlangan yuklash (eski son bilan) tugashi kutiladi, keyin yangisi.
+    if (!isClosed && state.serverUnread != null) {
+      await _inFlight;
+      if (!isClosed) await load(silent: true);
     }
   }
 
   /// Ekranda darhol o'qilgan ko'rinadi; serverga yetmaganlari yana o'qilmagan bo'lib qaytadi
   /// (ekrandagi holat serverdagidan farq qilmasin).
-  Future<void> _markIds(Set<String> ids) async {
-    if (ids.isEmpty) return;
+  /// Hammasi serverga yetsa — true.
+  Future<bool> _markIds(Set<String> ids, {bool force = false}) async {
+    if (ids.isEmpty && !force) return true;
     _setRead(ids, true);
     Set<String> failed;
     try {
@@ -253,6 +308,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       failed = ids;
     }
     if (failed.isNotEmpty && !isClosed) _setRead(failed, false);
+    return failed.isEmpty;
   }
 
   void _setRead(Set<String> ids, bool read) => emit(

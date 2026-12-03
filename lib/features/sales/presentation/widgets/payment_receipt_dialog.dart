@@ -95,7 +95,7 @@ class PaymentReceiptDialog extends StatelessWidget {
       ..writeln('№ $receiptNumber')
       ..writeln('Sana: ${formatDate(date)}')
       ..writeln('--------------------------------')
-      ..writeln('Mijoz: $buyerName ${buyerPhone.isNotEmpty ? "($buyerPhone)" : ""}')
+      ..writeln('Mijoz: $buyerName ${buyerPhone.isNotEmpty ? "(${formatPhoneNumber(buyerPhone)})" : ""}')
       ..writeln('Avtomobil: $carModel ${carPlate.isNotEmpty ? "($carPlate)" : ""}')
       ..writeln('To‘lov usuli: ${method.label}')
       ..writeln('Qabul qilingan summa: ${formatMoney(amount)} ${currencyLabel(currency)}')
@@ -161,7 +161,7 @@ class PaymentReceiptDialog extends StatelessWidget {
               child: Column(
                 children: [
                   _receiptRow(c, 'Mijoz', buyerName),
-                  if (buyerPhone.isNotEmpty) _receiptRow(c, 'Telefon', buyerPhone),
+                  if (buyerPhone.isNotEmpty) _receiptRow(c, 'Telefon', formatPhoneNumber(buyerPhone)),
                   _receiptRow(c, 'Avtomobil', carPlate.isNotEmpty ? '$carModel · $carPlate' : carModel),
                   _receiptRow(c, 'To‘lov usuli', method.label),
                   if (note.isNotEmpty) _receiptRow(c, 'Izoh', note),

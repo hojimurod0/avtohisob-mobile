@@ -31,7 +31,7 @@ class _Settings implements SettingsRepository {
 
 class _FakeAuthRepo implements AuthRepository {
   @override
-  Stream<void> get sessionExpired => const Stream.empty();
+  Stream<String?> get sessionExpired => const Stream.empty();
 
   @override
   bool get hasSession => false;
@@ -71,56 +71,56 @@ void main() {
       sl: sl,
       child: BlocProvider<AuthBloc>(
         create: (_) => _Auth(),
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        themeMode: Uri.base.queryParameters['light'] != null ? ThemeMode.light : ThemeMode.dark,
-        navigatorKey: appNavigatorKey,
-        home: DefaultTabController(
-          length: 4,
-          child: Scaffold(
-            appBar: const TabBar(
-              tabs: [
-                Tab(text: 'Ombor'),
-                Tab(text: 'Pasport'),
-                Tab(text: 'Profil'),
-                Tab(text: 'Login'),
-              ],
-            ),
-            body: TabBarView(
-              children: [
-                ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    for (final c in cars)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: CarCard(car: c),
-                      ),
-                  ],
-                ),
-                Builder(
-                  builder: (context) => ListView(
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: Uri.base.queryParameters['light'] != null ? ThemeMode.light : ThemeMode.dark,
+          navigatorKey: appNavigatorKey,
+          home: DefaultTabController(
+            length: 4,
+            child: Scaffold(
+              appBar: const TabBar(
+                tabs: [
+                  Tab(text: 'Ombor'),
+                  Tab(text: 'Pasport'),
+                  Tab(text: 'Profil'),
+                  Tab(text: 'Login'),
+                ],
+              ),
+              body: TabBarView(
+                children: [
+                  ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      PassportSidesRow(front: '', back: '', onCapture: (_) {}),
-                      const SizedBox(height: 14),
-                      FilledButton(
-                        onPressed: () => showMessage(ScaffoldMessenger.of(context), 'Pasport ma’lumotlari saqlandi'),
-                        child: const Text('Xabar (tepadan)'),
-                      ),
+                      for (final c in cars)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: CarCard(car: c),
+                        ),
                     ],
                   ),
-                ),
-                const ProfileScreen(),
-                LoginScreen(onSuccess: () {}),
-              ],
+                  Builder(
+                    builder: (context) => ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        PassportSidesRow(front: '', back: '', onCapture: (_) {}),
+                        const SizedBox(height: 14),
+                        FilledButton(
+                          onPressed: () => showMessage(ScaffoldMessenger.of(context), 'Pasport ma’lumotlari saqlandi'),
+                          child: const Text('Xabar (tepadan)'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const ProfileScreen(),
+                  LoginScreen(onSuccess: () {}),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
     ),
   );
 }

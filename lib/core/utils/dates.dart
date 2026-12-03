@@ -15,15 +15,3 @@ int daysBetween(DateTime from, DateTime to) {
   final b = DateTime.utc(to.year, to.month, to.day);
   return b.difference(a).inDays;
 }
-
-String toDbDate(DateTime value) {
-  final y = value.year.toString().padLeft(4, '0');
-  final m = value.month.toString().padLeft(2, '0');
-  final d = value.day.toString().padLeft(2, '0');
-  return '$y-$m-$d';
-}
-
-DateTime fromDbDate(String value) {
-  final parts = value.split('-');
-  return DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2].substring(0, 2)));
-}

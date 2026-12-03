@@ -25,10 +25,12 @@ class AuthRepositoryImpl implements AuthRepository {
   static const _phoneKey = 'auth.user_phone';
   static const _nameKey = 'auth.user_name';
   static const _dealershipKey = 'auth.dealership_name';
+  static const _roleKey = 'auth.role';
+  static const _positionKey = 'auth.position';
   static const _defaultPin = '7777';
 
   @override
-  Stream<void> get sessionExpired => _session.expired;
+  Stream<String?> get sessionExpired => _session.expired;
 
   @override
   Future<AppUser> login({required String phone, required String pin}) async {
@@ -40,9 +42,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _config.tokens.save(accessToken: access, refreshToken: dto.refreshToken);
       await _savePhone(phone);
       final user = dto.toEntity();
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_nameKey, user.name);
-      await prefs.setString(_dealershipKey, user.dealershipName);
+      await _saveUser(user);
       return user;
     });
   }
@@ -53,6 +53,15 @@ class AuthRepositoryImpl implements AuthRepository {
     if (pin != saved) throw const AppFailure('Telefon raqam yoki parol noto‘g‘ri');
     await _savePhone(phone);
     return AppUser(id: 0, name: 'Diler', phone: phone);
+  }
+
+  /// Rol ham saqlanadi: ilova internetsiz ochilsa ham xodimga egasi bo'limlari ko'rinmasin.
+  Future<void> _saveUser(AppUser user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_nameKey, user.name);
+    await prefs.setString(_dealershipKey, user.dealershipName);
+    await prefs.setString(_roleKey, user.role.name);
+    await prefs.setString(_positionKey, user.position);
   }
 
   @override
@@ -88,14 +97,23 @@ class AuthRepositoryImpl implements AuthRepository {
     final prefs = await SharedPreferences.getInstance();
     final phone = prefs.getString(_phoneKey);
     if (phone == null || phone.isEmpty) return null;
-    return AppUser(id: 0, name: prefs.getString(_nameKey) ?? '', phone: phone, dealershipName: prefs.getString(_dealershipKey) ?? '');
+    return AppUser(
+      id: 0,
+      name: prefs.getString(_nameKey) ?? '',
+      phone: phone,
+      role: UserRole.parse(prefs.getString(_roleKey)),
+      position: prefs.getString(_positionKey) ?? '',
+      dealershipName: prefs.getString(_dealershipKey) ?? '',
+    );
   }
 
   @override
   Future<AppUser?> currentUser() async {
     if (!_config.isRemoteEnabled || !_config.isAuthenticated) return null;
     try {
-      return (await _remote.me()).toEntity();
+      final user = (await _remote.me()).toEntity();
+      await _saveUser(user);
+      return user;
     } catch (_) {
       return null;
     }

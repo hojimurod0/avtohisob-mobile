@@ -26,6 +26,6 @@ abstract interface class AuthRepository {
   /// Avtosalon nomi o'zgardi (Profilda saqlandi) — keyingi ochilishda ham yangi nom ko'rinsin.
   Future<void> saveDealershipName(String name);
 
-  /// Sessiya tugaganda (refresh token ham eskirgan) signal beradi.
-  Stream<void> get sessionExpired;
+  /// Sessiya tugaganda (refresh token ham eskirgan, xodim bloklangan) signal beradi; qiymat — sabab matni.
+  Stream<String?> get sessionExpired;
 }

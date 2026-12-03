@@ -2,7 +2,11 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:avtohisob/core/error/app_failure.dart';
+import 'package:avtohisob/core/events/data_changes.dart';
 import 'package:avtohisob/features/cars/domain/entities/car.dart';
+import 'package:avtohisob/features/cars/domain/entities/car_photo.dart';
+import 'package:avtohisob/features/cars/domain/repositories/car_photo_repository.dart';
+import 'package:avtohisob/features/cars/domain/usecases/car_photo_usecases.dart';
 import 'package:avtohisob/features/sales/domain/entities/payment.dart';
 import 'package:avtohisob/features/sales/domain/entities/sale.dart';
 import 'package:avtohisob/features/cars/domain/repositories/inventory_repository.dart';
@@ -21,22 +25,40 @@ class FakeStore implements InventoryRepository, SalesRepository {
   final cars = <Car>[];
   final sales = <Sale>[];
   final payments = <Payment>[];
-  final _changes = StreamController<void>.broadcast();
+  final _changes = StreamController<DataChange>.broadcast();
   int _nextId = 1;
 
-  @override
-  Stream<void> get changes => _changes.stream;
+  /// `reloadCar` / `reloadSale` necha marta chaqirilgani va to'liq yuklashlar soni (M-1 testlari uchun).
+  int carReloads = 0;
+  int saleReloads = 0;
+  int fullSalesLoads = 0;
+  int fullCarLoads = 0;
 
-  /// O'zgarishdan keyin BLoC'larga signal.
+  @override
+  Stream<DataChange> get changes => _changes.stream;
+
+  /// O'zgarishdan keyin BLoC'larga signal (soxta bazada — to'liq yangilash).
   T _notify<T>(T value) {
-    _changes.add(null);
+    _changes.add(const DataChange.all());
     return value;
   }
+
+  /// Faqat ta'sirlangan obyektlar haqida signal (masofaviy repozitoriylardagidek).
+  void notifyScoped(DataChange change) => _changes.add(change);
 
   Car _withId(Car c, int id, {CarStatus? status}) => c.copyWith(id: id, status: status);
 
   @override
-  Future<List<Car>> getCars() async => List.of(cars);
+  Future<List<Car>> getCars() async {
+    fullCarLoads++;
+    return List.of(cars);
+  }
+
+  @override
+  Future<Car?> reloadCar(int id) async {
+    carReloads++;
+    return cars.where((c) => c.id == id).firstOrNull;
+  }
 
   @override
   Future<Car?> getCar(int id) async => cars.where((c) => c.id == id).firstOrNull;
@@ -83,7 +105,16 @@ class FakeStore implements InventoryRepository, SalesRepository {
   Future<bool> passportPhotosPending(int saleId) async => false;
 
   @override
-  Future<List<Sale>> getSales() async => List.of(sales);
+  Future<List<Sale>> getSales() async {
+    fullSalesLoads++;
+    return List.of(sales);
+  }
+
+  @override
+  Future<({Sale? sale, List<Payment> payments})> reloadSale(int id) async {
+    saleReloads++;
+    return (sale: sales.where((s) => s.id == id).firstOrNull, payments: payments.where((p) => p.saleId == id).toList());
+  }
 
   @override
   Future<Sale?> getSale(int id) async => sales.where((s) => s.id == id).firstOrNull;
@@ -181,6 +212,12 @@ class FakeStore implements InventoryRepository, SalesRepository {
     cars[i] = _withId(cars[i], cars[i].id!, status: CarStatus.stock);
     _notify(null);
   }
+
+  @override
+  Future<String> createPublicLink(int saleId) async => 'token-$saleId';
+
+  @override
+  Future<void> revokePublicLink(int saleId) async {}
 }
 
 class FakePhotos implements PhotoRepository {
@@ -281,3 +318,45 @@ FakeCosts registerFakeCosts(GetIt sl, [FakeCosts? costs]) {
   return c;
 }
 
+
+/// Mashina rasmlari: testda tarmoq yo'q — xotirada saqlanadi, rasm baytlari yo'q.
+class FakeCarPhotos implements CarPhotoRepository {
+  final photos = <int, List<CarPhoto>>{};
+  final moved = <int>[];
+  var _next = 0;
+
+  @override
+  Future<List<CarPhoto>> getPhotos(int carId) async => List.of(photos[carId] ?? const []);
+
+  @override
+  Future<CarPhoto> addPhoto(int carId, String filePath) async {
+    final list = photos.putIfAbsent(carId, () => []);
+    final photo = CarPhoto(id: 'photo-${++_next}', carId: carId, position: list.length);
+    list.add(photo);
+    return photo;
+  }
+
+  @override
+  Future<void> deletePhoto(int carId, String photoId) async => photos[carId]?.removeWhere((p) => p.id == photoId);
+
+  @override
+  Future<Uint8List?> loadImage(int carId, String photoId) async => null;
+
+  @override
+  Future<int> moveLocalPhotos(int carId) async {
+    moved.add(carId);
+    return 0;
+  }
+}
+
+FakeCarPhotos registerFakeCarPhotos(GetIt sl, [FakeCarPhotos? photos]) {
+  final p = photos ?? FakeCarPhotos();
+  sl
+    ..registerSingleton<CarPhotoRepository>(p)
+    ..registerFactory(() => GetCarPhotos(sl()))
+    ..registerFactory(() => AddCarPhoto(sl(), sl()))
+    ..registerFactory(() => DeleteCarPhoto(sl()))
+    ..registerFactory(() => LoadCarPhotoImage(sl()))
+    ..registerFactory(() => MoveLocalCarPhotos(sl()));
+  return p;
+}

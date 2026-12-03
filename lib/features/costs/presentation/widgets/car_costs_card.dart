@@ -4,24 +4,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/kit.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/user_access.dart';
 import '../../../cars/domain/entities/car.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../domain/entities/car_expense.dart';
 import '../bloc/car_costs_cubit.dart';
 import 'expense_sheets.dart';
 
-/// Faqat egasi o'chira oladi (menejer — yo'q). Foydalanuvchi noma'lum bo'lsa (testlar) — egasi deb olinadi.
-bool canDeleteCosts(BuildContext context) {
-  try {
-    return context.read<AuthBloc>().state.user?.isOwner ?? true;
-  } catch (_) {
-    return true;
-  }
-}
-
 /// Mashina sahifasidagi "Tannarx va foyda": olingan narxi, xarajatlar, keyin hisob —
 /// Olingan narxi → Qilingan xarajatlar → Sotilgan narxi → Foyda/Zarar. Foizlar yo'q.
+/// v3: xodim ham individual olingan narx, xarajatlar, tannarx va foydani ko'radi (salonning umumiy foydasi — yo'q).
+/// Faqat egasi: xarajatni o'chirish va kiritilgan olingan narxni almashtirish (eski yozuv o'chiriladi —
+/// `DELETE /expenses` egasiga). Xodim olingan narxni faqat hali kiritilmagan bo'lsa qo'ya oladi.
 /// [CarCostsCubit] yuqorida berilgan bo'lishi kerak.
 class CarCostsCard extends StatelessWidget {
   const CarCostsCard({super.key, required this.car, this.sale});
@@ -59,7 +53,10 @@ class CarCostsCard extends StatelessWidget {
     final state = context.watch<CarCostsCubit>().state;
     final cost = state.costOf(car);
     final extras = state.extras;
-    final canDelete = canDeleteCosts(context);
+    final owner = context.isOwner;
+    final canDelete = owner;
+    // Ro'yxat yuklangach: xodim faqat kiritilmagan olingan narxni qo'ya oladi.
+    final canEditPurchase = state.expenses != null && (owner || cost.purchase == 0);
     final price = sale?.price ?? car.price;
     final profit = cost.profitAt(price);
     final busy = state.action.isBusy;
@@ -99,11 +96,13 @@ class CarCostsCard extends StatelessWidget {
             subtitle: car.sellerName.isNotEmpty ? '${car.sellerName}dan' : 'Mashina necha pulga olingani',
             amount: cost.purchase > 0 ? formatMoney(cost.purchase) : null,
             emptyText: state.expenses == null ? '…' : 'Kiritilmagan',
-            trailing: IconButton(
-              tooltip: 'Olingan narxini o‘zgartirish',
-              onPressed: busy || state.expenses == null ? null : () => _editPurchase(context, cost.purchase),
-              icon: Icon(Icons.edit_outlined, size: 19, color: c.muted),
-            ),
+            trailing: canEditPurchase
+                ? IconButton(
+                    tooltip: cost.purchase > 0 ? 'Olingan narxini o‘zgartirish' : 'Olingan narxini kiritish',
+                    onPressed: busy ? null : () => _editPurchase(context, cost.purchase),
+                    icon: Icon(Icons.edit_outlined, size: 19, color: c.muted),
+                  )
+                : const SizedBox(width: 12),
           ),
           for (final e in extras)
             _CostRow(
@@ -154,6 +153,8 @@ class CarCostsCard extends StatelessWidget {
                             value: formatMoney(profit),
                             color: profit < 0 ? c.bad : c.okInk,
                             total: true,
+                            // Foyda sahifasidagi oylik foydadan farqi: ijara, maosh kabi umumiy xarajatlar bu yerda ayrilmaydi.
+                            note: 'umumiy xarajatlarsiz',
                           )
                         else
                           _CalcRow(label: 'Jami ketgan pul', value: formatMoney(cost.total), total: true),
@@ -240,9 +241,12 @@ class _CostRow extends StatelessWidget {
 }
 
 class _CalcRow extends StatelessWidget {
-  const _CalcRow({required this.label, required this.value, this.color, this.total = false});
+  const _CalcRow({required this.label, required this.value, this.color, this.total = false, this.note});
 
   final String label;
+
+  /// Yorliq ostidagi kichik izoh (masalan, "umumiy xarajatlarsiz").
+  final String? note;
   final String value;
   final Color? color;
   final bool total;
@@ -258,13 +262,19 @@ class _CalcRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: total ? 15 : 14,
-                fontWeight: total ? FontWeight.w700 : FontWeight.w500,
-                color: total ? c.ink : c.muted,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: total ? 15 : 14,
+                    fontWeight: total ? FontWeight.w700 : FontWeight.w500,
+                    color: total ? c.ink : c.muted,
+                  ),
+                ),
+                if (note != null) Text(note!, style: TextStyle(fontSize: 12, color: c.muted)),
+              ],
             ),
           ),
           Text(

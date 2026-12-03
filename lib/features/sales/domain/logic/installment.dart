@@ -96,7 +96,7 @@ class SaleSummary {
   /// Keyingi to'lov avval shuni yopadi, so'ng jadvaldagi oylarni.
   final int downShortfall;
 
-  /// Boshlang'ich to'lov qoldig'ining muddati (birinchi oylik to'lov kuni) o'tganmi.
+  /// Boshlang'ich to'lov qoldig'ining muddati (sotuv kuni) o'tganmi.
   final bool downShortfallOverdue;
 
   bool get isClosed => remaining == 0;
@@ -145,11 +145,13 @@ SaleSummary summarizeSale(Sale sale, List<Payment> payments, {DateTime? asOf}) {
   DateTime? firstOverdue;
   ScheduleItem? next;
 
-  // Boshlang'ich to'lov qoldig'i birinchi oylik to'lov kunigacha beriladi; shu kun o'tsa — kechikkan.
-  final shortfallOverdue = unpaidShortfall > 0 && sale.isPlan && sale.firstDue.isBefore(now);
+  // Boshlang'ich to'lov qoldig'i sotuv kunida berilishi kerak edi: ertasidan kechikkan
+  // (backend `sale-summary` va veb `installment.ts` bilan bir xil — qarzdorlar va xabarlar ham shunday).
+  final saleDay = dateOnly(sale.saleDate);
+  final shortfallOverdue = unpaidShortfall > 0 && sale.isPlan && saleDay.isBefore(now);
   if (shortfallOverdue) {
     overdueAmount += unpaidShortfall;
-    firstOverdue = sale.firstDue;
+    firstOverdue = saleDay;
   }
 
   if (sale.isPlan) {
@@ -200,6 +202,9 @@ class PaymentAllocation {
   final int amount;
   final bool isOverdue;
   final bool isFullyCovered;
+
+  /// Ekrandagi yozuv: qarz to'liq yopilmasa — "3-oy to'lovi (qisman)" (vebdagidek).
+  String get displayLabel => isFullyCovered ? label : '$label (qisman)';
 }
 
 /// To'lov qabul qilinishidan oldin pul qaysi oylarga qanday taqsimlanishini ko'rsatadi.
@@ -238,6 +243,11 @@ List<PaymentAllocation> previewPaymentDistribution({required Sale sale, required
         isFullyCovered: allocated == item.left,
       ),
     );
+  }
+
+  // 3. Naqd sotuvda qolgan qarz (veb bilan bir xil).
+  if (!sale.isPlan && available > 0) {
+    allocations.add(PaymentAllocation(label: 'Qarz', amount: available, isOverdue: false, isFullyCovered: true));
   }
 
   return allocations;

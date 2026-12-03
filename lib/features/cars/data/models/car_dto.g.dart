@@ -34,6 +34,17 @@ CarDto _$CarDtoFromJson(Map<String, dynamic> json) => CarDto(
       ? 0
       : intFrom(json['purchase_price']),
   totalExpenses: intOrNull(json['total_expenses']),
+  costTotal: intOrNull(json['cost_total']),
+  expensesTotal: intOrNull(json['expenses_total']),
+  profit: intOrNull(json['profit']),
+  createdBy: json['created_by'] == null ? '' : personName(json['created_by']),
+  soldBy: json['sale'] == null ? '' : soldByName(json['sale']),
+  coverPhotoId: json['cover_photo_id'] == null
+      ? ''
+      : strFrom(json['cover_photo_id']),
+  photoCount: json['photo_count'] == null ? 0 : intFrom(json['photo_count']),
+  color: json['color'] == null ? '' : strFrom(json['color']),
+  mileage: intOrNull(json['mileage']),
   createdAt: dateOrNull(json['created_at']),
 );
 
@@ -47,4 +58,5 @@ Map<String, dynamic> _$CarRequestDtoToJson(CarRequestDto instance) =>
       'seller_phone': ?instance.sellerPhone,
       'seller_passport': ?instance.sellerPassportNumber,
       'seller_pinfl': ?instance.sellerPassportPinfl,
+      'color': ?instance.color,
     };

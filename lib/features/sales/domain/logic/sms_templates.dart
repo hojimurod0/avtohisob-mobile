@@ -9,7 +9,8 @@ class SmsTemplates {
   static String _d(DateTime x) => '${x.day.toString().padLeft(2, '0')}.${x.month.toString().padLeft(2, '0')}.${x.year}';
 
   /// Summalar ilovadagidek valyuta belgisisiz yoziladi (`currencyLabel`).
-  static String _money(int v) => formatMoneyPlain(v);
+  /// SMS'da ham ilovadagidek dollar belgisi bilan: "\$6 000".
+  static String _money(int v) => formatMoney(v);
 
   static String _firstName(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -131,6 +132,41 @@ class SmsTemplates {
       );
     }
     return 'Assalomu alaykum, ${sale.buyerName}! $signature';
+  }
+
+  /// Qarzdorga qo'lda yuboriladigan eslatma (SMS, Telegram yoki nusxa — vebdagi `reminderSms` bilan bir xil):
+  /// salon nomi, mashina, kechikish (kun va summa), keyingi to'lov, umumiy qoldiq va mijoz havolasi (bo'lsa).
+  static String debtReminder({
+    required Sale sale,
+    required SaleSummary summary,
+    required String carModel,
+    String dealership = '',
+    String? link,
+    DateTime? today,
+  }) {
+    final day = DateTime((today ?? DateTime.now()).year, (today ?? DateTime.now()).month, (today ?? DateTime.now()).day);
+    // Kechikkan bo'lsa "keyingi" — muddati hali kelmagan birinchi to'lanmagan oy.
+    final next = summary.isOverdue
+        ? summary.schedule.where((i) => i.left > 0 && !i.dueDate.isBefore(day)).firstOrNull
+        : summary.next;
+    final salon = dealership.trim();
+    return [
+      'Hurmatli ${_firstName(sale.buyerName)}!',
+      '${salon.isEmpty ? '' : '$salon: '}“$carModel” bo‘yicha to‘lov eslatmasi.',
+      if (summary.isOverdue)
+        'To‘lov ${summary.overdueDays} kun kechikdi: ${_money(summary.overdueAmount)}. Iltimos, zudlik bilan to‘lang.',
+      if (next != null) 'Keyingi to‘lov: ${_d(next.dueDate)} — ${_money(next.left)}.',
+      'Umumiy qoldiq: ${_money(summary.remaining)}.',
+      if (link != null && link.isNotEmpty) 'To‘lov jadvali: $link',
+      'Savollar bo‘lsa, biz bilan bog‘laning.',
+    ].join('\n');
+  }
+
+  /// Mijozga ochiq qarz havolasini yuborish matni.
+  static String publicLinkMessage({required String buyerName, required String link, String dealership = ''}) {
+    final salon = dealership.trim();
+    return 'Hurmatli ${_firstName(buyerName)}! ${salon.isEmpty ? '' : '$salon: '}'
+        'to‘lov jadvalingiz va qoldiq qarzingizni shu havolada ko‘rishingiz mumkin:\n$link';
   }
 
   /// To'lov qabul qilinganlik tasdig'i (SMS Kvitansiya/Chek).

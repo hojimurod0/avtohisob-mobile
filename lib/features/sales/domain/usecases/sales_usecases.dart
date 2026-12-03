@@ -290,6 +290,17 @@ class CancelSale {
   }
 }
 
+/// Mijozga ochiq qarz havolasi: yaratish (bor bo'lsa — o'sha) va bekor qilish.
+class PublicDebtLink {
+  const PublicDebtLink(this._sales);
+
+  final SalesRepository _sales;
+
+  Future<String> create(int saleId) => _sales.createPublicLink(saleId);
+
+  Future<void> revoke(int saleId) => _sales.revokePublicLink(saleId);
+}
+
 /// Sotilgan shartnomaning pasport rasmi serverga yetib bormaganmi (telefonda qolgan, keyin qayta yuboriladi).
 class PassportPhotosPending {
   const PassportPhotosPending(this._sales);

@@ -84,7 +84,7 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
 
   Future<void> _pickDate() async {
     final d = await pickDate(context, title: 'Xarajat sanasi', initial: _date, first: DateTime(2015), last: today());
-    if (d != null) setState(() => _date = d);
+    if (d != null && mounted) setState(() => _date = d);
   }
 
   void _save() {

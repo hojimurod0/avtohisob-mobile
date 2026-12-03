@@ -21,6 +21,15 @@ class Car extends Equatable {
     this.sellerPassportPhotoBack = '',
     this.purchasePrice = 0,
     this.totalExpenses,
+    this.costTotal,
+    this.expensesTotal,
+    this.profit,
+    this.createdByName = '',
+    this.soldByName = '',
+    this.coverPhotoId = '',
+    this.photoCount = 0,
+    this.color = '',
+    this.mileage,
     required this.createdAt,
   });
 
@@ -53,6 +62,30 @@ class Car extends Equatable {
   /// Serverdagi `total_expenses`: mashinaning barcha xarajatlari yig'indisi (olingan narx yozuvi bilan).
   /// null — server bermadi (noma'lum), 0 — xarajat yozuvi yo'q.
   final int? totalExpenses;
+
+  /// v3 server: tannarx (`cost_total` = olingan narx + xarajatlar). null — eski server (xulosa yo'q).
+  /// Foyda shundan hisoblanadi — `purchasePrice + totalExpenses` QILINMAYDI (ikki marta hisoblash).
+  final int? costTotal;
+
+  /// v3 server: olingan narxsiz xarajatlar (`expenses_total`).
+  final int? expensesTotal;
+
+  /// v3 server: sotuv foydasi (`profit`): faqat sotilgan va olingan narxi kiritilgan mashinada, aks holda null.
+  final int? profit;
+
+  /// Mashinani omborga qo'shgan (`created_by.name`, o'sha paytdagi ism). Bo'sh — eski yozuv yoki noma'lum.
+  final String createdByName;
+
+  /// Mashinani sotgan (`sale.sold_by.name`). Bo'sh — sotilmagan, eski sotuv yoki noma'lum.
+  final String soldByName;
+
+  /// Serverdagi asosiy rasm (bo'sh — rasm yo'q) va rasmlar soni.
+  final String coverPhotoId;
+  final int photoCount;
+
+  /// Rangi (bo'sh — kiritilmagan) va probegi km da (null — kiritilmagan). Eski server bermasa — bo'sh/null.
+  final String color;
+  final int? mileage;
   final DateTime createdAt;
 
   bool get inStock => status == CarStatus.stock;
@@ -66,6 +99,9 @@ class Car extends Equatable {
   String get priceText => hasPrice ? formatMln(price) : 'Narx belgilanmagan';
 
   String get details => year == null ? '' : '$year-yil';
+
+  /// Probeg ko'rinishi: "120 000 km" (kiritilmagan — bo'sh).
+  String get mileageText => mileage == null ? '' : '${formatMoneyPlain(mileage!)} km';
 
   bool get hasSellerPassport =>
       sellerPassportNumber.isNotEmpty ||
@@ -89,6 +125,15 @@ class Car extends Equatable {
     String? sellerPassportPhotoBack,
     int? purchasePrice,
     int? totalExpenses,
+    int? costTotal,
+    int? expensesTotal,
+    int? profit,
+    String? createdByName,
+    String? soldByName,
+    String? coverPhotoId,
+    int? photoCount,
+    String? color,
+    int? mileage,
     DateTime? createdAt,
   }) => Car(
     id: id ?? this.id,
@@ -106,6 +151,15 @@ class Car extends Equatable {
     sellerPassportPhotoBack: sellerPassportPhotoBack ?? this.sellerPassportPhotoBack,
     purchasePrice: purchasePrice ?? this.purchasePrice,
     totalExpenses: totalExpenses ?? this.totalExpenses,
+    costTotal: costTotal ?? this.costTotal,
+    expensesTotal: expensesTotal ?? this.expensesTotal,
+    profit: profit ?? this.profit,
+    createdByName: createdByName ?? this.createdByName,
+    soldByName: soldByName ?? this.soldByName,
+    coverPhotoId: coverPhotoId ?? this.coverPhotoId,
+    photoCount: photoCount ?? this.photoCount,
+    color: color ?? this.color,
+    mileage: mileage ?? this.mileage,
     createdAt: createdAt ?? this.createdAt,
   );
 
@@ -126,6 +180,15 @@ class Car extends Equatable {
     sellerPassportPhotoBack,
     purchasePrice,
     totalExpenses,
+    costTotal,
+    expensesTotal,
+    profit,
+    createdByName,
+    soldByName,
+    coverPhotoId,
+    photoCount,
+    color,
+    mileage,
     createdAt,
   ];
 }

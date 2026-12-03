@@ -13,6 +13,8 @@ AuthUserDto _$AuthUserDtoFromJson(Map<String, dynamic> json) => AuthUserDto(
   role: strFrom(json['role']),
   dealershipId: intOrNull(json['dealership_id']),
   dealershipName: strFrom(json['dealership_name']),
+  position: json['position'] == null ? '' : strFrom(json['position']),
+  ownerName: json['owner_name'] == null ? '' : strFrom(json['owner_name']),
   token: json['token'] as String?,
   accessToken: json['access_token'] as String?,
   refreshToken: json['refresh_token'] as String?,

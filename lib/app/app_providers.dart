@@ -12,6 +12,7 @@ import '../features/sales/domain/repositories/passport_image_repository.dart';
 import '../features/sales/domain/repositories/photo_repository.dart';
 import '../features/sales/domain/usecases/sales_usecases.dart';
 import '../features/settings/domain/usecases/get_settings.dart';
+import '../features/staff/domain/usecases/staff_usecases.dart';
 import '../features/settings/domain/usecases/update_settings.dart';
 
 /// Composition Root darajasidagi DI ko'prik:
@@ -50,6 +51,8 @@ class AppScope extends StatelessWidget {
       if (sl.isRegistered<DeletePayment>()) RepositoryProvider<DeletePayment>.value(value: sl<DeletePayment>()),
       if (sl.isRegistered<VoidPayment>()) RepositoryProvider<VoidPayment>.value(value: sl<VoidPayment>()),
       if (sl.isRegistered<CancelSale>()) RepositoryProvider<CancelSale>.value(value: sl<CancelSale>()),
+      if (sl.isRegistered<ManageStaff>()) RepositoryProvider<ManageStaff>.value(value: sl<ManageStaff>()),
+      if (sl.isRegistered<PublicDebtLink>()) RepositoryProvider<PublicDebtLink>.value(value: sl<PublicDebtLink>()),
       if (sl.isRegistered<AttachPassportPhoto>()) RepositoryProvider<AttachPassportPhoto>.value(value: sl<AttachPassportPhoto>()),
       if (sl.isRegistered<UpdatePassportIds>()) RepositoryProvider<UpdatePassportIds>.value(value: sl<UpdatePassportIds>()),
       if (sl.isRegistered<PassportPhotosPending>())

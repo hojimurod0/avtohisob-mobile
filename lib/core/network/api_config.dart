@@ -18,6 +18,13 @@ class ApiConfig {
   /// Manzil berilmagan (yig'ishda `--dart-define-from-file` unutilgan).
   bool get isConfigured => _baseUrl.isNotEmpty;
 
+  /// Server manzili berilmagan yig'ma (APK) demo rejimda ishlaydi: ilova ichidagi namunaviy "server" ([DemoAdapter]).
+  static const bool isDemoBuild = defaultBaseUrl == '';
+
+  /// Demo rejimda kirish ma'lumotlari (login ekranida ko'rsatiladi va to'ldiriladi).
+  static const demoPhone = '90 123 45 67';
+  static const demoPin = '1234';
+
   static String _cleanUrl(String url) {
     var u = url.trim();
     while (u.endsWith('/')) {

@@ -57,7 +57,10 @@ class CarFormCubit extends Cubit<CarFormState> {
 
   /// Tahrirlash: olingan narxini xarajatlardan o'qiydi ("Mashina olingan narxi" yozuvi).
   Future<void> loadPurchasePrice(Car car) async {
-    if (car.id == null || _getExpenses == null) return;
+    if (car.id == null) return;
+    // v3 server olingan narxni mashina bilan beradi — internet bo'lmasa ham maydon darhol to'ladi.
+    if (car.costTotal != null) emit(state.copyWith(purchasePrice: car.purchasePrice));
+    if (_getExpenses == null) return;
     try {
       final list = await _getExpenses(car.id!);
       if (!isClosed) emit(state.copyWith(purchasePrice: carCostOf(car: car, expenses: list).purchase));
@@ -102,7 +105,7 @@ class CarFormCubit extends Cubit<CarFormState> {
       final message = !purchaseOk
           ? 'Mashina saqlandi, lekin olingan narxi saqlanmadi. Mashina sahifasidan qayta kiriting'
           : !photosOk
-          ? 'Ma’lumot saqlandi, lekin pasport rasmi yuklanmadi. Mashina sahifasidan qayta yuklang'
+          ? 'Ma‘lumot saqlandi, lekin pasport rasmi yuklanmadi. Mashina sahifasidan qayta yuklang'
           : car.id == null
           ? 'Mashina omborga qo‘shildi'
           : 'O‘zgarishlar saqlandi';

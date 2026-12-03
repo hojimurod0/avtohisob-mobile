@@ -1,19 +1,47 @@
 import 'dart:async';
 
+/// Nima o'zgardi: [cars] / [sales] — faqat shu obyektlarni serverdan qayta o'qish yetadi
+/// (butun portfel qayta yuklanmaydi — server daqiqasiga 100 so'rov chegarasini tejaydi, M-1);
+/// [all] — to'liq qayta yuklash (masalan, boshqa qurilmada o'zgargani aniqlanganda).
+class DataChange {
+  const DataChange({this.cars = const {}, this.sales = const {}, this.all = false});
+
+  const DataChange.all() : this(all: true);
+
+  DataChange.car(int id) : this(cars: {id});
+
+  DataChange.sale(int id) : this(sales: {id});
+
+  static const none = DataChange();
+
+  final Set<int> cars;
+  final Set<int> sales;
+  final bool all;
+
+  bool get isEmpty => !all && cars.isEmpty && sales.isEmpty;
+
+  DataChange merge(DataChange other) =>
+      all || other.all ? const DataChange.all() : DataChange(cars: {...cars, ...other.cars}, sales: {...sales, ...other.sales});
+
+  @override
+  String toString() => all ? 'DataChange(all)' : 'DataChange(cars: $cars, sales: $sales)';
+}
+
 /// Lokal repozitoriylar umumiy o'zgarish signali.
 /// Bitta yozuv (masalan, sotuv) ham ombor, ham sotuvlar ro'yxatiga ta'sir qiladi.
 class DataChanges {
-  final _controller = StreamController<void>.broadcast();
+  final _controller = StreamController<DataChange>.broadcast();
 
-  Stream<void> get stream => _controller.stream;
+  Stream<DataChange> get stream => _controller.stream;
 
   /// Har [notify] da sinxron oshadi: shu raqam o'zgarmagan bo'lsa, orada hech narsa yozilmagan.
   int get generation => _generation;
   int _generation = 0;
 
-  void notify() {
+  /// [change] berilmasa — to'liq qayta yuklash.
+  void notify([DataChange change = const DataChange.all()]) {
     _generation++;
-    _controller.add(null);
+    _controller.add(change);
   }
 
   Future<void> dispose() => _controller.close();

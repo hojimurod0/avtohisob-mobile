@@ -20,13 +20,28 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
 
   @override
   Future<NotificationsPage> getNotifications({int page = 1}) async {
-    if (!_online) return (items: const <AppNotification>[], hasMore: false);
+    if (!_online) return (items: const <AppNotification>[], hasMore: false, unreadCount: null);
     return guardApi(() async {
       const limit = NotificationsRepository.pageSize;
+      // 1-sahifa bilan birga umumiy o'qilmaganlar soni: ro'yxat 50 ta bilan cheklangan, belgi esa hammasini ko'rsatsin.
+      final count = page == 1 ? _unreadCount() : Future<int?>.value();
       final dtos = await _remote.getNotifications(page: page, limit: limit);
       // To'liq sahifa kelsa — keyingisi bo'lishi mumkin ("va'da" xabarlari olib tashlanishidan oldin sanaladi).
-      return (items: dtos.map((e) => e.toEntity()).where((n) => !_isPromise(n)).toList(), hasMore: dtos.length >= limit);
+      return (
+        items: dtos.map((e) => e.toEntity()).where((n) => !_isPromise(n)).toList(),
+        hasMore: dtos.length >= limit,
+        unreadCount: await count,
+      );
     });
+  }
+
+  /// Eski server (yo'l yo'q) yoki xato — null: ilova yuklangan xabarlardan sanaydi.
+  Future<int?> _unreadCount() async {
+    try {
+      return await _remote.getUnreadCount();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Ilovada "to'lashga va'da" yo'q — server shunday xabar yuborsa ham ko'rsatilmaydi.
@@ -49,8 +64,9 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   /// chegaraga yetsa (429) to'xtaydi — qolganlari o'qilmagan bo'lib qoladi va keyin yana belgilanadi.
   @override
   Future<Set<String>> markManyRead(List<String> ids) async {
-    if (!_online || ids.isEmpty) return const {};
-    if (ids.length > 1 && !_readAllMissing) {
+    if (!_online) return const {};
+    // Bitta yoki 0 ta yuklangan o'qilmagan bo'lsa ham "read-all": 1-sahifadan tashqarida o'qilmaganlar qolishi mumkin.
+    if (!_readAllMissing) {
       try {
         await _remote.markAllRead();
         return const {};

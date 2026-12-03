@@ -47,6 +47,7 @@ app.*.map.json
 # Alohida repozitoriylar (o'z git tarixiga ega)
 /backend/
 /frontend/
+/admin/
 
 # Maxfiy va lokal fayllar (repoga kirmaydi)
 android/key.properties

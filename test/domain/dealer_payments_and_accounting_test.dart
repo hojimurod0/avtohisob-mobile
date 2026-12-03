@@ -102,6 +102,28 @@ void main() {
       expect(allocations[1].amount, 100);
       expect(allocations[1].isOverdue, false);
     });
+
+    test('Naqd sotuvdagi qarz taqsimotda "Qarz" qatori bo‘lib chiqadi (veb bilan bir xil)', () {
+      final sale = Sale(
+        id: 9,
+        carId: 19,
+        buyerName: 'Dilshod',
+        type: SaleType.cash,
+        saleDate: DateTime(2026, 3, 1),
+        price: 5000,
+        downPayment: 5000,
+        currency: 'USD',
+        createdAt: DateTime(2026, 3, 1),
+      );
+      final payments = [Payment(id: 1, saleId: 9, date: DateTime(2026, 3, 1), amount: 3000, kind: PaymentKind.cash, currency: 'USD')];
+      final summary = summarizeSale(sale, payments, asOf: DateTime(2026, 3, 2));
+      expect(summary.remaining, 2000);
+
+      final allocations = previewPaymentDistribution(sale: sale, summary: summary, paymentAmount: 2000);
+      expect(allocations, hasLength(1));
+      expect(allocations.single.label, 'Qarz');
+      expect(allocations.single.amount, 2000);
+    });
   });
 
   group('2. Kelishilgan va amalda olingan boshlang‘ich to‘lov (downShortfall)', () {
@@ -127,20 +149,26 @@ void main() {
       // Faqat amalda olingan 1000 USD kassaga tushgan
       final payments = [Payment(id: 1, saleId: 4, date: DateTime(2026, 1, 1), amount: 1000, kind: PaymentKind.down, currency: 'USD')];
 
-      // Birinchi oylik to'lov kunigacha (2026-02-01) qoldiq hali kechikkan emas
+      // Sotuv kuni qoldiq hali kechikkan emas
+      final sameDay = summarizeSale(sale, payments, asOf: DateTime(2026, 1, 1));
+      expect(sameDay.overdueAmount, 0);
+      expect(sameDay.downShortfallOverdue, false);
+
+      // Sotuv kunidan keyin qoldiq kechikkan (backend va veb bilan bir xil), kechikish sotuv kunidan sanaladi
       final before = summarizeSale(sale, payments, asOf: DateTime(2026, 1, 5));
       expect(before.total, 10000);
       expect(before.paid, 1000);
       expect(before.remaining, 9000); // 7000 grafik + 2000 boshlang'ich qoldig'i
       expect(before.downShortfall, 2000);
-      expect(before.overdueAmount, 0);
-      expect(before.downShortfallOverdue, false);
+      expect(before.overdueAmount, 2000);
+      expect(before.downShortfallOverdue, true);
+      expect(before.overdueDays, 4);
 
-      // Birinchi oylik to'lov kuni o'tdi: 2000 qoldiq + 700 (1-oy) kechikkan, kechikish shu kundan sanaladi
+      // Birinchi oylik to'lov kuni ham o'tdi: 2000 qoldiq + 700 (1-oy) kechikkan
       final after = summarizeSale(sale, payments, asOf: DateTime(2026, 2, 5));
       expect(after.downShortfallOverdue, true);
       expect(after.overdueAmount, 2700);
-      expect(after.overdueDays, 4);
+      expect(after.overdueDays, 35);
     });
 
     test('To‘lov taqsimoti avvalgi to‘lovlar yopgan qoldiqni qayta ko‘rsatmaydi', () {
@@ -172,7 +200,7 @@ void main() {
       expect(allocations[0].label, 'Boshlang‘ich to‘lov qoldig‘i');
       expect(allocations[0].amount, 5000000);
       expect(allocations[0].isFullyCovered, true);
-      expect(allocations[0].isOverdue, false); // muddati (1-oktabr) hali kelmagan
+      expect(allocations[0].isOverdue, true); // sotuv kuni (1-sentabr) o'tgan
       expect(allocations[1].label, contains('1-oy to‘lovi'));
       expect(allocations[1].amount, 5000000);
 

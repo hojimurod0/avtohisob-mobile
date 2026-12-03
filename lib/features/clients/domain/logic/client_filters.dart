@@ -41,4 +41,3 @@ bool matchesQuickPaymentQuery({required String query, required Sale sale, requir
     return d.length >= 3 && d.length == word.length && phone.contains(d);
   });
 }
-

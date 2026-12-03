@@ -16,7 +16,6 @@ class _PassportIds extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final number = sale.passportNumber.isEmpty ? 'Kiritilmagan' : formatDocNumber(sale.passportNumber);
-    final pinfl = sale.passportPinfl.isEmpty ? 'Kiritilmagan' : sale.passportPinfl;
     return InkWell(
       onTap: () => _edit(context),
       borderRadius: BorderRadius.circular(12),
@@ -31,8 +30,9 @@ class _PassportIds extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ID-karta: $number', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  Text('JShShIR: $pinfl', style: TextStyle(fontSize: 12, color: c.muted)),
+                  Text('ID: $number', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  // JShShIR endi so'ralmaydi: faqat avval kiritilgan bo'lsa ko'rinadi.
+                  if (sale.passportPinfl.isNotEmpty) Text('JShShIR: ${sale.passportPinfl}', style: TextStyle(fontSize: 12, color: c.muted)),
                 ],
               ),
             ),
@@ -213,9 +213,22 @@ class _ContractSkeleton extends StatelessWidget {
   }
 }
 
-/// SMS imzosi: avtosalon nomi (bo'lmasa — AvtoHisob).
-String _signature(BuildContext context) {
-  final user = context.read<AuthBloc>().state.user;
-  final name = user?.dealershipName.trim() ?? '';
-  return name.isEmpty ? 'AvtoHisob' : name;
+/// Avtosalon nomi (bo'sh bo'lishi mumkin).
+String _dealership(BuildContext context) => context.read<AuthBloc>().state.user?.dealershipName.trim() ?? '';
+
+/// "Eslatma yuborish": salon, kechikish, keyingi to'lov, qoldiq va qarz havolasi (bo'lsa) — SMS, Telegram yoki nusxa.
+void _sendReminder(BuildContext context, Sale sale, SaleSummary summary, String carModel) {
+  final link = AppInfo.publicDebtUrl(sale.publicLinkToken);
+  showShareMessageSheet(
+    context,
+    title: 'Eslatma yuborish',
+    phone: sale.buyerPhone,
+    message: SmsTemplates.debtReminder(
+      sale: sale,
+      summary: summary,
+      carModel: carModel,
+      dealership: _dealership(context),
+      link: link.isEmpty ? null : link,
+    ),
+  );
 }

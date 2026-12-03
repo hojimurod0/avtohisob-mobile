@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -30,9 +31,18 @@ class DevicePhotoRepository implements PhotoRepository {
       final target = p.join(directory.path, '${DateTime.now().microsecondsSinceEpoch}$extension');
       await File(picked.path).copy(target);
       return target;
+    } on PlatformException catch (e) {
+      throw AppFailure(_deniedMessage(e.code, source) ?? 'Rasmni olib bo‘lmadi');
     } catch (_) {
       throw const AppFailure('Rasmni olib bo‘lmadi');
     }
+  }
+
+  /// Ruxsat rad etilganda (`camera_access_denied`, `photo_access_denied`) — nima qilish kerakligi.
+  static String? _deniedMessage(String code, PhotoSource source) {
+    if (!code.contains('access_denied')) return null;
+    final what = source == PhotoSource.camera ? 'Kameraga' : 'Galereyaga';
+    return '$what ruxsat berilmagan. Telefon sozlamalarida AvtoHisob uchun ruxsatni yoqing';
   }
 
   @override

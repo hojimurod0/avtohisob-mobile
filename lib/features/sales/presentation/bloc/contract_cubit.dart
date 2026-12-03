@@ -31,7 +31,7 @@ class ContractCubit extends ActionCubit {
 
   Future<bool> updatePassportIds({required String number, required String pinfl}) => run(
     () => _updatePassportIds(saleId: saleId, number: number, pinfl: pinfl),
-    success: 'Pasport ma’lumotlari saqlandi',
+    success: 'Pasport ma‘lumotlari saqlandi',
   );
 
   static const cancelled = 'cancelled';

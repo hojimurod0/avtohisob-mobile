@@ -24,7 +24,6 @@ class SellerPassportCard extends StatelessWidget {
     final c = context.colors;
     final name = car.sellerName.isEmpty ? 'Ismi kiritilmagan' : car.sellerName;
     final number = car.sellerPassportNumber.isEmpty ? 'Kiritilmagan' : formatDocNumber(car.sellerPassportNumber);
-    final pinfl = car.sellerPassportPinfl.isEmpty ? 'Kiritilmagan' : car.sellerPassportPinfl;
     final hasPhotos = car.sellerPassportPhoto.isNotEmpty || car.sellerPassportPhotoBack.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,8 +50,10 @@ class SellerPassportCard extends StatelessWidget {
                       ),
                       if (car.sellerPhone.isNotEmpty)
                         Text(formatPhoneNumber(car.sellerPhone), style: TextStyle(fontSize: 13, color: c.muted)),
-                      Text('Pasport: $number', style: TextStyle(fontSize: 13, color: c.muted)),
-                      Text('JShShIR: $pinfl', style: TextStyle(fontSize: 13, color: c.muted)),
+                      Text('ID: $number', style: TextStyle(fontSize: 13, color: c.muted)),
+                      // JShShIR endi so'ralmaydi: faqat avval kiritilgan bo'lsa ko'rinadi (vebdagidek).
+                      if (car.sellerPassportPinfl.isNotEmpty)
+                        Text('JShShIR: ${car.sellerPassportPinfl}', style: TextStyle(fontSize: 13, color: c.muted)),
                     ],
                   ),
                 ),

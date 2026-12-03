@@ -317,9 +317,12 @@ class _MonthRow extends StatelessWidget {
 
 /// To'lovlar tarixi (yig'ilgan). Xato to'lov bekor qilinadi, lekin tarixda qoladi.
 class _History extends StatelessWidget {
-  const _History({required this.payments});
+  const _History({required this.payments, required this.owner});
 
   final List<Payment> payments;
+
+  /// Egasi: to'lovni bekor qilish va kim qabul qilgani.
+  final bool owner;
 
   Future<void> _void(BuildContext context, Payment p) async {
     final cubit = context.read<ContractCubit>();
@@ -363,7 +366,9 @@ class _History extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            p.isVoided ? 'Bekor qilingan' : '${p.kind.label} · ${p.method.label}',
+                            p.isVoided
+                                ? 'Bekor qilingan'
+                                : [p.kind.label, p.method.label, if (p.createdByName.isNotEmpty) 'kiritdi: ${p.createdByName}'].join(' · '),
                             style: TextStyle(fontSize: 12, color: p.isVoided ? c.bad : c.muted),
                           ),
                         ],
@@ -378,7 +383,7 @@ class _History extends StatelessWidget {
                         decoration: p.isVoided ? TextDecoration.lineThrough : null,
                       ),
                     ),
-                    if (p.isDeletable)
+                    if (p.isDeletable && owner)
                       IconButton(
                         tooltip: 'Bekor qilish',
                         onPressed: () => _void(context, p),

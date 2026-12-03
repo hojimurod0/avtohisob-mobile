@@ -68,26 +68,30 @@ class _Notifications implements NotificationsRepository {
   @override
   Future<NotificationsPage> getNotifications({int page = 1}) async {
     final now = DateTime.now();
-    return (items: [
-      for (var i = 0; i < 3; i++)
+    return (
+      items: [
+        for (var i = 0; i < 3; i++)
+          AppNotification(
+            id: 'p$i',
+            title: 'To‘lov qabul qilindi',
+            body: 'Mijoz — ${(i + 1) * 500} (Naqd)',
+            type: 'payment',
+            isRead: false,
+            saleId: saleId,
+            createdAt: now.subtract(Duration(minutes: 30 * i)),
+          ),
         AppNotification(
-          id: 'p$i',
-          title: 'To‘lov qabul qilindi',
-          body: 'Mijoz — ${(i + 1) * 500} (Naqd)',
-          type: 'payment',
-          isRead: false,
-          saleId: saleId,
-          createdAt: now.subtract(Duration(minutes: 30 * i)),
+          id: 'o1',
+          title: 'Kechikkan to‘lov',
+          body: '2 kishining to‘lovi kechikyapti',
+          type: 'overdue',
+          isRead: true,
+          createdAt: now.subtract(const Duration(hours: 3)),
         ),
-      AppNotification(
-        id: 'o1',
-        title: 'Kechikkan to‘lov',
-        body: '2 kishining to‘lovi kechikyapti',
-        type: 'overdue',
-        isRead: true,
-        createdAt: now.subtract(const Duration(hours: 3)),
-      ),
-    ], hasMore: false);
+      ],
+      hasMore: false,
+      unreadCount: null,
+    );
   }
 
   @override
@@ -147,6 +151,7 @@ Future<void> main() async {
     ..registerFactory(() => PassportPhotosPending(sl()))
     ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
   registerFakeCosts(sl);
+  registerFakeCarPhotos(sl);
   await sl<DemoSeeder>()();
   final reminders = _NoReminders();
   final notifications = _Notifications(store.sales.isEmpty ? null : store.sales.first.id);
@@ -158,37 +163,37 @@ Future<void> main() async {
     AppScope(
       sl: sl,
       child: MultiBlocProvider(
-      providers: [
-        BlocProvider<AuthBloc>(create: (_) => _Auth()),
-        BlocProvider(create: (_) => InventoryBloc(store)..add(const InventoryStarted())),
-        BlocProvider(create: (_) => SalesBloc(store)..add(const SalesStarted())),
-        BlocProvider(
-          create: (_) => NotificationsCubit(
-            getNotifications: GetNotifications(notifications),
-            markRead: MarkNotificationRead(notifications),
-            markManyRead: MarkNotificationsRead(notifications),
-          )..load(),
-        ),
-        BlocProvider(
-          create: (_) => ReminderCubit(scheduler: reminders, settings: reminders)..load(),
-        ),
-      ],
-      child: ValueListenableBuilder<ThemeMode>(
-        valueListenable: appThemeModeNotifier,
-        builder: (context, mode, _) => MaterialApp(
-          navigatorKey: appNavigatorKey,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: mode,
-          themeAnimationDuration: Duration.zero,
-          locale: const Locale('uz'),
-          supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: const HomeShell(),
+        providers: [
+          BlocProvider<AuthBloc>(create: (_) => _Auth()),
+          BlocProvider(create: (_) => InventoryBloc(store)..add(const InventoryStarted())),
+          BlocProvider(create: (_) => SalesBloc(store)..add(const SalesStarted())),
+          BlocProvider(
+            create: (_) => NotificationsCubit(
+              getNotifications: GetNotifications(notifications),
+              markRead: MarkNotificationRead(notifications),
+              markManyRead: MarkNotificationsRead(notifications),
+            )..load(),
+          ),
+          BlocProvider(
+            create: (_) => ReminderCubit(scheduler: reminders, settings: reminders)..load(),
+          ),
+        ],
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: appThemeModeNotifier,
+          builder: (context, mode, _) => MaterialApp(
+            navigatorKey: appNavigatorKey,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: mode,
+            themeAnimationDuration: Duration.zero,
+            locale: const Locale('uz'),
+            supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: const HomeShell(),
+          ),
         ),
       ),
-    ),
     ),
   );
 }

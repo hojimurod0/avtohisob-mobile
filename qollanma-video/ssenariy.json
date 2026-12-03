@@ -1,0 +1,43 @@
+{
+  "voice": "uz-UZ-SardorNeural",
+  "rate": "+4%",
+  "scenes": [
+    { "id": "c1", "part": "intro", "title": "AvtoHisob o'zi nima?",
+      "text": "AvtoHisob o'zi nima?" },
+    { "id": "c2", "part": "intro", "title": "AvtoHisob",
+      "text": "AvtoHisob — bu avtosalon va mashina savdosi bilan shug'ullanuvchilar uchun yaratilgan hisob-kitob ilovasi. Mashina sotib olishdan tortib sotuv, nasiya to'lovlari va sof foydagacha — hammasi bitta joyda, aniq va tartibli." },
+    { "id": "c3", "part": "intro", "title": "Kim uchun?",
+      "text": "Ilova avtosalon egalari, menejerlar va mashinani naqd yoki nasiyaga sotadigan barcha dilerlar uchun mo'ljallangan." },
+    { "id": "c4", "part": "intro", "title": "Qanday muammoni hal qiladi?",
+      "text": "Ko'pchilik hisobni daftar yoki Excelda yuritadi. Natijada to'lov kunlari unutiladi, kim qancha qarzligi chalkashib ketadi, oy oxirida esa haqiqiy foyda qancha ekanini hech kim aniq bilmaydi. AvtoHisob aynan shu muammolarni hal qiladi." },
+    { "id": "c5", "part": "intro", "title": "Imkoniyatlar",
+      "text": "Ombordagi mashinalar, sotuvlar, oyma-oy to'lov jadvali, qarzdorlar, xarajatlar va foyda — barchasi avtomatik hisoblanadi. Endi ilovani amalda ko'rib chiqamiz." },
+
+    { "id": "d1", "part": "demo", "step": "Tizimga kirish",
+      "text": "Tizimga kirish juda oddiy: telefon raqamingiz va to'rt xonali parolni kiritib, Kirish tugmasini bosasiz." },
+    { "id": "d2", "part": "demo", "step": "1. Mashinalar",
+      "text": "Mashinalar bo'limida omborda turgan va sotilgan barcha mashinalar ko'rinadi. Yangi mashina olganingizda, Mashina olish tugmasini bosing." },
+    { "id": "d3", "part": "demo", "step": "1. Mashina qo'shish",
+      "text": "Davlat raqami, mashina nomi, yili va kimdan olinganini kiritasiz. Olingan narxini yozsangiz, ilova kutilgan foydani darhol hisoblab beradi. Omborga qo'shish tugmasini bosamiz — mashina omborda paydo bo'ldi." },
+    { "id": "d4", "part": "demo", "step": "2. Mashina sotish",
+      "text": "Endi mashinani sotamiz. Ombordan mashinani tanlaysiz va to'lov turini belgilaysiz: naqd yoki nasiya. Nasiyada boshlang'ich to'lov va muddatni kiritsangiz, oylik to'lov o'zi hisoblanadi. O'ng tomonda esa shartnoma tayyor bo'lib boradi." },
+    { "id": "d5", "part": "demo", "step": "2. Tekshirish va tasdiqlash",
+      "text": "Davom etish tugmasidan keyin barcha ma'lumotlarni va oyma-oy to'lov jadvalini tekshirasiz. Kerak bo'lsa, shartnomani chop etasiz. Hammasi to'g'ri bo'lsa, sotuvni tasdiqlaysiz." },
+    { "id": "d6", "part": "demo", "step": "3. Mijozlar",
+      "text": "Mijozlar bo'limida har bir mijoz qancha to'lagani va qancha qarzi qolgani ko'rinib turadi. To'lovni kechiktirganlar qizil rangda, ro'yxatning eng tepasida chiqadi." },
+    { "id": "d7", "part": "demo", "step": "3. To'lov qabul qilish",
+      "text": "Mijozni ochib, To'lovni qabul qilish tugmasini bosasiz. Summani tanlaganingizda, ilova pul qaysi oylarga yozilishini o'zi ko'rsatadi. Qabul qilish tugmasini bossangiz, to'lov yoziladi, kvitansiya tayyor bo'ladi va qarz avtomatik kamayadi." },
+    { "id": "d8", "part": "demo", "step": "4. Hisobot",
+      "text": "Hisobot bo'limida qancha pul tushgani, ko'chada qancha pul qolgani va kechikkan to'lovlar bir qarashda ko'rinadi. Naqd va nasiya pullarini alohida ham ko'rish mumkin." },
+    { "id": "d9", "part": "demo", "step": "5. Foyda va xarajat",
+      "text": "Foyda va xarajat bo'limi eng muhim savolga javob beradi: shu oy qancha foyda qildim? Olingan narx, xarajatlar va sotilgan narx asosida sof foyda avtomatik chiqadi. Ijara va reklama kabi umumiy xarajatlarni ham shu yerda yozasiz." },
+    { "id": "d10", "part": "demo", "step": "6. Qo'shimcha imkoniyatlar",
+      "text": "Bundan tashqari, kunlik, oylik yoki yillik hisobotni Word yoki PDF fayl qilib saqlash, to'lov kunlarini eslatib turadigan bildirishnomalar va ko'zni charchatmaydigan qorong'i rejim ham bor." },
+
+    { "id": "m1", "part": "mobile", "title": "Mobil ilova",
+      "text": "AvtoHisobning telefon uchun mobil ilovasi ham bor. Kompyuterda kiritgan ma'lumotlaringiz telefonda ham ko'rinadi, chunki hamma ma'lumot bitta serverda saqlanadi. To'lov kunlari telefoningizga eslatma keladi, internet bo'lmasa ham oxirgi ma'lumotlarni ko'rishingiz mumkin." },
+
+    { "id": "o1", "part": "outro", "title": "AvtoHisob",
+      "text": "AvtoHisob bilan mashinalaringiz, mijozlaringiz va pullaringiz hisobi doim tartibda. Bugunoq foydalanishni boshlang!" }
+  ]
+}

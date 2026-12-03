@@ -33,7 +33,7 @@ class CarDetailCubit extends ActionCubit {
 
   Future<bool> updateSellerIds({required String number, required String pinfl}) => run(
     () => _updateSellerIds!(carId: carId, number: number, pinfl: pinfl),
-    success: 'Pasport ma’lumotlari saqlandi',
+    success: 'Pasport ma‘lumotlari saqlandi',
   );
 
   Future<void> attachSellerPhoto(PhotoSource source, {bool back = false}) => run(() async {

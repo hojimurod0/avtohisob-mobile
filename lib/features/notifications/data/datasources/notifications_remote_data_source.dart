@@ -8,6 +8,9 @@ abstract interface class NotificationsRemoteDataSource {
 
   Future<void> markRead(String id);
 
+  /// Dilerning barcha o'qilmagan xabarlari soni (`GET /notifications/unread-count`).
+  Future<int?> getUnreadCount();
+
   /// Hammasini bitta so'rovda o'qildi qilish (`POST /notifications/read-all`; eski serverda 404).
   Future<void> markAllRead();
 
@@ -29,6 +32,12 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
     // Eski server parametrni e'tiborsiz qoldiradi — u holda ilova o'zi guruhlaydi.
     await _client.get(ApiEndpoints.notifications, query: {'page': page, 'limit': limit, 'group': 'payments'}),
   ).map(NotificationDto.fromJson).toList();
+
+  @override
+  Future<int?> getUnreadCount() async {
+    final value = ApiClient.extractMap(await _client.get(ApiEndpoints.notificationsUnreadCount, cache: false))['unread_count'];
+    return value is num ? value.toInt() : int.tryParse('$value');
+  }
 
   @override
   Future<void> markRead(String id) => _client.post(ApiEndpoints.notificationRead(id));

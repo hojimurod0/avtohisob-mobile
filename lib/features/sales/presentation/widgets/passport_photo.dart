@@ -163,7 +163,7 @@ class PassportSidesRow extends StatelessWidget {
       children: [
         Expanded(
           child: _SideCard(
-            label: 'Old tomoni',
+            label: 'Pasport / ID oldi',
             path: front,
             required: required,
             onCapture: onCapture == null ? null : () => onCapture!(false),
@@ -173,7 +173,7 @@ class PassportSidesRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _SideCard(
-            label: 'Orqa tomoni',
+            label: 'Pasport / ID orqasi',
             path: back,
             required: required,
             onCapture: onCapture == null ? null : () => onCapture!(true),
@@ -214,7 +214,8 @@ class _SideCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle_rounded, size: 13, color: Color(0xFF4ADE80)),
+                      // Rasm ustidagi to'q yorliq — har doim qorong'i palitradagi yashil.
+                      Icon(Icons.check_circle_rounded, size: 13, color: AppColors.dark.okInk),
                       const SizedBox(width: 4),
                       Text(
                         label,
@@ -252,8 +253,6 @@ class _SideCard extends StatelessWidget {
                 required ? '$label *' : label,
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink),
               ),
-              const SizedBox(height: 2),
-              Text(onCapture == null ? 'Rasm yo‘q' : 'Rasmga olish', style: TextStyle(fontSize: 12, color: c.muted)),
             ],
           );
 
@@ -299,7 +298,7 @@ class _RoundAction extends StatelessWidget {
           message: tooltip,
           child: Padding(
             padding: const EdgeInsets.all(6),
-            child: Icon(icon, size: 17, color: danger ? const Color(0xFFFCA5A5) : Colors.white),
+            child: Icon(icon, size: 17, color: danger ? AppColors.dark.bad : Colors.white),
           ),
         ),
       ),

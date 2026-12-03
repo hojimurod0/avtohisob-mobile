@@ -1,3 +1,4 @@
+import '../core/network/api_config.dart';
 import '../core/widgets/top_toast.dart';
 import 'dart:async';
 
@@ -58,6 +59,10 @@ class AvtoHisobApp extends StatelessWidget {
                 if (c.id != null) c.id!: c.model,
             };
             context.read<ReminderCubit>().sync(s.sales, s.summaries, carModels: carModels);
+            // Sotuv/to'lovdan keyin server yangi bildirishnoma yozadi — qo'ng'iroqcha soni ham yangilansin.
+            // Hali yuklanmagan bo'lsa (kirishdan oldin) tegilmaydi: birinchi yuklashni ilova o'zi qiladi.
+            final notifications = context.read<NotificationsCubit>();
+            if (notifications.state.loadedAt != null) notifications.load(silent: true);
           },
           child: const _Lifecycle(child: _MaterialApp()),
         ),
@@ -184,7 +189,7 @@ class _StartState extends State<_Start> {
   Widget build(BuildContext context) {
     final page = switch (_stage) {
       _Stage.splash => SplashScreen(key: const ValueKey('splash'), onDone: _afterSplash),
-      _Stage.login => LoginScreen(key: const ValueKey('login'), onSuccess: _enterHome),
+      _Stage.login => LoginScreen(key: const ValueKey('login'), onSuccess: _enterHome, demo: ApiConfig.isDemoBuild),
       _Stage.home => const HomeShell(key: ValueKey('home')),
     };
     // Chiqish yoki sessiya tugashi: ichki sahifalar yopilib, login ochiladi.
@@ -244,7 +249,9 @@ class _LifecycleState extends State<_Lifecycle> with WidgetsBindingObserver {
 
   /// Ilovaga qaytilganda shundan tez-tez yangilanmaydi: telefonda boshqa ilovaga o'tib-qaytish
   /// (qo'ng'iroq, SMS) har safar hamma ro'yxatni qayta yuklab, server cheklovini (daqiqasiga 100 so'rov) tugatmasin.
-  static const _resumeRefreshGap = Duration(minutes: 1);
+  /// Yozuvlardan keyin faqat o'zgargan obyekt yangilanadi; boshqa qurilmalardagi o'zgarishlar — shu oraliqda,
+  /// yarim tunda va "pastga tortib yangilash" da (M-1).
+  static const _resumeRefreshGap = Duration(minutes: 5);
 
   void _refresh() {
     if (!mounted || !context.read<AuthBloc>().state.isAuthenticated) return;

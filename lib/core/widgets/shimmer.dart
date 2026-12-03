@@ -33,9 +33,9 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? const Color(0xFF232A33) : const Color(0xFFE6EAF0);
-    final glow = isDark ? const Color(0xFF323B47) : const Color(0xFFF6F8FB);
+    final c = context.colors;
+    final base = c.skeleton;
+    final glow = c.skeletonGlow;
     // Animatsiyani o'chirgan foydalanuvchiga — harakatsiz kulrang shakllar.
     if (MediaQuery.of(context).disableAnimations) {
       return ColorFiltered(colorFilter: ColorFilter.mode(base, BlendMode.srcIn), child: widget.child);

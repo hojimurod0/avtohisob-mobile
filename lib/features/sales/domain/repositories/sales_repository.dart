@@ -1,9 +1,11 @@
+import '../../../../core/events/data_changes.dart';
 import '../entities/payment.dart';
 import '../entities/sale.dart';
 
 /// Sotuv shartnomalari va to'lovlar manbai.
 abstract interface class SalesRepository {
-  Stream<void> get changes;
+  /// Nima o'zgargani bilan (faqat ta'sirlangan shartnoma qayta o'qiladi).
+  Stream<DataChange> get changes;
 
   Future<List<Sale>> getSales();
 
@@ -12,6 +14,10 @@ abstract interface class SalesRepository {
   Future<List<Payment>> getPayments();
 
   Future<List<Payment>> getPaymentsOf(int saleId);
+
+  /// Bitta shartnoma va uning to'lovlarini serverdan qayta o'qiydi (yozuvdan keyin).
+  /// Shartnoma bekor qilingan yoki yo'q — `sale: null`; o'qib bo'lmasa — xato (ro'yxat to'liq qayta yuklanadi).
+  Future<({Sale? sale, List<Payment> payments})> reloadSale(int id);
 
   /// Mashinani "sotilgan" qiladi, shartnoma va birinchi to'lovni bitta
   /// tranzaksiyada yozadi. Mashina allaqachon sotilgan bo'lsa [AppFailure].
@@ -32,6 +38,12 @@ abstract interface class SalesRepository {
 
   /// Shartnoma va to'lovlarni o'chiradi, mashinani omborga qaytaradi.
   Future<void> cancelSale(int saleId);
+
+  /// Mijozga ochiq qarz havolasi tokenini yaratadi (bor bo'lsa — o'shani qaytaradi).
+  Future<String> createPublicLink(int saleId);
+
+  /// Havolani bekor qiladi: eski manzil darhol ishlamaydi.
+  Future<void> revokePublicLink(int saleId);
 
 
   /// Shu sotuvning telefonda olingan pasport rasmlaridan biri serverga hali yetib bormagan.

@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/network/api_config.dart';
+import '../../../../core/network/api_exceptions.dart' show waitText;
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/input_formatters.dart';
@@ -14,9 +18,12 @@ export '../../domain/logic/auth_validation.dart' show validatePassword, validate
 
 /// Kirish ekrani: telefon raqam va parol.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.onSuccess});
+  const LoginScreen({super.key, required this.onSuccess, this.demo = false});
 
   final VoidCallback onSuccess;
+
+  /// Demo rejim: server yo'q, kirish ma'lumotlari ko'rsatiladi va maydonlarga yoziladi.
+  final bool demo;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -38,10 +45,45 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   bool _obscure = true;
   bool _submitted = false;
 
+  /// 429: blok qaysi raqamga qo'yilgani — raqam o'zgarsa tugma ochiladi (blok raqam bo'yicha).
+  String? _lockedPhone;
+  Timer? _tick;
+
+  /// Blok tugashiga qolgan soniyalar (0 — blok yo'q).
+  int _lockLeft(AuthState auth) {
+    final at = auth.retryAt;
+    if (at == null || _phoneController.text != _lockedPhone) return 0;
+    final left = (at.difference(DateTime.now()).inMilliseconds / 1000).ceil();
+    return left > 0 ? left : 0;
+  }
+
+  /// Blok davomida har soniyada qolgan vaqt yangilanadi; tugagach taymer to'xtaydi.
+  void _startTick() {
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_lockLeft(context.read<AuthBloc>().state) == 0) t.cancel();
+      setState(() {});
+    });
+  }
+
+  void _onPhoneChanged() {
+    if (_lockedPhone != null && mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
-    _loadSavedPhone();
+    _phoneController.addListener(_onPhoneChanged);
+    if (widget.demo) {
+      _phoneController.text = ApiConfig.demoPhone;
+      _passwordController.text = ApiConfig.demoPin;
+    } else {
+      _loadSavedPhone();
+    }
   }
 
   @override
@@ -64,6 +106,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    _tick?.cancel();
     _entry.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
@@ -75,7 +118,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   String get _fullPhone => '+998 ${_phoneController.text}';
 
   void _submit() {
-    if (context.read<AuthBloc>().state.isSubmitting) return;
+    final auth = context.read<AuthBloc>().state;
+    if (auth.isSubmitting || _lockLeft(auth) > 0) return;
     setState(() => _submitted = true);
     if (!(_formKey.currentState?.validate() ?? false)) {
       HapticFeedback.lightImpact();
@@ -91,6 +135,11 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       if (mounted) widget.onSuccess();
     } else if (state.error != null) {
       HapticFeedback.heavyImpact();
+      if (state.retryAt != null) {
+        _lockedPhone = _phoneController.text;
+        _passwordController.clear();
+        _startTick();
+      }
     }
   }
 
@@ -100,6 +149,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     final auth = context.watch<AuthBloc>().state;
     final isChecking = auth.isSubmitting;
     final errorMessage = auth.error;
+    final lockLeft = _lockLeft(auth);
     final validateMode = _submitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled;
 
     return BlocListener<AuthBloc, AuthState>(
@@ -155,6 +205,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 14, height: 1.4, color: c.muted),
                                 ),
+                                if (widget.demo) ...[
+                                  const SizedBox(height: 16),
+                                  const _DemoNotice(),
+                                ],
                                 const SizedBox(height: 28),
 
                                 // Forma kartasi
@@ -240,14 +294,27 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                             ? const SizedBox(width: double.infinity)
                                             : Padding(
                                                 padding: const EdgeInsets.only(top: 14),
-                                                child: ToneBanner(text: errorMessage, tone: Tone.bad, icon: Icons.error_outline_rounded),
+                                                child: Column(
+                                                  children: [
+                                                    ToneBanner(text: errorMessage, tone: Tone.bad, icon: Icons.error_outline_rounded),
+                                                    if (auth.pinLocked && lockLeft > 0)
+                                                      Padding(
+                                                        padding: const EdgeInsets.only(top: 8),
+                                                        child: Text(
+                                                          'Xavfsizlik uchun bu raqamga kirish vaqtincha to‘xtatildi va salon egasiga xabar yuborildi. '
+                                                          'PIN esdan chiqqan bo‘lsa — xodimga salon egasi, egasiga administrator tiklab beradi.',
+                                                          style: TextStyle(fontSize: 13, color: c.muted, height: 1.35),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
                                               ),
                                       ),
                                       const SizedBox(height: 20),
                                       SizedBox(
                                         height: 52,
                                         child: FilledButton(
-                                          onPressed: isChecking ? null : _submit,
+                                          onPressed: isChecking || lockLeft > 0 ? null : _submit,
                                           style: FilledButton.styleFrom(
                                             backgroundColor: c.accent,
                                             foregroundColor: c.onAccent,
@@ -260,7 +327,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                                   height: 22,
                                                   child: CircularProgressIndicator(strokeWidth: 2.4, color: c.onAccent),
                                                 )
-                                              : const Text('Kirish'),
+                                              : Text(lockLeft > 0 ? 'Kirish — ${waitText(lockLeft)}dan keyin' : 'Kirish'),
                                         ),
                                       ),
                                     ],
@@ -272,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   children: [
                                     Icon(Icons.shield_outlined, size: 14, color: c.muted),
                                     const SizedBox(width: 6),
-                                    Text('Ma’lumotlaringiz himoyalangan', style: TextStyle(fontSize: 12, color: c.muted)),
+                                    Text('Ma‘lumotlaringiz himoyalangan', style: TextStyle(fontSize: 12, color: c.muted)),
                                   ],
                                 ),
                               ],
@@ -306,4 +373,39 @@ class _FieldLabel extends StatelessWidget {
       style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color),
     ),
   );
+}
+
+/// Demo rejim ogohlantirishi: server ulanmagan, kirish ma'lumotlari shu yerda.
+class _DemoNotice extends StatelessWidget {
+  const _DemoNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.science_outlined, size: 18, color: c.icon),
+              const SizedBox(width: 8),
+              Text('Demo rejim', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Server ulanmagan: ilova namunaviy ma‘lumot bilan ishlaydi (o‘zgarishlar ilova yopilganda saqlanmaydi).',
+            style: TextStyle(fontSize: 13, height: 1.4, color: c.muted),
+          ),
+          const SizedBox(height: 8),
+          Text('Kirish: +998 ${ApiConfig.demoPhone}   Parol: ${ApiConfig.demoPin}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink)),
+          const SizedBox(height: 2),
+          Text('Maydonlar to‘ldirilgan, «Kirish» ni bosing.', style: TextStyle(fontSize: 12.5, color: c.muted)),
+        ],
+      ),
+    );
+  }
 }

@@ -53,6 +53,8 @@ class SaleDto {
     this.isLegacy = false,
     this.schedule = const [],
     this.createdAt,
+    this.createdBy = '',
+    this.publicLink = '',
   });
 
   @JsonKey(fromJson: intFrom)
@@ -107,6 +109,14 @@ class SaleDto {
   @JsonKey(fromJson: dateOrNull)
   final DateTime? createdAt;
 
+  /// `created_by: {id, name} | null` — kim kiritgani (ismi).
+  @JsonKey(fromJson: createdByName)
+  final String createdBy;
+
+  /// `public_link: {token, created_at} | null` — mijozga ochiq havola tokeni.
+  @JsonKey(fromJson: _publicLinkToken)
+  final String publicLink;
+
   factory SaleDto.fromJson(Map<String, dynamic> json) => _$SaleDtoFromJson(json);
 
   bool get isCancelled => status.toLowerCase() == 'cancelled';
@@ -138,9 +148,16 @@ class SaleDto {
       isLegacy: isLegacy || tags.legacy,
       customSchedule: !isPlan ? const [] : (schedule.isNotEmpty ? schedule : tags.schedule),
       createdAt: createdAt ?? date,
+      createdByName: createdBy,
+      publicLinkToken: publicLink,
     );
   }
 }
+
+/// `{id, name}` dan ism; null yoki boshqa shakl — bo'sh.
+String createdByName(Object? v) => v is Map ? strFrom(v['name']).trim() : '';
+
+String _publicLinkToken(Object? v) => v is Map ? strFrom(v['token']).trim() : '';
 
 bool _boolFrom(Object? v) => v == true || v == 1 || v == 'true';
 
@@ -261,6 +278,7 @@ class PaymentDto {
     required this.isVoided,
     required this.voidReason,
     this.voidedAt,
+    this.createdBy = '',
   });
 
   @JsonKey(fromJson: intFrom)
@@ -287,6 +305,8 @@ class PaymentDto {
   final String voidReason;
   @JsonKey(fromJson: dateOrNull)
   final DateTime? voidedAt;
+  @JsonKey(fromJson: createdByName)
+  final String createdBy;
 
   factory PaymentDto.fromJson(Map<String, dynamic> json) => _$PaymentDtoFromJson(json);
 
@@ -311,6 +331,7 @@ class PaymentDto {
     voidReason: voidReason,
     voidedAt: voidedAt,
     receiptNumber: receiptNumber,
+    createdByName: createdBy,
   );
 }
 

@@ -36,7 +36,7 @@ import '../helpers/fakes.dart';
 
 class _NoNotifications implements NotificationsRepository {
   @override
-  Future<NotificationsPage> getNotifications({int page = 1}) async => (items: const <AppNotification>[], hasMore: false);
+  Future<NotificationsPage> getNotifications({int page = 1}) async => (items: const <AppNotification>[], hasMore: false, unreadCount: null);
 
   @override
   Future<Set<String>> markManyRead(List<String> ids) async => const {};
@@ -51,7 +51,7 @@ class _NoNotifications implements NotificationsRepository {
 /// Profil bo'limi uchun: kirish holati kerak emas.
 class _NoAuth implements AuthRepository {
   @override
-  Stream<void> get sessionExpired => const Stream.empty();
+  Stream<String?> get sessionExpired => const Stream.empty();
 
   @override
   bool get hasSession => false;
@@ -115,6 +115,7 @@ void main() {
       ..registerFactory(() => PassportPhotosPending(sl()))
       ..registerFactory(() => DemoSeeder(inventory: sl(), sales: sl(), saveCar: sl(), sellCar: sl(), addPayment: sl()));
     registerFakeCosts(sl);
+    registerFakeCarPhotos(sl);
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -171,13 +172,13 @@ void main() {
   Rect pageTitle(WidgetTester tester, String title) =>
       tester.getRect(find.descendant(of: find.byType(PageTitle), matching: find.text(title)).hitTestable());
 
-  testWidgets('Mashinalar ↔ Sotish: menyu yozuvlari va sarlavha joyidan siljimaydi', (tester) async {
+  testWidgets('Mashinalar ↔ Hisobot: menyu yozuvlari va sarlavha joyidan siljimaydi', (tester) async {
     await openHome(tester);
-    const labels = ['Mashinalar', 'Sotish', 'Mijozlar', 'Hisobot', 'Foyda'];
+    const labels = ['Mashinalar', 'Mijozlar', 'Hisobot', 'Foyda'];
     final before = {for (final l in labels) l: navLabel(tester, l)};
     final titleCars = pageTitle(tester, 'Mashinalar');
 
-    for (final tab in ['Sotish', 'Mashinalar', 'Sotish']) {
+    for (final tab in ['Hisobot', 'Mashinalar', 'Hisobot']) {
       await tester.tap(find.text(tab).last);
       await tester.pump();
       // Almashish darhol: birinchi kadrdayoq yangi sahifa to'liq ko'rinadi (yarim shaffof oraliq yo'q).
@@ -188,9 +189,11 @@ void main() {
       }
     }
 
-    final titleSell = pageTitle(tester, 'Mashina sotish');
-    expect(titleSell.top, titleCars.top, reason: 'sarlavha balandligi bo‘limlarda bir xil bo‘lishi kerak');
-    expect(titleSell.left, titleCars.left);
+    final titleClients = pageTitle(tester, 'Hisobot');
+    expect(titleClients.top, titleCars.top, reason: 'sarlavha balandligi bo‘limlarda bir xil bo‘lishi kerak');
+    expect(titleClients.left, titleCars.left);
+    // "Sotish" menyuda yo'q: mashina mashinalar bo'limidan sotiladi.
+    expect(find.text('Sotish').hitTestable(), findsNothing);
   });
 
   testWidgets('Mijozlar: qidiruv doim bor va ism bo‘yicha saralaydi', (tester) async {

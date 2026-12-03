@@ -28,6 +28,7 @@ void main() {
       ..registerSingleton<PassportImageRepository>(FakePassportImages())
       ..registerFactory(() => SaveCar(sl()));
     registerFakeCosts(sl);
+    registerFakeCarPhotos(sl);
   });
 
   /// Forma "Mashinalar" sahifasidan ochilgandek: saqlangach orqaga qaytadi.
@@ -82,12 +83,12 @@ void main() {
 
     expect(find.text('Kimdan olindi'), findsOneWidget);
     expect(find.text('Pasport (ixtiyoriy)'), findsOneWidget);
-    expect(find.text('Old tomoni'), findsOneWidget);
-    expect(find.text('Orqa tomoni'), findsOneWidget);
+    expect(find.text('Pasport / ID oldi'), findsOneWidget);
+    expect(find.text('Pasport / ID orqasi'), findsOneWidget);
 
     await fillRequired(tester);
-    await takePhoto(tester, 'Old tomoni', '/photos/front.jpg');
-    await takePhoto(tester, 'Orqa tomoni', '/photos/back.jpg');
+    await takePhoto(tester, 'Pasport / ID oldi', '/photos/front.jpg');
+    await takePhoto(tester, 'Pasport / ID orqasi', '/photos/back.jpg');
 
     await tester.tap(find.text('Omborga qo‘shish'));
     await tester.pumpAndSettle();
@@ -103,24 +104,24 @@ void main() {
     expect(find.byType(CarFormScreen), findsNothing);
   });
 
-  testWidgets('telefonda ham pasport raqami va JShShIR kiritiladi va saqlanadi', (tester) async {
+  testWidgets('telefonda ham pasport raqami (ID) kiritiladi va saqlanadi; JShShIR so‘ralmaydi', (tester) async {
     await openForm(tester);
     await fillRequired(tester);
-    await tester.enterText(field('ID-karta raqami'), 'аd1234567');
-    await tester.enterText(field('JShShIR'), '50208037340059');
+    await tester.enterText(field('ID'), 'аd1234567');
+    expect(field('JShShIR'), findsNothing);
     await tester.tap(find.text('Omborga qo‘shish'));
     await tester.pumpAndSettle();
 
     final car = store.cars.single;
     // Kirill "а" lotinchaga o'giriladi.
     expect(car.sellerPassportNumber, 'AD1234567');
-    expect(car.sellerPassportPinfl, '50208037340059');
+    expect(car.sellerPassportPinfl, '');
   });
 
   testWidgets('chala pasport raqami — xato, saqlanmaydi', (tester) async {
     await openForm(tester);
     await fillRequired(tester);
-    await tester.enterText(field('ID-karta raqami'), 'AB12');
+    await tester.enterText(field('ID'), 'AB12');
     await tester.tap(find.text('Omborga qo‘shish'));
     await tester.pumpAndSettle();
 
@@ -138,7 +139,7 @@ void main() {
 
   testWidgets('rasm almashtirilsa eskisi, forma bekor qilinsa yangi rasmlar telefondan o‘chadi', (tester) async {
     await openForm(tester);
-    await takePhoto(tester, 'Old tomoni', '/photos/a.jpg');
+    await takePhoto(tester, 'Pasport / ID oldi', '/photos/a.jpg');
     // Rasm bor kartada "Qayta olish" tugmasi.
     photos.next = '/photos/b.jpg';
     await tester.tap(find.byTooltip('Qayta olish'));
@@ -147,11 +148,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(photos.deleted, ['/photos/a.jpg']);
 
-    await takePhoto(tester, 'Orqa tomoni', '/photos/c.jpg');
+    await takePhoto(tester, 'Pasport / ID orqasi', '/photos/c.jpg');
     await tester.tap(find.byTooltip('Olib tashlash').last);
     await tester.pumpAndSettle();
     expect(photos.deleted, ['/photos/a.jpg', '/photos/c.jpg']);
-    expect(find.text('Rasmga olish'), findsOneWidget);
+    expect(find.text('Pasport / ID orqasi'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Bekor qilish'));
     await tester.pumpAndSettle();
@@ -180,7 +181,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Old tomoni'), findsOneWidget);
+    expect(find.text('Pasport / ID oldi'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Bekor qilish'));
     await tester.pumpAndSettle();

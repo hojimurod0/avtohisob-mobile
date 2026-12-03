@@ -13,8 +13,10 @@ Future<T> guardApi<T>(Future<T> Function() call) async {
     return await call();
   } on AppFailure {
     rethrow;
+  } on TooManyRequestsException catch (e) {
+    throw AppFailure(e.message, code: e.code, retryAfter: e.retryAfter ?? 0);
   } on ApiException catch (e) {
-    throw AppFailure(e.displayMessage);
+    throw AppFailure(e.displayMessage, code: e.code);
   } catch (e, st) {
     debugPrint('[API] kutilmagan javob: $e\n$st');
     throw const AppFailure('Server javobini o‘qib bo‘lmadi. Qayta urinib ko‘ring');

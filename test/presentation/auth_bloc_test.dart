@@ -10,7 +10,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeAuthRepository implements AuthRepository {
-  final expired = StreamController<void>.broadcast();
+  final expired = StreamController<String?>.broadcast();
   String? lastPhone;
   bool loggedOut = false;
 
@@ -19,6 +19,9 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<AppUser> login({required String phone, required String pin}) async {
     lastPhone = phone;
+    if (pin == '9999') {
+      throw const AppFailure('Juda ko‘p xato urinish. Bu raqamga kirish 1 soatga bloklandi', code: 'TOO_MANY_ATTEMPTS', retryAfter: 3600);
+    }
     if (pin != '7777') throw const AppFailure('Foydalanuvchi topilmadi yoki parol noto‘g‘ri');
     return user;
   }
@@ -54,7 +57,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<AppUser?> savedUser() async => savedSession ? user : null;
 
   @override
-  Stream<void> get sessionExpired => expired.stream;
+  Stream<String?> get sessionExpired => expired.stream;
 }
 
 void main() {
@@ -86,6 +89,21 @@ void main() {
           .having((s) => s.error, 'error', 'Foydalanuvchi topilmadi yoki parol noto‘g‘ri'),
     ],
   );
+
+  test('429 PIN bloki: server matni, blok vaqti va pinLocked; keyingi urinishda tozalanadi', () async {
+    final bloc = build()..add(const AuthLoginSubmitted(phone: '940090356', pin: '9999'));
+    await pumpEventQueue();
+    expect(bloc.state.error, contains('1 soatga bloklandi'));
+    expect(bloc.state.pinLocked, isTrue);
+    final left = bloc.state.retryAt!.difference(DateTime.now()).inSeconds;
+    expect(left, inInclusiveRange(3590, 3600));
+
+    bloc.add(const AuthLoginSubmitted(phone: '940090357', pin: '1111'));
+    await pumpEventQueue();
+    expect(bloc.state.retryAt, isNull);
+    expect(bloc.state.pinLocked, isFalse);
+    await bloc.close();
+  });
 
   blocTest<AuthBloc, AuthState>(
     'PIN 4 xonali bo‘lmasa serverga so‘rov ketmaydi',

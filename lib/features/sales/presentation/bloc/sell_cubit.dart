@@ -309,7 +309,7 @@ class SellCubit extends Cubit<SellState> {
           action: state.action.next(
             ActionStatus.success,
             result: saleId,
-            message: pending ? 'Ma’lumot saqlandi, lekin pasport rasmi yuklanmadi. Mijoz sahifasidan qayta yuklang' : null,
+            message: pending ? 'Ma‘lumot saqlandi, lekin pasport rasmi yuklanmadi. Mijoz sahifasidan qayta yuklang' : null,
           ),
         ),
       );

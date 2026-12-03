@@ -44,7 +44,7 @@ class RemoteSalesRepository implements SalesRepository {
   List<Payment> _lastPayments = const [];
 
   @override
-  Stream<void> get changes => _changes.stream;
+  Stream<DataChange> get changes => _changes.stream;
 
   @override
   Future<List<Sale>> getSales() => _salesLoad.run(_loadSales);
@@ -65,8 +65,9 @@ class RemoteSalesRepository implements SalesRepository {
         _retryUploads(active, local);
         return sales;
       });
-    } catch (_) {
-      if (_lastSales.isNotEmpty) return _lastSales;
+    } catch (e) {
+      // 429 da eski ro'yxat jim qaytarilmaydi: ekranda "so'rovlar juda ko'p" va keyinroq o'zi qayta yuklanadi.
+      if (_lastSales.isNotEmpty && !isRateLimited(e)) return _lastSales;
       rethrow;
     }
   }
@@ -92,17 +93,52 @@ class RemoteSalesRepository implements SalesRepository {
         final list = await _remote.getAllPayments(from: '2000-01-01', to: apiDate(to));
         final payments = list.where((p) => !_cancelled.contains(p.saleId)).map((p) => p.toEntity()).toList();
         _lastPayments = payments;
+        _rememberPayments(payments);
         return payments;
       });
-    } catch (_) {
-      if (_lastPayments.isNotEmpty) return _lastPayments;
+    } catch (e) {
+      if (_lastPayments.isNotEmpty && !isRateLimited(e)) return _lastPayments;
       rethrow;
     }
   }
 
   @override
-  Future<List<Payment>> getPaymentsOf(int saleId) =>
-      guardApi(() async => (await _remote.getPayments(saleId)).map((p) => p.toEntity()).toList());
+  Future<List<Payment>> getPaymentsOf(int saleId) => guardApi(() async {
+    final payments = (await _remote.getPayments(saleId)).map((p) => p.toEntity()).toList();
+    _rememberPayments(payments);
+    return payments;
+  });
+
+  /// To'lov → shartnoma: to'lov bekor qilinganda faqat o'sha shartnoma qayta o'qilsin.
+  final Map<int, int> _paymentSale = {};
+
+  void _rememberPayments(List<Payment> payments) {
+    for (final p in payments) {
+      if (p.id != null) _paymentSale[p.id!] = p.saleId;
+    }
+  }
+
+  @override
+  Future<({Sale? sale, List<Payment> payments})> reloadSale(int id) => guardApi(() async {
+    const gone = (sale: null, payments: <Payment>[]);
+    final SaleDto dto;
+    try {
+      dto = await _remote.getSale(id);
+    } on NotFoundException {
+      _lastSales = [for (final s in _lastSales) if (s.id != id) s];
+      return gone;
+    }
+    if (dto.isCancelled) {
+      _cancelled = {..._cancelled, id};
+      _lastSales = [for (final s in _lastSales) if (s.id != id) s];
+      return gone;
+    }
+    final sale = _withLocalPassport(dto.toEntity(), await _passports.all());
+    final payments = (await _remote.getPayments(id)).map((p) => p.toEntity()).toList();
+    _rememberPayments(payments);
+    _lastSales = [sale, for (final s in _lastSales) if (s.id != id) s]..sort((a, b) => b.saleDate.compareTo(a.saleDate));
+    return (sale: sale, payments: payments);
+  });
 
   /// Server sotuv bilan birga boshlang'ich (yoki naqd) to'lovni o'zi yozadi,
   /// shuning uchun [firstPayment] alohida yuborilmaydi.
@@ -120,7 +156,7 @@ class RemoteSalesRepository implements SalesRepository {
       // 409: mashina sotilgan — oldingi (javobi kelmagan) urinishda shu xaridorga sotilgan bo'lsa, bu muvaffaqiyat.
       final written = await _findSale(sale);
       if (written != null) return await _afterCreate(written.id, sale);
-      // Boshqa joyda (web yoki boshqa telefon) sotilgan — ro'yxatlar serverdan yangilansin.
+      // Boshqa joyda (web yoki boshqa telefon) sotilgan — ro'yxatlar serverdan to'liq yangilansin.
       _changes.notify();
       rethrow;
     }
@@ -129,7 +165,8 @@ class RemoteSalesRepository implements SalesRepository {
   Future<int> _afterCreate(int saleId, Sale sale) async {
     if (sale.passportPhoto.isNotEmpty) await _savePassport(saleId, sale.passportPhoto);
     if (sale.passportPhotoBack.isNotEmpty) await _savePassport(saleId, sale.passportPhotoBack, back: true);
-    _changes.notify();
+    // Yangi shartnoma va mashina holati ("sotilgan") — faqat shu ikkisi qayta o'qiladi.
+    _changes.notify(DataChange(sales: {saleId}, cars: {sale.carId}));
     return saleId;
   }
 
@@ -167,7 +204,7 @@ class RemoteSalesRepository implements SalesRepository {
     try {
       final receipt = await _remote.addPayment(payment.saleId, dto, idempotencyKey: key, deviceToken: _deviceToken?.call());
       _uncertain.remove(signature);
-      _changes.notify();
+      _changes.notify(DataChange.sale(payment.saleId));
       return receipt;
     } on NetworkException {
       final found = await _findWritten(payment, before);
@@ -193,7 +230,7 @@ class RemoteSalesRepository implements SalesRepository {
 
   String? _confirmed(String signature, PaymentDto written) {
     _uncertain.remove(signature);
-    _changes.notify();
+    _changes.notify(DataChange.sale(written.saleId));
     return written.receiptNumber.isEmpty ? null : written.receiptNumber;
   }
 
@@ -215,19 +252,20 @@ class RemoteSalesRepository implements SalesRepository {
   @override
   Future<void> voidPayment({required int id, required String reason, required DateTime at}) => guardApi(() async {
     await _remote.voidPayment(id, reason: reason);
-    _changes.notify();
+    final saleId = _paymentSale[id];
+    _changes.notify(saleId == null ? const DataChange.all() : DataChange.sale(saleId));
   });
 
   @override
   Future<void> updatePassportIds({required int saleId, required String number, required String pinfl}) => guardApi(() async {
     await _remote.updatePassport(saleId, number: number, pinfl: pinfl);
-    _changes.notify();
+    _changes.notify(DataChange.sale(saleId));
   });
 
   @override
   Future<void> setPassportPhoto({required int saleId, required String path, bool back = false}) async {
     await _savePassport(saleId, path, back: back);
-    _changes.notify();
+    _changes.notify(DataChange.sale(saleId));
   }
 
   /// Rasm avval telefonda saqlanadi (doim ko'rinadi), keyin serverga yuklanadi — webda ham ko'rinsin.
@@ -286,5 +324,20 @@ class RemoteSalesRepository implements SalesRepository {
   Future<void> cancelSale(int saleId) => guardApi(() async {
     await _remote.cancelSale(saleId, reason: 'Sotuv bekor qilindi');
     _changes.notify();
+  });
+
+  // Havola o'zgarsa sotuvlar qayta yuklanadi — shartnoma qayta ochilganda ham to'g'ri token ko'rinadi.
+  @override
+  Future<String> createPublicLink(int saleId) => guardApi(() async {
+    final token = await _remote.createPublicLink(saleId);
+    if (token.isEmpty) throw const AppFailure('Server havola qaytarmadi. Qayta urinib ko‘ring');
+    _changes.notify(DataChange.sale(saleId));
+    return token;
+  });
+
+  @override
+  Future<void> revokePublicLink(int saleId) => guardApi(() async {
+    await _remote.revokePublicLink(saleId);
+    _changes.notify(DataChange.sale(saleId));
   });
 }

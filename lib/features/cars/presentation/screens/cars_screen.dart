@@ -14,6 +14,9 @@ import '../../../../core/widgets/shimmer.dart';
 import './car_detail_screen.dart';
 import './car_form_screen.dart';
 import '../widgets/car_actions_menu.dart';
+import '../widgets/car_photos_section.dart';
+import '../../../sales/presentation/screens/sell_screen.dart' show startSale;
+import '../../../auth/presentation/user_access.dart';
 
 /// Birinchi sahifa: ombordagi mashinalar ro'yxati. "+" tugmasi bilan yangi mashina qo'shiladi.
 class CarsScreen extends StatefulWidget {
@@ -60,6 +63,7 @@ class _CarsScreenState extends State<CarsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final owner = context.isOwner;
     final c = context.colors;
     final inventory = context.watch<InventoryBloc>().state;
     final sales = context.watch<SalesBloc>().state.sales;
@@ -157,7 +161,8 @@ class _CarsScreenState extends State<CarsScreen> {
                           itemCount: visible.length,
                           spacing: 10,
                           tileHeight: 104,
-                          itemBuilder: (context, i) => CarCard(car: visible[i], onDelete: () => _deleteCar(visible[i])),
+                          // O'chirish — faqat egasiga (xodimda menyuda bu band yo'q).
+                          itemBuilder: (context, i) => CarCard(car: visible[i], onDelete: owner ? () => _deleteCar(visible[i]) : null),
                         ),
                       ),
                   ],
@@ -187,12 +192,7 @@ class CarCard extends StatelessWidget {
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CarDetailScreen(carId: car.id!))),
       child: Row(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(16)),
-            child: Icon(Icons.directions_car_outlined, size: 28, color: c.accent),
-          ),
+          CarThumbnail(car: car),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -220,10 +220,11 @@ class CarCard extends StatelessWidget {
               ],
             ),
           ),
-          // Sotish mashina sahifasida; bu yerda faqat tahrirlash va o'chirish.
+          // Ombordagi mashina shu yerdan ham sotiladi (vebdagi karta "Sotish" tugmasi kabi).
           CarActionsMenu(
+            onSell: car.inStock ? () => startSale(context, carId: car.id) : null,
             onEdit: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CarFormScreen(car: car))),
-            onDelete: () => onDelete?.call(),
+            onDelete: onDelete,
           ),
         ],
       ),

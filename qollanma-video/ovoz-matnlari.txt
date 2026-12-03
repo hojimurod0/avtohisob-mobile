@@ -1,0 +1,65 @@
+AVTOHISOB QO'LLANMA VIDEOSI — OVOZ MATNLARI (ElevenLabs uchun)
+
+Qoidalar:
+- Har bir bo'limni ALOHIDA mp3 qilib yarating va fayl nomini aynan shunday qo'ying: c1.mp3, c2.mp3 ... o1.mp3 (jami 17 ta).
+- Hamma fayllar BIR XIL ovoz va bir xil sozlamada bo'lsin.
+- Model: Eleven v3 (o'zbek tili). Matnni o'zgartirmang — subtitrlar shu matndan olinadi.
+
+==================== KIRISH ====================
+
+c1.mp3
+AvtoHisob o'zi nima?
+
+c2.mp3
+AvtoHisob — bu avtosalon va mashina savdosi bilan shug'ullanuvchilar uchun yaratilgan hisob-kitob ilovasi. Mashina sotib olishdan tortib sotuv, nasiya to'lovlari va sof foydagacha — hammasi bitta joyda, aniq va tartibli.
+
+c3.mp3
+Ilova avtosalon egalari, menejerlar va mashinani naqd yoki nasiyaga sotadigan barcha dilerlar uchun mo'ljallangan.
+
+c4.mp3
+Ko'pchilik hisobni daftar yoki Excelda yuritadi. Natijada to'lov kunlari unutiladi, kim qancha qarzligi chalkashib ketadi, oy oxirida esa haqiqiy foyda qancha ekanini hech kim aniq bilmaydi. AvtoHisob aynan shu muammolarni hal qiladi.
+
+c5.mp3
+Ombordagi mashinalar, sotuvlar, oyma-oy to'lov jadvali, qarzdorlar, xarajatlar va foyda — barchasi avtomatik hisoblanadi. Endi ilovani amalda ko'rib chiqamiz.
+
+==================== ILOVANI KO'RSATISH ====================
+
+d1.mp3
+Tizimga kirish juda oddiy: telefon raqamingiz va to'rt xonali parolni kiritib, Kirish tugmasini bosasiz.
+
+d2.mp3
+Mashinalar bo'limida omborda turgan va sotilgan barcha mashinalar ko'rinadi. Yangi mashina olganingizda, Mashina olish tugmasini bosing.
+
+d3.mp3
+Davlat raqami, mashina nomi, yili va kimdan olinganini kiritasiz. Olingan narxini yozsangiz, ilova kutilgan foydani darhol hisoblab beradi. Omborga qo'shish tugmasini bosamiz — mashina omborda paydo bo'ldi.
+
+d4.mp3
+Endi mashinani sotamiz. Ombordan mashinani tanlaysiz va to'lov turini belgilaysiz: naqd yoki nasiya. Nasiyada boshlang'ich to'lov va muddatni kiritsangiz, oylik to'lov o'zi hisoblanadi. O'ng tomonda esa shartnoma tayyor bo'lib boradi.
+
+d5.mp3
+Davom etish tugmasidan keyin barcha ma'lumotlarni va oyma-oy to'lov jadvalini tekshirasiz. Kerak bo'lsa, shartnomani chop etasiz. Hammasi to'g'ri bo'lsa, sotuvni tasdiqlaysiz.
+
+d6.mp3
+Mijozlar bo'limida har bir mijoz qancha to'lagani va qancha qarzi qolgani ko'rinib turadi. To'lovni kechiktirganlar qizil rangda, ro'yxatning eng tepasida chiqadi.
+
+d7.mp3
+Mijozni ochib, To'lovni qabul qilish tugmasini bosasiz. Summani tanlaganingizda, ilova pul qaysi oylarga yozilishini o'zi ko'rsatadi. Qabul qilish tugmasini bossangiz, to'lov yoziladi, kvitansiya tayyor bo'ladi va qarz avtomatik kamayadi.
+
+d8.mp3
+Hisobot bo'limida qancha pul tushgani, ko'chada qancha pul qolgani va kechikkan to'lovlar bir qarashda ko'rinadi. Naqd va nasiya pullarini alohida ham ko'rish mumkin.
+
+d9.mp3
+Foyda va xarajat bo'limi eng muhim savolga javob beradi: shu oy qancha foyda qildim? Olingan narx, xarajatlar va sotilgan narx asosida sof foyda avtomatik chiqadi. Ijara va reklama kabi umumiy xarajatlarni ham shu yerda yozasiz.
+
+d10.mp3
+Bundan tashqari, kunlik, oylik yoki yillik hisobotni Word yoki PDF fayl qilib saqlash, to'lov kunlarini eslatib turadigan bildirishnomalar va ko'zni charchatmaydigan qorong'i rejim ham bor.
+
+==================== MOBIL ILOVA ====================
+
+m1.mp3
+AvtoHisobning telefon uchun mobil ilovasi ham bor. Kompyuterda kiritgan ma'lumotlaringiz telefonda ham ko'rinadi, chunki hamma ma'lumot bitta serverda saqlanadi. To'lov kunlari telefoningizga eslatma keladi, internet bo'lmasa ham oxirgi ma'lumotlarni ko'rishingiz mumkin.
+
+==================== YAKUN ====================
+
+o1.mp3
+AvtoHisob bilan mashinalaringiz, mijozlaringiz va pullaringiz hisobi doim tartibda. Bugunoq foydalanishni boshlang!

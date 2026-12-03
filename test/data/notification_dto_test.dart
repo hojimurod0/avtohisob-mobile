@@ -16,7 +16,7 @@ class _FakeRepo implements NotificationsRepository {
     pagesAsked.add(page);
     final from = (page - 1) * pageSize;
     final slice = items.skip(from).take(pageSize).toList();
-    return (items: slice, hasMore: from + slice.length < items.length);
+    return (items: slice, hasMore: from + slice.length < items.length, unreadCount: null);
   }
 
   @override

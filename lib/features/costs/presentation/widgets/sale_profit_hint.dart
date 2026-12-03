@@ -17,7 +17,12 @@ class SaleProfitHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       key: ValueKey(car.id),
-      create: (context) => CarCostsCubit(carId: car.id!, getExpenses: context.read())..load(),
+      create: (context) {
+        final cubit = CarCostsCubit(carId: car.id!, getExpenses: context.read());
+        // v3 server tannarxni mashina bilan beradi (`cost_total`) — xarajatlar ro'yxati so'ralmaydi.
+        if (car.costTotal == null) cubit.load();
+        return cubit;
+      },
       child: _Hint(car: car, price: price),
     );
   }

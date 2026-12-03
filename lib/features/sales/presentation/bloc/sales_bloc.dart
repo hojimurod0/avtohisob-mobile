@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/events/data_changes.dart';
 import '../../../../core/utils/dates.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/entities/sale.dart';
 import '../../domain/logic/insights.dart' as insights;
 import '../../domain/logic/installment.dart';
 import '../../domain/repositories/sales_repository.dart';
-import '../../../cars/presentation/bloc/inventory_bloc.dart' show LoadStatus, errorText;
+import '../../../cars/presentation/bloc/inventory_bloc.dart' show LoadStatus, errorText, retryDelay;
 
 sealed class SalesEvent {
   const SalesEvent();
@@ -93,36 +94,48 @@ class SalesState extends Equatable {
   List<Object?> get props => [status, sales, payments, summaries, asOf, error];
 }
 
+/// Yozuvdan keyin: faqat [change] dagi shartnomalar qayta o'qiladi (M-1).
+final class SalesChanged extends SalesEvent {
+  const SalesChanged(this.change);
+
+  final DataChange change;
+}
+
 class SalesBloc extends Bloc<SalesEvent, SalesState> {
   SalesBloc(this._repository) : super(const SalesState()) {
     on<SalesStarted>(_onStarted);
-    on<SalesRefreshed>(_onRefreshed);
+    on<SalesRefreshed>((e, emit) => _run(const DataChange.all(), e.done, emit));
+    on<SalesChanged>((e, emit) => _run(e.change, null, emit));
   }
 
   final SalesRepository _repository;
   StreamSubscription<void>? _changes;
+  Timer? _retry;
 
   Future<void> _onStarted(SalesStarted event, Emitter<SalesState> emit) async {
-    _changes ??= _repository.changes.listen((_) => add(const SalesRefreshed()));
-    await _onRefreshed(const SalesRefreshed(), emit);
+    _changes ??= _repository.changes.listen((c) => add(SalesChanged(c)));
+    await _run(const DataChange.all(), null, emit);
   }
 
   bool _loading = false;
-  bool _again = false;
+  DataChange _pending = DataChange.none;
 
-  /// Bir vaqtda faqat bitta yuklash (ketma-ket o'zgarishlar birlashadi).
-  Future<void> _onRefreshed(SalesRefreshed event, Emitter<SalesState> emit) async {
-    if (event.done != null) _waiters.add(event.done!);
-    if (_loading) {
-      _again = true;
-      return;
-    }
+  /// Bir vaqtda faqat bitta yuklash: ketma-ket o'zgarishlar birlashadi (server daqiqasiga 100 so'rov chegarasi).
+  Future<void> _run(DataChange change, Completer<void>? done, Emitter<SalesState> emit) async {
+    if (done != null) _waiters.add(done);
+    _pending = _pending.merge(change);
+    if (_loading) return;
     _loading = true;
     try {
-      do {
-        _again = false;
-        await _load(emit);
-      } while (_again && !isClosed);
+      while (!_pending.isEmpty && !isClosed) {
+        final next = _pending;
+        _pending = DataChange.none;
+        if (next.all || state.status != LoadStatus.ready) {
+          await _load(emit);
+        } else if (next.sales.isNotEmpty && !await _patch(next.sales, emit)) {
+          await _load(emit);
+        }
+      }
     } finally {
       _loading = false;
       for (final w in _waiters) {
@@ -135,6 +148,7 @@ class SalesBloc extends Bloc<SalesEvent, SalesState> {
   final List<Completer<void>> _waiters = [];
 
   Future<void> _load(Emitter<SalesState> emit) async {
+    _retry?.cancel();
     try {
       final now = today();
       final sales = await _repository.getSales();
@@ -155,11 +169,48 @@ class SalesBloc extends Bloc<SalesEvent, SalesState> {
           error: errorText(e),
         ),
       );
+      // 429: server aytgan vaqtdan keyin o'zi qayta yuklaydi.
+      final wait = retryDelay(e);
+      if (wait != null) _retry = Timer(wait, () => isClosed ? null : add(const SalesRefreshed()));
     }
+  }
+
+  /// Faqat [ids] shartnomalarini (va to'lovlarini) serverdan qayta o'qib, ro'yxatga qo'yadi.
+  /// O'qib bo'lmasa — false (to'liq yuklashga o'tiladi).
+  Future<bool> _patch(Set<int> ids, Emitter<SalesState> emit) async {
+    final fresh = <int, ({Sale? sale, List<Payment> payments})>{};
+    try {
+      for (final id in ids) {
+        fresh[id] = await _repository.reloadSale(id);
+      }
+    } catch (_) {
+      return false;
+    }
+    final now = today();
+    final payments = {...state.payments};
+    final sales = [for (final s in state.sales) if (!ids.contains(s.id)) s];
+    for (final MapEntry(key: id, value: r) in fresh.entries) {
+      payments.remove(id);
+      if (r.sale == null) continue;
+      sales.add(r.sale!);
+      if (r.payments.isNotEmpty) payments[id] = r.payments;
+    }
+    sales.sort((a, b) => b.saleDate.compareTo(a.saleDate));
+    // Kun almashgan bo'lsa kechikishlar hammasida o'zgaradi — hammasi qayta hisoblanadi (tarmoqsiz).
+    final sameDay = state.asOf == now;
+    final summaries = {
+      for (final s in sales)
+        s.id!: sameDay && !ids.contains(s.id) && state.summaries[s.id] != null
+            ? state.summaries[s.id]!
+            : summarizeSale(s, payments[s.id] ?? const [], asOf: now),
+    };
+    emit(SalesState(status: LoadStatus.ready, sales: sales, payments: payments, summaries: summaries, asOf: now));
+    return true;
   }
 
   @override
   Future<void> close() async {
+    _retry?.cancel();
     await _changes?.cancel();
     return super.close();
   }

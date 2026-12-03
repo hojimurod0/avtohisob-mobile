@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>AvtoHisob qo'llanma kartalari</title>
+<style>
+@font-face { font-family: Onest; src: url('../../frontend/public/fonts/Onest-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: Onest; src: url('../../frontend/public/fonts/Onest-Medium.ttf'); font-weight: 500; }
+@font-face { font-family: Onest; src: url('../../frontend/public/fonts/Onest-SemiBold.ttf'); font-weight: 600; }
+@font-face { font-family: Onest; src: url('../../frontend/public/fonts/Onest-Bold.ttf'); font-weight: 700 900; }
+:root { --navy: #121a2b; --navy2: #1b2438; --ink: #1e2633; --muted: #6b7587; --accent: #2f6be6; --accent2: #5b8ff0; --soft: #eaf1fc; --ok: #1f8f5f; --bad: #d64545; --bg: #f3f5f8; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1440px; height: 810px; overflow: hidden; font-family: Onest, sans-serif; background: var(--bg); color: var(--ink); }
+.scene { position: absolute; inset: 0; display: none; }
+.scene.on { display: block; }
+.dark { background: radial-gradient(1200px 700px at 75% 20%, #213256 0%, var(--navy) 55%, #0c1220 100%); color: #fff; }
+.light { background: linear-gradient(160deg, #f7f9fc 0%, #eef2f8 100%); }
+.grid-bg::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(800px 500px at 50% 45%, #000 30%, transparent 80%); }
+.light.grid-bg::before { background-image: linear-gradient(rgba(30,38,51,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(30,38,51,.045) 1px, transparent 1px); }
+.center { position: absolute; inset: 0 0 120px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.kick { font-weight: 700; letter-spacing: .22em; font-size: 15px; text-transform: uppercase; color: var(--accent2); }
+.light .kick { color: var(--accent); }
+h1 { font-size: 92px; font-weight: 800; letter-spacing: -.025em; line-height: 1.02; }
+h2 { font-size: 54px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
+.sub { font-size: 26px; color: #a9b6cc; margin-top: 18px; font-weight: 500; }
+.light .sub { color: var(--muted); }
+.acc { color: var(--accent2); }
+.light .acc { color: var(--accent); }
+
+/* animatsiyalar: .a elementlar data-at vaqtida chiqadi */
+.a { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.a.in { opacity: 1; transform: none; }
+.a.pop { transform: scale(.85); }
+.a.pop.in { transform: none; }
+.a.left { transform: translateX(-40px); }
+.a.left.in { transform: none; }
+
+/* logo */
+.mark { width: 150px; height: 88px; }
+.word { font-size: 84px; font-weight: 800; letter-spacing: -.02em; }
+.word .h { color: var(--accent2); }
+.light .word .h { color: var(--accent); }
+.logo-row { display: flex; align-items: center; gap: 26px; }
+
+/* c1 */
+.q { font-size: 118px; font-weight: 800; letter-spacing: -.03em; }
+.q .qm { color: var(--accent2); display: inline-block; animation: qm 1.6s ease-in-out infinite; }
+@keyframes qm { 0%,100% { transform: rotate(0) } 50% { transform: rotate(12deg) } }
+.typed { white-space: pre; }
+.caret { display: inline-block; width: 6px; height: 100px; background: var(--accent2); margin-left: 8px; vertical-align: -10px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0 } }
+
+/* oqim */
+.flow { display: flex; align-items: center; gap: 18px; margin-top: 56px; }
+.chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 18px 26px; font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+.chip svg { width: 28px; height: 28px; color: var(--accent2); }
+.arrow { color: #5d6c86; font-size: 30px; font-weight: 700; }
+
+/* kartalar */
+.cards { display: flex; gap: 28px; margin-top: 54px; }
+.card { background: #fff; border: 1px solid #e3e8ef; border-radius: 24px; padding: 34px 30px; width: 340px; text-align: left; box-shadow: 0 18px 40px -22px rgba(30,40,70,.35); }
+.card .ic { width: 64px; height: 64px; border-radius: 18px; background: var(--soft); color: var(--accent); display: grid; place-items: center; margin-bottom: 22px; }
+.card .ic svg { width: 34px; height: 34px; }
+.card b { display: block; font-size: 27px; font-weight: 700; margin-bottom: 10px; }
+.card span { font-size: 19px; color: var(--muted); line-height: 1.45; }
+
+/* oldin / keyin */
+.vs { display: flex; gap: 40px; margin-top: 46px; align-items: stretch; }
+.col { width: 520px; border-radius: 26px; padding: 34px 38px; text-align: left; }
+.col.old { background: rgba(214,69,69,.10); border: 1px solid rgba(214,69,69,.35); }
+.col.new { background: rgba(31,143,95,.14); border: 1px solid rgba(46,190,128,.45); }
+.col h3 { font-size: 28px; font-weight: 700; margin-bottom: 22px; display: flex; align-items: center; gap: 12px; }
+.li { display: flex; align-items: center; gap: 16px; font-size: 23px; margin: 16px 0; font-weight: 500; }
+.dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 800; font-size: 19px; color: #fff; }
+.old .dot { background: var(--bad); }
+.new .dot { background: #23a46d; }
+.dim { color: #c3ccdb; }
+
+/* imkoniyatlar */
+.tiles { display: grid; grid-template-columns: repeat(3, 330px); gap: 24px; margin-top: 50px; }
+.tile { background: #fff; border-radius: 22px; padding: 26px 26px; display: flex; align-items: center; gap: 18px; text-align: left; border: 1px solid #e3e8ef; box-shadow: 0 16px 36px -24px rgba(30,40,70,.4); }
+.tile .ic { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; flex: none; }
+.tile .ic svg { width: 30px; height: 30px; }
+.tile b { font-size: 22px; font-weight: 700; line-height: 1.25; }
+
+/* mobil */
+.mob { position: absolute; inset: 0; }
+.mob .txt { position: absolute; left: 110px; top: 150px; width: 600px; }
+.mob .bul { margin-top: 34px; }
+.mob .bul .li { font-size: 24px; margin: 20px 0; }
+.mob .bul .dot { background: var(--accent); }
+.phones { position: absolute; right: 90px; top: 50px; width: 620px; height: 640px; }
+.phone { position: absolute; width: 300px; height: 620px; border-radius: 46px; background: #0d1320; padding: 12px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), inset 0 0 0 2px #2a3550; }
+.phone .scr { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #f6f8fb; position: relative; }
+.phone .scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: opacity .6s ease; }
+.phone .notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 96px; height: 26px; border-radius: 14px; background: #0d1320; z-index: 2; }
+.p1 { left: 0; top: 30px; transform: rotate(-4deg); }
+.p2 { left: 300px; top: 0; transform: rotate(3deg); }
+.badge { position: absolute; background: #fff; color: var(--ink); border-radius: 18px; padding: 14px 18px; font-size: 18px; font-weight: 600; display: flex; gap: 12px; align-items: center; box-shadow: 0 20px 40px -18px rgba(0,0,0,.55); z-index: 5; }
+.badge .bi { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; }
+.badge small { display: block; font-weight: 500; color: var(--muted); font-size: 14px; }
+
+/* yakun */
+.cta { margin-top: 40px; display: inline-flex; gap: 14px; align-items: center; background: var(--accent); color: #fff; padding: 20px 34px; border-radius: 18px; font-size: 26px; font-weight: 700; box-shadow: 0 20px 40px -16px rgba(47,107,230,.7); }
+.glow { position: absolute; width: 700px; height: 700px; border-radius: 50%; background: radial-gradient(circle, rgba(47,107,230,.35), transparent 65%); left: 50%; top: 42%; transform: translate(-50%,-50%); animation: breathe 5s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translate(-50%,-50%) scale(1.12); opacity: .75 } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="mk" viewBox="90 52 155 90"><g fill="currentColor"><path d="M95 137 116 137 154 72 141 72Z"/><path d="M141 72H176V77H146Z"/><path d="M157 72H176V129L171 137H158Z"/><path d="M135 120H177L175 125H131Z"/></g><g fill="#2F6BE6"><path d="M173 88H229L222 106H166Z"/><path d="M167 106H183L179 119H163Z"/><path d="M219 56H240L214 129 198 137H193Z"/></g></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+  </defs>
+</svg>
+
+<!-- c1: savol -->
+<section class="scene dark grid-bg" id="c1">
+  <div class="center">
+    <div class="kick a" data-at="0:0.1">Qo'llanma</div>
+    <div class="q" style="margin-top:22px"><span class="typed" id="typed"></span><span class="caret"></span></div>
+  </div>
+</section>
+
+<!-- c2: javob -->
+<section class="scene dark grid-bg" id="c2">
+  <div class="center">
+    <div class="logo-row a pop" data-at="0:0.05">
+      <svg class="mark" style="color:#fff"><use href="#mk"/></svg>
+      <div class="word">Avto<span class="h">Hisob</span></div>
+    </div>
+    <div class="sub a" data-at="0:1.6" style="font-size:32px;color:#d4dcea">Avtosalonlar uchun hisob-kitob ilovasi</div>
+    <div class="flow">
+      <div class="chip a" data-at="1:0"><svg><use href="#i-car"/></svg>Mashina olish</div>
+      <div class="arrow a" data-at="1:0.5">→</div>
+      <div class="chip a" data-at="1:0.9"><svg><use href="#i-hand"/></svg>Sotuv</div>
+      <div class="arrow a" data-at="1:1.3">→</div>
+      <div class="chip a" data-at="1:1.7"><svg><use href="#i-cal"/></svg>Nasiya to'lovlari</div>
+      <div class="arrow a" data-at="1:2.1">→</div>
+      <div class="chip a" data-at="1:2.6" style="border-color:rgba(91,143,240,.7);background:rgba(47,107,230,.25)"><svg><use href="#i-trend"/></svg>Sof foyda</div>
+    </div>
+  </div>
+</section>
+
+<!-- c3: kim uchun -->
+<section class="scene light grid-bg" id="c3">
+  <div class="center">
+    <div class="kick a" data-at="0:0">Kim uchun?</div>
+    <h2 class="a" data-at="0:0.15" style="margin-top:14px">Mashina savdosi bilan ishlaydigan <span class="acc">har bir kishi</span> uchun</h2>
+    <div class="cards">
+      <div class="card a" data-at="0:0.9"><div class="ic"><svg><use href="#i-store"/></svg></div><b>Avtosalon egalari</b><span>Butun biznes nazoratda: ombor, pul va foyda</span></div>
+      <div class="card a" data-at="0:2.2"><div class="ic"><svg><use href="#i-brief"/></svg></div><b>Menejerlar</b><span>Sotuv, shartnoma va to'lovlarni tez rasmiylashtirish</span></div>
+      <div class="card a" data-at="0:3.6"><div class="ic"><svg><use href="#i-hand"/></svg></div><b>Dilerlar</b><span>Naqd va nasiyaga sotuv, qarzdorlar nazorati</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- c4: oldin / keyin -->
+<section class="scene dark grid-bg" id="c4">
+  <div class="center">
+    <div class="kick a" data-at="0:0">Muammo va yechim</div>
+    <h2 class="a" data-at="0:0.15" style="margin-top:14px">Daftar va Excel'dan — <span class="acc">tartibli hisobga</span></h2>
+    <div class="vs">
+      <div class="col old a left" data-at="0:0.6">
+        <h3>Daftar va Excel bilan</h3>
+        <div class="li a" data-at="1:0"><span class="dot">✕</span>To'lov kunlari unutiladi</div>
+        <div class="li a" data-at="1:1.6"><span class="dot">✕</span>Kim qancha qarz — chalkash</div>
+        <div class="li a" data-at="1:3.2"><span class="dot">✕</span>Haqiqiy foyda noma'lum</div>
+      </div>
+      <div class="col new a" data-at="2:0">
+        <h3>AvtoHisob bilan</h3>
+        <div class="li a" data-at="2:0.4"><span class="dot">✓</span>Eslatmalar o'z vaqtida</div>
+        <div class="li a" data-at="2:0.8"><span class="dot">✓</span>Har bir qarz aniq ko'rinadi</div>
+        <div class="li a" data-at="2:1.2"><span class="dot">✓</span>Foyda avtomatik hisoblanadi</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- c5: imkoniyatlar -->
+<section class="scene light grid-bg" id="c5">
+  <div class="center">
+    <div class="kick a" data-at="0:0">Imkoniyatlar</div>
+    <h2 class="a" data-at="0:0.15" style="margin-top:14px">Hammasi <span class="acc">bitta ilovada</span></h2>
+    <div class="tiles">
+      <div class="tile a" data-at="0:0.5"><div class="ic" style="background:#eaf1fc;color:#2f6be6"><svg><use href="#i-car"/></svg></div><b>Ombordagi mashinalar</b></div>
+      <div class="tile a" data-at="0:1.4"><div class="ic" style="background:#e8f6ef;color:#1f8f5f"><svg><use href="#i-hand"/></svg></div><b>Naqd va nasiya sotuv</b></div>
+      <div class="tile a" data-at="0:2.4"><div class="ic" style="background:#fff3e3;color:#d9822b"><svg><use href="#i-cal"/></svg></div><b>Oyma-oy to'lov jadvali</b></div>
+      <div class="tile a" data-at="0:3.3"><div class="ic" style="background:#fdecec;color:#d64545"><svg><use href="#i-users"/></svg></div><b>Qarzdorlar nazorati</b></div>
+      <div class="tile a" data-at="0:4.2"><div class="ic" style="background:#f1ecfd;color:#7a4fd6"><svg><use href="#i-wallet"/></svg></div><b>Xarajatlar hisobi</b></div>
+      <div class="tile a" data-at="0:5.1"><div class="ic" style="background:#e6f6f6;color:#13898f"><svg><use href="#i-trend"/></svg></div><b>Sof foyda</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- m1: mobil -->
+<section class="scene dark grid-bg" id="m1">
+  <div class="mob">
+    <div class="txt">
+      <div class="kick a" data-at="0:0">Mobil ilova</div>
+      <h2 class="a" data-at="0:0.15" style="margin-top:14px;font-size:58px">AvtoHisob <span class="acc">telefoningizda</span> ham</h2>
+      <div class="bul">
+        <div class="li a" data-at="1:0"><span class="dot"><svg width="18" height="18"><use href="#i-cloud"/></svg></span>Ma'lumotlar kompyuter va telefonda bir xil</div>
+        <div class="li a" data-at="2:0"><span class="dot"><svg width="18" height="18"><use href="#i-bell"/></svg></span>To'lov kunlari haqida eslatma</div>
+        <div class="li a" data-at="2:2.6"><span class="dot"><svg width="18" height="18"><use href="#i-phone"/></svg></span>Internetsiz ham ko'rish mumkin</div>
+      </div>
+    </div>
+    <div class="phones">
+      <div class="phone p1 a" data-at="0:0.4"><div class="notch"></div><div class="scr" id="ph1"></div></div>
+      <div class="phone p2 a" data-at="0:1.0"><div class="notch"></div><div class="scr" id="ph2"></div></div>
+      <div class="badge a pop" data-at="2:0.3" style="left:-40px;top:420px"><div class="bi" style="background:#fdecec;color:#d64545"><svg width="22" height="22"><use href="#i-bell"/></svg></div><div>Bugun to'lov kuni<small>3 ta mijoz to'lashi kerak</small></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- o1: yakun -->
+<section class="scene dark grid-bg" id="o1">
+  <div class="glow"></div>
+  <div class="center">
+    <div class="logo-row a pop" data-at="0:0">
+      <svg class="mark" style="color:#fff"><use href="#mk"/></svg>
+      <div class="word">Avto<span class="h">Hisob</span></div>
+    </div>
+    <div class="sub a" data-at="0:1.2" style="font-size:34px;color:#e3e9f3">Hisob-kitobingiz — doim tartibda</div>
+    <div class="cta a pop" data-at="1:0">Bugunoq foydalanishni boshlang</div>
+  </div>
+</section>
+
+<script>
+const qs = new URLSearchParams(location.search);
+const id = qs.get('s') || 'c1';
+const ts = (qs.get('ts') || '0').split(',').map(Number);
+const sc = document.getElementById(id);
+sc.classList.add('on');
+// telefon ekranlari: vergul bilan bir nechta rasm, har 4 soniyada almashadi
+['ph1', 'ph2'].forEach((k, j) => {
+  const list = (qs.get(k) || '').split(',').filter(Boolean);
+  const box = document.getElementById(k);
+  if (!box || !list.length) return;
+  const imgs = list.map((src, i) => { const im = document.createElement('img'); im.src = src; im.style.opacity = i ? 0 : 1; box.appendChild(im); return im; });
+  let cur = 0;
+  if (imgs.length > 1) setInterval(() => { imgs[cur].style.opacity = 0; cur = (cur + 1) % imgs.length; imgs[cur].style.opacity = 1; }, 4200 + j * 700);
+});
+window.go = () => {
+  sc.querySelectorAll('.a').forEach((el) => {
+    const [si, off] = (el.dataset.at || '0:0').split(':').map(Number);
+    const t = (ts[si] ?? ts[ts.length - 1]) + off;
+    setTimeout(() => el.classList.add('in'), t * 1000);
+  });
+  if (id === 'c1') {
+    const full = "AvtoHisob o'zi nima?";
+    const el = document.getElementById('typed');
+    let i = 0;
+    const tick = () => { el.innerHTML = full.slice(0, i).replace('?', '<span class="qm">?</span>'); if (i++ < full.length) setTimeout(tick, 55); };
+    setTimeout(tick, 150);
+  }
+};
+if (!qs.has('wait')) go();
+</script>
+</body>
+</html>

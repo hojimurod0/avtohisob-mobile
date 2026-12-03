@@ -47,6 +47,7 @@ Future<void> main() async {
     ..registerFactory(() => AttachPassportPhoto(sl(), sl()))
     ..registerFactory(() => UpdatePassportIds(sl()))
     ..registerFactory(() => PassportPhotosPending(sl()));
+  registerFakeCarPhotos(sl);
 
   // Pasportsiz mashina va to'liq pasportli, sotilgan mashina.
   await store.addCar(Car(model: 'Nexia 3', year: 2019, plate: '01 A 123 AB', price: 7000, createdAt: today()));
@@ -114,13 +115,19 @@ class _Menu extends StatelessWidget {
           FilledButton(onPressed: () => go(const CarFormScreen()), child: const Text('1. Mashina olish')),
           const SizedBox(height: 8),
           for (final car in inventory.cars) ...[
-            OutlinedButton(onPressed: () => go(CarDetailScreen(carId: car.id!)), child: Text('Mashina: ${car.model}')),
+            OutlinedButton(
+              onPressed: () => go(CarDetailScreen(carId: car.id!)),
+              child: Text('Mashina: ${car.model}'),
+            ),
             const SizedBox(height: 8),
           ],
           FilledButton(onPressed: () => startSale(context), child: const Text('2. Sotish')),
           const SizedBox(height: 8),
           for (final s in sales) ...[
-            OutlinedButton(onPressed: () => go(ContractScreen(saleId: s.id!)), child: Text('Mijoz: ${s.buyerName}')),
+            OutlinedButton(
+              onPressed: () => go(ContractScreen(saleId: s.id!)),
+              child: Text('Mijoz: ${s.buyerName}'),
+            ),
             const SizedBox(height: 8),
           ],
         ],

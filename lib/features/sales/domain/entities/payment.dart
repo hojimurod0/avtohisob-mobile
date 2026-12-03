@@ -36,6 +36,7 @@ class Payment extends Equatable {
     this.voidReason = '',
     this.voidedAt,
     this.receiptNumber = '',
+    this.createdByName = '',
   });
 
   final int? id;
@@ -52,6 +53,9 @@ class Payment extends Equatable {
   final String voidReason;
   final DateTime? voidedAt;
   final String receiptNumber;
+
+  /// Kim qabul qilgan (eski yozuvlarda bo'sh) — egasi ko'radi.
+  final String createdByName;
 
   /// Shartnoma valyutasidagi hisoblangan summa
   int get effectiveAmount => contractAmount ?? amount;
@@ -74,6 +78,7 @@ class Payment extends Equatable {
     voidReason: reason,
     voidedAt: at,
     receiptNumber: receiptNumber,
+    createdByName: createdByName,
   );
 
   @override
@@ -92,5 +97,6 @@ class Payment extends Equatable {
     voidReason,
     voidedAt,
     receiptNumber,
+    createdByName,
   ];
 }

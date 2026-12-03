@@ -26,6 +26,15 @@ class CarDto {
     this.sellerPassportPhotoBack = '',
     this.purchasePrice = 0,
     this.totalExpenses,
+    this.costTotal,
+    this.expensesTotal,
+    this.profit,
+    this.createdBy = '',
+    this.soldBy = '',
+    this.coverPhotoId = '',
+    this.photoCount = 0,
+    this.color = '',
+    this.mileage,
     this.createdAt,
   });
 
@@ -62,11 +71,38 @@ class CarDto {
   @JsonKey(fromJson: strFrom)
   final String sellerPassportPhotoBack;
 
-  /// Tannarx xulosasi (bo'lsa): `purchase_price` va barcha xarajatlar yig'indisi `total_expenses`.
+  /// Tannarx xulosasi (bo'lsa): `purchase_price` va barcha xarajatlar yig'indisi `total_expenses` (olingan narx bilan).
   @JsonKey(fromJson: intFrom)
   final int purchasePrice;
   @JsonKey(fromJson: intOrNull)
   final int? totalExpenses;
+
+  /// v3: `cost_total` (= olingan narx + xarajatlar), `expenses_total` (olingan narxsiz), `profit` (sotilmagan — null).
+  /// Eski server bermaydi — null.
+  @JsonKey(fromJson: intOrNull)
+  final int? costTotal;
+  @JsonKey(fromJson: intOrNull)
+  final int? expensesTotal;
+  @JsonKey(fromJson: intOrNull)
+  final int? profit;
+
+  /// v3: kim omborga qo'shgan (`created_by: {id, name} | null`) va kim sotgan (`sale.sold_by: {id, name} | null`).
+  @JsonKey(fromJson: personName)
+  final String createdBy;
+  @JsonKey(name: 'sale', fromJson: soldByName)
+  final String soldBy;
+
+  /// Faqat ro'yxatda (`GET /cars`): asosiy rasm (kartadagi kichik rasm) va rasmlar soni. Rasm yo'q — bo'sh.
+  @JsonKey(fromJson: strFrom)
+  final String coverPhotoId;
+  @JsonKey(fromJson: intFrom)
+  final int photoCount;
+
+  /// Rangi va probegi (km). Eski server bermasa — bo'sh / null.
+  @JsonKey(fromJson: strFrom)
+  final String color;
+  @JsonKey(fromJson: intOrNull)
+  final int? mileage;
   @JsonKey(fromJson: dateOrNull)
   final DateTime? createdAt;
 
@@ -89,17 +125,32 @@ class CarDto {
     sellerPassportPhotoBack: sellerPassportPhotoBack,
     purchasePrice: purchasePrice,
     totalExpenses: totalExpenses,
+    costTotal: costTotal,
+    expensesTotal: expensesTotal,
+    profit: profit,
+    createdByName: createdBy,
+    soldByName: soldBy,
+    coverPhotoId: coverPhotoId,
+    photoCount: photoCount,
+    color: color.trim(),
+    mileage: mileage,
     createdAt: createdAt ?? DateTime.now(),
   );
 
   bool get hasSeller => sellerName.trim().isNotEmpty || sellerPhone.trim().isNotEmpty;
 }
 
+/// `{id, name} | null` → ism (yo'q — bo'sh).
+String personName(Object? v) => v is Map ? strFrom(v['name']).trim() : '';
+
+/// Mashinadagi `sale: {..., sold_by: {id, name} | null} | null` → sotgan foydalanuvchi ismi.
+String soldByName(Object? sale) => sale is Map ? personName(sale['sold_by']) : '';
+
 /// `POST /cars` va `PUT /cars/:id` so'rov tanasi.
 ///
 /// Server faqat Swagger'dagi maydonlarni qabul qiladi (`CreateCarDto`: model, year, plate, price, seller_name, seller_phone,
-/// seller_passport, seller_pinfl). Yangi mashinada bo'sh pasport maydonlari yuborilmaydi; tahrirda bo'sh satr
-/// yuboriladi — server uni "o'chirish" deb tushunadi. Pasport rasmlari alohida yuklanadi (`POST /cars/:id/passport-photo[-back]`).
+/// seller_passport, seller_pinfl, color, mileage). Yangi mashinada bo'sh pasport, rang va probeg yuborilmaydi; tahrirda
+/// bo'sh satr (probeg — null) yuboriladi — server uni "o'chirish" deb tushunadi. Pasport rasmlari alohida yuklanadi (`POST /cars/:id/passport-photo[-back]`).
 @JsonSerializable(fieldRename: FieldRename.snake, createFactory: false, includeIfNull: false)
 class CarRequestDto {
   const CarRequestDto({
@@ -111,6 +162,9 @@ class CarRequestDto {
     this.sellerPhone,
     this.sellerPassportNumber,
     this.sellerPassportPinfl,
+    this.color,
+    this.mileage,
+    this.clearMileage = false,
   });
 
   factory CarRequestDto.fromEntity(Car car) => CarRequestDto(
@@ -122,6 +176,9 @@ class CarRequestDto {
     sellerPhone: apiPhone(car.sellerPhone) ?? '',
     sellerPassportNumber: car.sellerPassportNumber.trim().isEmpty && car.id == null ? null : car.sellerPassportNumber.trim().toUpperCase(),
     sellerPassportPinfl: car.sellerPassportPinfl.trim().isEmpty && car.id == null ? null : car.sellerPassportPinfl.trim(),
+    color: car.color.trim().isEmpty && car.id == null ? null : car.color.trim(),
+    mileage: car.mileage,
+    clearMileage: car.id != null,
   );
 
   /// Backend talabi: davlat raqami bo'sh joysiz, katta harflarda ("01A123AA").
@@ -146,6 +203,17 @@ class CarRequestDto {
   final String? sellerPassportNumber;
   @JsonKey(name: 'seller_pinfl')
   final String? sellerPassportPinfl;
+  final String? color;
 
-  Map<String, dynamic> toJson() => _$CarRequestDtoToJson(this);
+  /// Probeg (km). Tahrirda null ham yuboriladi ([clearMileage]) — server eski qiymatni o'chiradi.
+  @JsonKey(includeToJson: false)
+  final int? mileage;
+  @JsonKey(includeToJson: false)
+  final bool clearMileage;
+
+  Map<String, dynamic> toJson() {
+    final json = _$CarRequestDtoToJson(this);
+    if (mileage != null || clearMileage) json['mileage'] = mileage;
+    return json;
+  }
 }

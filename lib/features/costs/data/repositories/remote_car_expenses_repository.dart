@@ -43,7 +43,7 @@ class RemoteCarExpensesRepository implements CarExpensesRepository {
   Future<void> addExpense({required int carId, required DateTime date, required String title, required int amount}) => guardApi(() async {
     await _remote.addExpense(carId, ExpenseRequestDto(date: apiDate(date), title: title, amount: amount));
     _cache.remove(carId);
-    _changes.notify();
+    _changes.notify(DataChange.car(carId));
   });
 
   @override
@@ -54,6 +54,6 @@ class RemoteCarExpensesRepository implements CarExpensesRepository {
       // Serverda allaqachon yo'q — o'chirilgan hisoblanadi.
     }
     _cache.remove(expense.carId);
-    _changes.notify();
+    _changes.notify(DataChange.car(expense.carId));
   });
 }

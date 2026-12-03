@@ -67,6 +67,7 @@ void main() {
       ..registerFactory(() => AttachPassportPhoto(sl(), sl()))
       ..registerFactory(() => UpdatePassportIds(sl()));
     registerFakeCosts(sl);
+    registerFakeCarPhotos(sl);
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -103,24 +104,22 @@ void main() {
     await open(tester, CarDetailScreen(carId: id));
 
     expect(find.text('Kimdan olindi — pasport'), findsOneWidget);
-    expect(find.text('Pasport: Kiritilmagan'), findsOneWidget);
-    expect(find.text('Old tomoni'), findsOneWidget);
-    expect(find.text('Orqa tomoni'), findsOneWidget);
+    expect(find.text('ID: Kiritilmagan'), findsOneWidget);
+    expect(find.text('Pasport / ID oldi'), findsOneWidget);
+    expect(find.text('Pasport / ID orqasi'), findsOneWidget);
 
     // Raqamlarni tahrirlash.
-    await tester.tap(find.text('Pasport: Kiritilmagan'));
+    await tester.tap(find.text('ID: Kiritilmagan'));
     await settle(tester);
-    await tester.enterText(field('ID-karta raqami'), 'AD1234567');
-    await tester.enterText(field('JShShIR'), '50208037340059');
+    await tester.enterText(field('ID'), 'AD1234567');
     await tester.tap(find.text('Saqlash'));
     await settle(tester);
     expect(store.cars.single.sellerPassportNumber, 'AD1234567');
-    expect(store.cars.single.sellerPassportPinfl, '50208037340059');
-    expect(find.text('Pasport: AD 1234567'), findsOneWidget);
+    expect(find.text('ID: AD 1234567'), findsOneWidget);
 
     // Orqa tomoni rasmini yuklash (kamera).
     photos.next = '/photos/back.jpg';
-    await tester.tap(find.text('Orqa tomoni'));
+    await tester.tap(find.text('Pasport / ID orqasi'));
     await settle(tester);
     await tester.tap(find.text('Kamera'));
     await settle(tester);
@@ -158,9 +157,9 @@ void main() {
     await open(tester, ContractScreen(saleId: saleId));
 
     expect(find.text('Pasport — yangi egasi'), findsOneWidget);
-    expect(find.text('ID-karta: AD 1234567'), findsOneWidget);
+    expect(find.text('ID: AD 1234567'), findsOneWidget);
     expect(find.text('Eski egasi — kimdan olingan'), findsOneWidget);
-    expect(find.text('Pasport: AA 1112233'), findsOneWidget);
+    expect(find.text('ID: AA 1112233'), findsOneWidget);
     expect(find.text('JShShIR: 31234567890124'), findsOneWidget);
   });
 }

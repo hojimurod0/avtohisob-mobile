@@ -33,7 +33,7 @@ import '../helpers/fakes.dart';
 
 class _NoNotifications implements NotificationsRepository {
   @override
-  Future<NotificationsPage> getNotifications({int page = 1}) async => (items: const <AppNotification>[], hasMore: false);
+  Future<NotificationsPage> getNotifications({int page = 1}) async => (items: const <AppNotification>[], hasMore: false, unreadCount: null);
 
   @override
   Future<Set<String>> markManyRead(List<String> ids) async => const {};
@@ -65,6 +65,7 @@ void main() {
       ..registerFactory(() => SellCar(sl(), sl()))
       ..registerFactory(() => PassportPhotosPending(sl()));
     costs = registerFakeCosts(sl);
+    registerFakeCarPhotos(sl);
   });
 
   Future<void> settle(WidgetTester tester) async {
@@ -141,7 +142,12 @@ void main() {
     await settle(tester);
     expect(find.byType(ProfitCarsScreen), findsOneWidget);
     expect(find.text('Cobalt'), findsOneWidget);
-    for (final (label, value) in [('Olingan narxi', r'$8 000'), ('Xarajat', r'$300'), ('Sotilgan narxi', r'$9 500'), ('Foyda', r'$1 200')]) {
+    for (final (label, value) in [
+      ('Olingan narxi', r'$8 000'),
+      ('Xarajat', r'$300'),
+      ('Sotilgan narxi', r'$9 500'),
+      ('Foyda', r'$1 200'),
+    ]) {
       expect(find.text(label), findsWidgets, reason: label);
       expect(find.text(value), findsWidgets, reason: value);
     }

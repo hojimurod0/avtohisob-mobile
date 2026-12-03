@@ -1,14 +1,25 @@
 import 'package:equatable/equatable.dart';
 
-enum UserRole { owner, manager }
+/// `owner` — salon egasi (hammasi), `staff` — xodim (umumiy hisobot/foyda, bekor qilish yo'q; mashina tannarxi/foydasi bor).
+enum UserRole {
+  owner,
+  staff;
 
-/// Tizimga kirgan foydalanuvchi (diler egasi yoki menejer).
+  /// Server qiymati: `owner` | `staff` (eski `manager` ham xodim).
+  static UserRole parse(String? value) => switch (value?.trim().toLowerCase()) {
+    'staff' || 'manager' => UserRole.staff,
+    _ => UserRole.owner,
+  };
+}
+
+/// Tizimga kirgan foydalanuvchi (salon egasi yoki xodim).
 class AppUser extends Equatable {
   const AppUser({
     required this.id,
     required this.name,
     required this.phone,
     this.role = UserRole.owner,
+    this.position = '',
     this.dealershipId,
     this.dealershipName = '',
   });
@@ -17,10 +28,13 @@ class AppUser extends Equatable {
   final String name;
   final String phone;
   final UserRole role;
+
+  /// Xodim lavozimi (faqat matn, masalan "Menejer").
+  final String position;
   final int? dealershipId;
   final String dealershipName;
 
-  /// Faqat egasi: sotuvni/to'lovni bekor qilish, mashina o'chirish.
+  /// Faqat egasi: umumiy hisobot/foyda, umumiy xarajatlar, bekor qilish, o'chirish, sozlamalar, xodimlar (v3: mashina tannarxi/foydasi — hammaga).
   bool get isOwner => role == UserRole.owner;
 
   AppUser copyWith({String? dealershipName}) => AppUser(
@@ -28,10 +42,11 @@ class AppUser extends Equatable {
     name: name,
     phone: phone,
     role: role,
+    position: position,
     dealershipId: dealershipId,
     dealershipName: dealershipName ?? this.dealershipName,
   );
 
   @override
-  List<Object?> get props => [id, name, phone, role, dealershipId, dealershipName];
+  List<Object?> get props => [id, name, phone, role, position, dealershipId, dealershipName];
 }

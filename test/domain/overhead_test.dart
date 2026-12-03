@@ -28,6 +28,13 @@ void main() {
       'note': '',
       'amount': 500,
     });
+    expect(OverheadDto.toJson(parsed), {
+      'id': 'abc',
+      'date': '2026-11-02',
+      'category': 'Reklama',
+      'note': 'Instagram',
+      'amount': 500,
+    });
   });
 
   test('qo‘shish: summa va kelgusi sana tekshiriladi', () async {

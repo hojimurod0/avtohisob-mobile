@@ -17,4 +17,11 @@ abstract final class AppInfo {
     final base = site.endsWith('/') ? site : '$site/';
     return '${base}clients/${Uri.encodeComponent(uuid)}';
   }
+
+  /// Mijozga ochiq qarz sahifasi: `<WEB_URL>/q/<token>`. Sayt manzili sozlanmagan yoki token yo'q — bo'sh.
+  static String publicDebtUrl(String token, {String site = webUrl}) {
+    if (site.isEmpty || token.isEmpty) return '';
+    final base = site.endsWith('/') ? site.substring(0, site.length - 1) : site;
+    return '$base/q/${Uri.encodeComponent(token)}';
+  }
 }

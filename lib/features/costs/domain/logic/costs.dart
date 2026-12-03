@@ -20,7 +20,7 @@ bool isPurchaseTitle(String title) => title.trim().toLowerCase() == purchaseExpe
 
 /// Mashina xarajatlari uchun tez tanlanadigan nomlar.
 const expensePresets = [
-  'Ta’mir',
+  'Ta‘mir',
   'Ehtiyot qism',
   'Bo‘yoq ishlari',
   'Polirovka va tonirovka',
@@ -60,9 +60,10 @@ class CarCost extends Equatable {
   List<Object?> get props => [purchase, extra, loaded];
 }
 
-/// Serverdagi xulosa ([Car.totalExpenses]) bo'yicha: mashina xarajatlarini yuklash kerakmi.
-/// Xarajat yozuvi umuman yo'q bo'lsa (0) — so'rov yuborilmaydi.
-bool needsExpenses(Car car) => car.totalExpenses == null || car.totalExpenses! > 0;
+/// Serverdagi xulosa bo'yicha: foyda hisobi uchun mashina xarajatlarini yuklash kerakmi.
+/// v3 server tannarxni o'zi beradi ([Car.costTotal]) — so'rov kerak emas. Eski serverda xarajat yozuvi
+/// umuman yo'q bo'lsa ([Car.totalExpenses] == 0) ham so'rov yuborilmaydi.
+bool needsExpenses(Car car) => car.costTotal == null && (car.totalExpenses == null || car.totalExpenses! > 0);
 
 /// Yuklangan ro'yxat eskirgan: serverdagi jami summa boshqacha (masalan, saytda xarajat qo'shilgan).
 bool expensesStale(Car car, List<CarExpense> expenses) =>
@@ -75,7 +76,14 @@ CarCost carCostOf({Car? car, List<CarExpense>? expenses}) {
     final extra = _sum(expenses.where((e) => !e.isPurchase).map((e) => e.amount));
     return CarCost(purchase: bought > 0 ? bought : (car?.purchasePrice ?? 0), extra: extra, loaded: true);
   }
-  // Ro'yxat yuklanmagan, lekin xarajat yozuvi yo'qligi aniq — faqat serverdagi olingan narx.
+  // Ro'yxat yuklanmagan: v3 server tannarxni beradi — `cost_total` (olingan narx + xarajatlar).
+  // `purchase_price + total_expenses` QILINMAYDI: `total_expenses` olingan narxni o'z ichiga oladi.
+  if (car != null && car.costTotal != null) {
+    final total = car.costTotal!;
+    final purchase = car.purchasePrice.clamp(0, total);
+    return CarCost(purchase: purchase, extra: total - purchase, loaded: true);
+  }
+  // Eski server: xarajat yozuvi yo'qligi aniq — faqat serverdagi olingan narx.
   if (car != null && car.totalExpenses == 0) return CarCost(purchase: car.purchasePrice, loaded: true);
   return CarCost.unknown;
 }

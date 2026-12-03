@@ -16,6 +16,9 @@ abstract final class ApiEndpoints {
   // Kimdan olingani pasport rasmi (v1.6.0): POST — yuklash, GET — ko'rish (token bilan).
   static String carSellerPassportPhoto(int id) => '/cars/${IdRegistry.toUuid(id)}/passport-photo';
   static String carSellerPassportPhotoBack(int id) => '/cars/${IdRegistry.toUuid(id)}/passport-photo-back';
+  // Mashina rasmlari: GET — ro'yxat, POST — qo'shish (multipart `photo`); bittasi: GET — fayl, DELETE — o'chirish.
+  static String carPhotos(int carId) => '/cars/${IdRegistry.toUuid(carId)}/photos';
+  static String carPhoto(int carId, String photoId) => '${carPhotos(carId)}/${Uri.encodeComponent(photoId)}';
   // Mashina xarajatlari (olingan narx ham — "Mashina olingan narxi" yozuvi): GET — ro'yxat, POST — qo'shish.
   static String carExpenses(int carId) => '/cars/${IdRegistry.toUuid(carId)}/expenses';
   // Xarajat identifikatori serverdagidek (satr) yuboriladi.
@@ -34,6 +37,8 @@ abstract final class ApiEndpoints {
   static String salePassportPhoto(int id) => '/sales/${IdRegistry.toUuid(id)}/passport-photo';
   static String salePassportPhotoBack(int id) => '/sales/${IdRegistry.toUuid(id)}/passport-photo-back';
   static String saleCancel(int id) => '/sales/${IdRegistry.toUuid(id)}/cancel';
+  // Mijozga ochiq qarz havolasi (v2): POST — yaratish (bor bo'lsa o'sha), DELETE — bekor qilish.
+  static String salePublicLink(int id) => '/sales/${IdRegistry.toUuid(id)}/public-link';
   static String salePayments(int saleId) => '/sales/${IdRegistry.toUuid(saleId)}/payments';
 
   // To'lovlar
@@ -50,8 +55,14 @@ abstract final class ApiEndpoints {
   static const String devices = '/devices';
   static String device(String token) => '/devices/${Uri.encodeComponent(token)}';
 
+  // Xodimlar (v2, faqat egasi): GET — ro'yxat, POST — qo'shish; bittasi: PATCH — tahrir/blok, reset-pin.
+  static const String staff = '/staff';
+  static String staffMember(String id) => '/staff/${Uri.encodeComponent(id)}';
+  static String staffResetPin(String id) => '/staff/${Uri.encodeComponent(id)}/reset-pin';
+
   // Bildirishnomalar
   static const String notifications = '/notifications';
   static String notificationRead(String id) => '/notifications/$id/read';
   static const String notificationsReadAll = '/notifications/read-all';
+  static const String notificationsUnreadCount = '/notifications/unread-count';
 }

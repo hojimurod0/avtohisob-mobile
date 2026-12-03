@@ -58,6 +58,17 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onHero,
     required this.heroMuted,
     required this.heroUp,
+    required this.accentInk,
+    required this.closed,
+    required this.closedBg,
+    required this.navBg,
+    required this.skeleton,
+    required this.skeletonGlow,
+    required this.shadow,
+    required this.inputLine,
+    required this.onOk,
+    required this.onBad,
+    required this.onBadge,
   });
 
   final Color bg;
@@ -88,6 +99,31 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color heroMuted;
   final Color heroUp;
 
+  /// Bosilgan/hover holatidagi to'qroq brend ko'ki (vebdagi `--accent-ink`).
+  final Color accentInk;
+
+  /// Yopilgan nasiya (vebdagi `--closed` / `--closed-bg`).
+  final Color closed;
+  final Color closedBg;
+
+  /// Pastki menyu (suzuvchi panel) foni.
+  final Color navBg;
+
+  /// Yuklanish skeleti: asosiy kulrang va yugurib o'tadigan yorug' chiziq.
+  final Color skeleton;
+  final Color skeletonGlow;
+
+  /// Karta/tugma soyasi rangi (shaffoflik ishlatilgan joyda beriladi).
+  final Color shadow;
+
+  /// Kiritish maydonining odatiy chegarasi (oq fonda ≥3:1 — ko'rinadigan).
+  final Color inputLine;
+
+  /// To'liq yashil / qizil / badge fon ustidagi matn.
+  final Color onOk;
+  final Color onBad;
+  final Color onBadge;
+
   // Convenience & backward-compatible aliases
   Color get ok => okInk;
   Color get okContainer => okBg;
@@ -107,21 +143,32 @@ class AppColors extends ThemeExtension<AppColors> {
     divider: Color(0xFFEEF1F5),
     track: Color(0xFFEDF0F4),
     photo: Color(0xFFEDF0F4),
-    accent: Color(0xFF2F6BD3),
+    accent: Color(0xFF0B4FD6),
     onAccent: Color(0xFFFFFFFF),
-    accentBg: Color(0xFFE8F0FC),
+    accentBg: Color(0xFFE7EEFC),
     okBg: Color(0xFFE8F5EE),
-    okInk: Color(0xFF1F8A5B),
+    okInk: Color(0xFF17724B),
     warnBg: Color(0xFFFDF4E6),
-    warnInk: Color(0xFFB0650B),
+    warnInk: Color(0xFF94530A),
     badBg: Color(0xFFFCECEC),
     badInk: Color(0xFFD23C3C),
     bad: Color(0xFFD23C3C),
-    badge: Color(0xFFE5484D),
-    hero: Color(0xFF1F2D44),
+    badge: Color(0xFFD92D33),
+    hero: Color(0xFF131E34),
     onHero: Color(0xFFFFFFFF),
     heroMuted: Color(0xFFA9B6C9),
     heroUp: Color(0xFF7FB0FF),
+    accentInk: Color(0xFF083FAD),
+    closed: Color(0xFF4A5BB5),
+    closedBg: Color(0xFFE4E8F8),
+    navBg: Color(0xFFFFFFFF),
+    skeleton: Color(0xFFE6EAF0),
+    skeletonGlow: Color(0xFFF6F8FB),
+    shadow: Color(0xFF0F172A),
+    inputLine: Color(0xFF8A94A3),
+    onOk: Color(0xFFFFFFFF),
+    onBad: Color(0xFFFFFFFF),
+    onBadge: Color(0xFFFFFFFF),
   );
 
   static const dark = AppColors(
@@ -135,8 +182,8 @@ class AppColors extends ThemeExtension<AppColors> {
     divider: Color(0xFF222A35),
     track: Color(0xFF242D39),
     photo: Color(0xFF242D39),
-    accent: Color(0xFF5B8FE6),
-    onAccent: Color(0xFFFFFFFF),
+    accent: Color(0xFF5B8FF5),
+    onAccent: Color(0xFF0B1220),
     accentBg: Color(0xFF1D2C46),
     okBg: Color(0xFF173226),
     okInk: Color(0xFF4CC38A),
@@ -145,11 +192,22 @@ class AppColors extends ThemeExtension<AppColors> {
     badBg: Color(0xFF3A1C1E),
     badInk: Color(0xFFF07A7A),
     bad: Color(0xFFF07A7A),
-    badge: Color(0xFFE5484D),
+    badge: Color(0xFFD92D33),
     hero: Color(0xFF1C2A40),
     onHero: Color(0xFFE6EBF2),
     heroMuted: Color(0xFFA5B4C8),
     heroUp: Color(0xFF8FB4F2),
+    accentInk: Color(0xFF8FB4F2),
+    closed: Color(0xFF9FB0F5),
+    closedBg: Color(0xFF1F2850),
+    navBg: Color(0xFF131920),
+    skeleton: Color(0xFF232A33),
+    skeletonGlow: Color(0xFF323B47),
+    shadow: Color(0xFF000000),
+    inputLine: Color(0xFF5B6B80),
+    onOk: Color(0xFF0B1A12),
+    onBad: Color(0xFF1A0B0B),
+    onBadge: Color(0xFFFFFFFF),
   );
 
   @override
@@ -185,6 +243,17 @@ class AppColors extends ThemeExtension<AppColors> {
       onHero: l(onHero, other.onHero),
       heroMuted: l(heroMuted, other.heroMuted),
       heroUp: l(heroUp, other.heroUp),
+      accentInk: l(accentInk, other.accentInk),
+      closed: l(closed, other.closed),
+      closedBg: l(closedBg, other.closedBg),
+      navBg: l(navBg, other.navBg),
+      skeleton: l(skeleton, other.skeleton),
+      skeletonGlow: l(skeletonGlow, other.skeletonGlow),
+      shadow: l(shadow, other.shadow),
+      inputLine: l(inputLine, other.inputLine),
+      onOk: l(onOk, other.onOk),
+      onBad: l(onBad, other.onBad),
+      onBadge: l(onBadge, other.onBadge),
     );
   }
 }
@@ -223,7 +292,7 @@ class AppTheme {
     final textTheme = base.textTheme.apply(fontFamily: fontFamily, bodyColor: c.ink, displayColor: c.ink);
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c.field),
+      borderSide: BorderSide(color: c.inputLine),
     );
 
     return base.copyWith(
@@ -245,7 +314,7 @@ class AppTheme {
         border: fieldBorder,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c.line),
+          borderSide: BorderSide(color: c.inputLine),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

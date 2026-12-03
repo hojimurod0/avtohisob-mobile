@@ -27,6 +27,8 @@ import '../widgets/passport_photo.dart';
 
 part 'sell_car_picker.dart';
 part 'sell_confirm.dart';
+part 'sell_form_cards.dart';
+part 'sell_form_parts.dart';
 
 /// Mashina sahifasidan sotish: shu mashina oldindan tanlangan forma alohida sahifada ochiladi.
 void startSale(BuildContext context, {int? carId}) {
@@ -53,64 +55,6 @@ void startSale(BuildContext context, {int? carId}) {
   );
 }
 
-/// "Sotish" bo'limi (pastki menyudagi tab). Sotuvdan keyin forma tozalanadi.
-class SellTab extends StatefulWidget {
-  const SellTab({super.key});
-
-  @override
-  State<SellTab> createState() => _SellTabState();
-}
-
-class _SellTabState extends State<SellTab> {
-  int _generation = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final inventory = context.watch<InventoryBloc>().state;
-    final sales = context.watch<SalesBloc>().state.sales;
-    final soldCarIds = sales.map((s) => s.carId).toSet();
-    final stock = inventory.stockCars.where((c) => !soldCarIds.contains(c.id)).toList();
-
-    return Column(
-      children: [
-        PageTitle(
-          title: 'Mashina sotish',
-          subtitle: Text('Mashina → narx va to‘lov → xaridor', style: TextStyle(fontSize: 13.5, color: context.colors.muted)),
-        ),
-        if (inventory.status == LoadStatus.loading)
-          const Expanded(child: Center(child: CircularProgressIndicator()))
-        else if (stock.isEmpty)
-          Expanded(
-            child: Center(
-              child: EmptyHint(
-                icon: Icons.directions_car_outlined,
-                title: 'Sizda mashina yo‘q',
-                message: 'Avval mashina qo‘shing',
-                action: FilledButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CarFormScreen())),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.colors.accent,
-                    foregroundColor: context.colors.onAccent,
-                    minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 22),
-                  label: const Text('Mashina qo‘shish'),
-                ),
-              ),
-            ),
-          )
-        else
-          Expanded(
-            child: SellForm(key: ValueKey(_generation), onSold: () => setState(() => _generation++), standalone: false),
-          ),
-      ],
-    );
-  }
-}
-
 /// Bitta sahifali sotish formasi: xaridor → mashina → to'lov turi (naqd / nasiya) → narx.
 class SellForm extends StatelessWidget {
   const SellForm({super.key, this.carId, this.onSold, this.standalone = false});
@@ -120,7 +64,7 @@ class SellForm extends StatelessWidget {
   /// Sotuv tasdiqlangach chaqiriladi (tab ichida formani tozalash uchun).
   final VoidCallback? onSold;
 
-  /// Alohida sahifada (startSale) ochilganmi yoki asosiy tab (SellTab) ichidami.
+  /// Alohida sahifada (startSale) ochilganmi.
   final bool standalone;
 
   @override
@@ -268,7 +212,6 @@ class _SellFormViewState extends State<_SellFormView> {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<SellCubit>();
     final s = context.watch<SellCubit>().state;
     final car = s.carId == null ? null : context.select<InventoryBloc, Car?>((b) => b.state.carById(s.carId!));
     // Maydon ostidagi xatolar (faqat "Davom etish" bosilgandan keyin).
@@ -284,11 +227,12 @@ class _SellFormViewState extends State<_SellFormView> {
     );
     final carError = fieldError(s.carId == null ? 'Ombordan mashinani tanlang' : null);
     final priceError = fieldError(s.price <= 0 ? 'Sotuv narxini kiriting' : null);
-    final downError = fieldError(
-      s.isPlan && s.price > 0 && (s.downPayment < 0 || s.downPayment >= s.price) ? 'Narxdan kam bo‘lishi kerak' : null,
-    );
+    // Boshlang'ich to'lov narxdan oshsa — darhol ko'rsatiladi (hisob-kitob yashirinadi, foydalanuvchi sababini bilsin).
+    final downTooBig = s.isPlan && s.price > 0 && s.downPayment > 0 && s.downPayment >= s.price;
+    final downError = downTooBig
+        ? 'Narxdan kam bo‘lishi kerak'
+        : fieldError(s.isPlan && s.price > 0 && s.downPayment < 0 ? 'Narxdan kam bo‘lishi kerak' : null);
     final monthsError = fieldError(s.isPlan && (s.months < 1 || s.months > SellCar.maxMonths) ? 'Muddat 1–${SellCar.maxMonths} oy' : null);
-    final plan = s.plan;
 
     final continueButton = BigButton(label: 'Davom etish', icon: Icons.arrow_forward_rounded, onPressed: _next);
 
@@ -323,174 +267,28 @@ class _SellFormViewState extends State<_SellFormView> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        _FormCard(
-                          children: [
-                            // Naqd yoki nasiya. Nasiya: boshlang'ich to'lov va qolgani oylarga teng bo'linadi
-                            // (masalan, 3 oyga yoki "yarmi hozir, qolgani 2 oyda").
-                            const _Section('To‘lov turi'),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: ChoiceButton(
-                                    label: 'Naqd',
-                                    height: 44,
-                                    selected: !s.isPlan,
-                                    onTap: () => cubit.typeChanged(SaleType.cash),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: ChoiceButton(
-                                    label: 'Nasiya',
-                                    height: 44,
-                                    selected: s.isPlan,
-                                    onTap: () => cubit.typeChanged(SaleType.plan),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            LabeledField(
-                              label: 'Narxi',
-                              required: true,
-                              controller: _price,
-                              money: true,
-                              hint: '0',
-                              errorText: priceError,
-                              onChanged: (v) => cubit.priceChanged(parseMoney(v)),
-                            ),
-                            if (car?.id != null && s.price > 0) SaleProfitHint(car: car!, price: s.price),
-                            AnimatedSize(
-                              duration: Motion.of(context, Motion.medium),
-                              curve: Motion.curve,
-                              alignment: Alignment.topCenter,
-                              child: !s.isPlan
-                                  ? const SizedBox(width: double.infinity)
-                                  : Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Expanded(
-                                              flex: 3,
-                                              child: LabeledField(
-                                                label: 'Boshlang‘ich to‘lov',
-                                                controller: _down,
-                                                money: true,
-                                                hint: '0',
-                                                errorText: downError,
-                                                onChanged: (v) => cubit.downPaymentChanged(parseMoney(v)),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              flex: 2,
-                                              child: LabeledField(
-                                                label: 'Muddat (oy)',
-                                                required: true,
-                                                controller: _months,
-                                                number: true,
-                                                maxLength: 3,
-                                                hint: 'Masalan: 6',
-                                                errorText: monthsError,
-                                                onChanged: (v) => cubit.monthsChanged(int.tryParse(v) ?? 0),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        // Tez tanlash: ko'p ishlatiladigan muddatlar.
-                                        Wrap(
-                                          spacing: 8,
-                                          children: [
-                                            for (final m in const [2, 3, 6, 12])
-                                              ChoiceChip(
-                                                label: Text('$m oy'),
-                                                selected: s.months == m,
-                                                showCheckmark: false,
-                                                onSelected: (_) {
-                                                  _months.text = '$m';
-                                                  cubit.monthsChanged(m);
-                                                },
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        _GroupHint(months: s.months),
-                                        if (s.months > 0 && s.price > 0 && s.downPayment < s.price) ...[
-                                          const SizedBox(height: 12),
-                                          _PlanResult(
-                                            monthly: plan.monthly,
-                                            last: plan.lastMonthly,
-                                            remainder: plan.financed,
-                                            months: s.months,
-                                            firstDue: s.firstDue,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                            ),
-                            const SizedBox(height: 10),
-                            DateTile(label: 'Sotuv sanasi', date: s.saleDate, onTap: _pickDate, onChanged: cubit.saleDateChanged),
-                          ],
+                        _PaymentCard(
+                          car: car,
+                          price: _price,
+                          down: _down,
+                          months: _months,
+                          priceError: priceError,
+                          downError: downError,
+                          monthsError: monthsError,
+                          onPickDate: _pickDate,
                         ),
                         const SizedBox(height: 12),
-                        _FormCard(
-                          children: [
-                            const _Section('Xaridor'),
-                            LabeledField(
-                              label: 'Xaridor ismi',
-                              required: true,
-                              controller: _name,
-                              capitalize: true,
-                              hint: 'Masalan: Azizbek',
-                              maxLength: 60,
-                              errorText: nameError,
-                              onChanged: cubit.buyerNameChanged,
-                            ),
-                            const SizedBox(height: 12),
-                            LabeledField(
-                              label: 'Telefon raqami',
-                              required: true,
-                              controller: _phone,
-                              phone: true,
-                              phoneKeepPrefix: true,
-                              hint: '+998 90 123 45 67',
-                              errorText: phoneError,
-                              onChanged: cubit.buyerPhoneChanged,
-                            ),
-                            const SizedBox(height: 20),
-                            // Pasport: ID-karta raqami, JShShIR va (telefonda) oldi/orqa rasmi.
-                            _CollapsibleSection(
-                              title: 'Pasport (ixtiyoriy)',
-                              initiallyExpanded: _passportOpen,
-                              onExpanded: () => setState(() => _passportOpen = true),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  PassportIdFields(
-                                    number: _docNumber,
-                                    pinfl: _pinfl,
-                                    numberError: fieldError(validateDocNumber(s.passportNumber)),
-                                    pinflError: fieldError(validatePinfl(s.passportPinfl)),
-                                    onNumberChanged: cubit.passportNumberChanged,
-                                    onPinflChanged: cubit.passportPinflChanged,
-                                  ),
-                                  if (!kIsWeb) ...[
-                                    const SizedBox(height: 8),
-                                    PassportSidesRow(
-                                      front: s.passportPhoto,
-                                      back: s.passportPhotoBack,
-                                      onCapture: _capturePassport,
-                                      onRemove: (back) => cubit.removePassport(back: back),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
+                        _BuyerCard(
+                          name: _name,
+                          phone: _phone,
+                          docNumber: _docNumber,
+                          pinfl: _pinfl,
+                          nameError: nameError,
+                          phoneError: phoneError,
+                          fieldError: fieldError,
+                          passportOpen: _passportOpen,
+                          onPassportOpened: () => setState(() => _passportOpen = true),
+                          onCapturePassport: _capturePassport,
                         ),
                         const SizedBox(height: 20),
                         if (!widget.standalone) ...[const SizedBox(height: 20), continueButton],

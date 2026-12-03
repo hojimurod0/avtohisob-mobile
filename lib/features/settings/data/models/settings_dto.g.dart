@@ -14,10 +14,11 @@ SettingsDto _$SettingsDtoFromJson(Map<String, dynamic> json) => SettingsDto(
   reminderTime: json['reminder_time'] as String?,
 );
 
-Map<String, dynamic> _$SettingsDtoToJson(SettingsDto instance) => <String, dynamic>{
-  'dealership_name': ?instance.dealershipName,
-  'accountant_phone': ?instance.accountantPhone,
-  'accountant_telegram_chat_id': ?instance.accountantTelegramChatId,
-  'reminder_enabled': ?instance.reminderEnabled,
-  'reminder_time': ?instance.reminderTime,
-};
+Map<String, dynamic> _$SettingsDtoToJson(SettingsDto instance) =>
+    <String, dynamic>{
+      'dealership_name': ?instance.dealershipName,
+      'accountant_phone': ?instance.accountantPhone,
+      'accountant_telegram_chat_id': ?instance.accountantTelegramChatId,
+      'reminder_enabled': ?instance.reminderEnabled,
+      'reminder_time': ?instance.reminderTime,
+    };

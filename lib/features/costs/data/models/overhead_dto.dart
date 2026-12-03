@@ -18,4 +18,13 @@ abstract final class OverheadDto {
     'note': note,
     'amount': amount,
   };
+
+  /// `Overhead` obyektini JSON xaritasiga aylantirish.
+  static Map<String, dynamic> toJson(Overhead item) => {
+    'id': item.id,
+    'date': apiDate(item.date),
+    'category': item.category,
+    'note': item.note,
+    'amount': item.amount,
+  };
 }

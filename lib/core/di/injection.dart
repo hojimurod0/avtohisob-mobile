@@ -1,8 +1,16 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/staff/data/repositories/remote_staff_repository.dart';
+import '../../features/staff/domain/repositories/staff_repository.dart';
+import '../../features/staff/domain/usecases/staff_usecases.dart';
+import '../demo/demo_adapter.dart';
 import '../events/data_changes.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
+import '../../features/cars/data/datasources/car_photos_remote_data_source.dart';
 import '../../features/cars/data/datasources/inventory_remote_data_source.dart';
+import '../../features/cars/data/repositories/remote_car_photo_repository.dart';
+import '../../features/cars/domain/repositories/car_photo_repository.dart';
+import '../../features/cars/domain/usecases/car_photo_usecases.dart';
 import '../../features/costs/data/datasources/expenses_remote_data_source.dart';
 import '../../features/costs/data/repositories/remote_overhead_repository.dart';
 import '../../features/costs/data/repositories/remote_car_expenses_repository.dart';
@@ -59,12 +67,15 @@ Future<void> configureDependencies() async {
   sl
     ..registerSingleton<ApiConfig>(apiConfig)
     ..registerLazySingleton(SessionEvents.new)
-    ..registerLazySingleton<ApiClient>(() => ApiClient(config: sl(), session: sl()));
+    ..registerLazySingleton<ApiClient>(
+      () => ApiClient(config: sl(), session: sl(), dio: sl<ApiConfig>().isConfigured ? null : DemoAdapter.dio(sl<ApiConfig>().timeout)),
+    );
 
   // ---- Data: manbalar ----
   sl
     ..registerLazySingleton<AuthRemoteDataSource>(() => AuthRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<InventoryRemoteDataSource>(() => InventoryRemoteDataSourceImpl(sl()))
+    ..registerLazySingleton<CarPhotosRemoteDataSource>(() => CarPhotosRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<SalesRemoteDataSource>(() => SalesRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<SettingsRemoteDataSource>(() => SettingsRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<NotificationsRemoteDataSource>(() => NotificationsRemoteDataSourceImpl(sl()))
@@ -74,11 +85,13 @@ Future<void> configureDependencies() async {
   // ---- Data: repozitoriylar ----
   sl
     ..registerLazySingleton<InventoryRepository>(() => RemoteInventoryRepository(remote: sl(), changes: sl()))
+    ..registerLazySingleton<CarPhotoRepository>(() => RemoteCarPhotoRepository(remote: sl(), changes: sl(), device: sl()))
     ..registerLazySingleton<SalesRepository>(
       () => RemoteSalesRepository(remote: sl(), changes: sl(), deviceToken: () => sl<PushService>().currentToken),
     )
     ..registerLazySingleton<CarExpensesRepository>(() => RemoteCarExpensesRepository(remote: sl(), changes: sl()))
     ..registerLazySingleton<OverheadRepository>(() => RemoteOverheadRepository(sl()))
+    ..registerLazySingleton<StaffRepository>(() => RemoteStaffRepository(sl()))
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(remote: sl(), config: sl(), session: sl()))
     ..registerLazySingleton<SettingsRepository>(() => SettingsRepositoryImpl(remote: sl(), config: sl()))
     ..registerLazySingleton<NotificationsRepository>(() => NotificationsRepositoryImpl(remote: sl(), config: sl()))
@@ -113,6 +126,11 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => DeleteCar(sl()))
     ..registerFactory(() => UpdateSellerPassportIds(sl()))
     ..registerFactory(() => AttachSellerPassportPhoto(sl(), sl()))
+    ..registerFactory(() => GetCarPhotos(sl()))
+    ..registerFactory(() => AddCarPhoto(sl(), sl()))
+    ..registerFactory(() => DeleteCarPhoto(sl()))
+    ..registerFactory(() => LoadCarPhotoImage(sl()))
+    ..registerFactory(() => MoveLocalCarPhotos(sl()))
     // Foyda va xarajatlar
     ..registerFactory(() => GetCarExpenses(sl()))
     ..registerFactory(() => LoadCarsExpenses(sl()))
@@ -128,6 +146,8 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => DeletePayment(sl()))
     ..registerFactory(() => VoidPayment(sl()))
     ..registerFactory(() => CancelSale(sl(), sl()))
+    ..registerFactory(() => PublicDebtLink(sl()))
+    ..registerFactory(() => ManageStaff(sl()))
     ..registerFactory(() => AttachPassportPhoto(sl(), sl()))
     ..registerFactory(() => UpdatePassportIds(sl()))
     ..registerFactory(() => PassportPhotosPending(sl()));

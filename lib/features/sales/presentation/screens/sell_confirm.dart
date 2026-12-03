@@ -41,7 +41,7 @@ class _ConfirmScreen extends StatelessWidget {
                         car: car,
                         phone: phone,
                         passport: [
-                          if (s.passportNumber.isNotEmpty) 'Pasport: ${formatDocNumber(s.passportNumber)}',
+                          if (s.passportNumber.isNotEmpty) 'ID: ${formatDocNumber(s.passportNumber)}',
                           if (s.passportPinfl.isNotEmpty) 'JShShIR: ${s.passportPinfl}',
                           switch ((s.passportPhoto.isNotEmpty, s.passportPhotoBack.isNotEmpty)) {
                             (true, true) => 'Pasport rasmi: oldi va orqasi',
@@ -255,7 +255,7 @@ class _SaleSummary extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         Text(
-          'Ma’lumotlarni tekshirib, pastdagi tugma bilan tasdiqlang.',
+          'Ma‘lumotlarni tekshirib, pastdagi tugma bilan tasdiqlang.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: c.muted),
         ),

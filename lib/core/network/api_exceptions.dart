@@ -34,6 +34,9 @@ class UnauthorizedException extends ApiException {
     : super(statusCode: 401, code: code, details: details);
 }
 
+/// Xodim tokeni bilan faqat egasiga ruxsat etilgan amal (`403 FORBIDDEN_FOR_STAFF`).
+const forbiddenForStaffText = 'Bu amal faqat salon egasiga ruxsat etilgan';
+
 /// 403: ruxsat yo'q (masalan, menejer to'lovni bekor qila olmaydi).
 class ForbiddenException extends ApiException {
   const ForbiddenException([super.message = 'Bu amalni bajarish uchun ruxsat yo‘q.', String? code]) : super(statusCode: 403, code: code);
@@ -41,7 +44,7 @@ class ForbiddenException extends ApiException {
 
 /// 404: ma'lumot topilmadi.
 class NotFoundException extends ApiException {
-  const NotFoundException([super.message = 'Ma’lumot topilmadi.']) : super(statusCode: 404);
+  const NotFoundException([super.message = 'Ma‘lumot topilmadi.']) : super(statusCode: 404);
 }
 
 /// 409: biznes qoida buzildi (mashina allaqachon sotilgan va h.k.).
@@ -54,10 +57,32 @@ class ValidationException extends ApiException {
   const ValidationException(super.message, {super.statusCode = 422, super.code, super.details});
 }
 
-/// 429: juda ko'p urinish.
+/// 429: so'rovlar chegarasi (daqiqasiga 100) yoki PIN urinishlari bloki (`TOO_MANY_ATTEMPTS`).
 class TooManyRequestsException extends ApiException {
-  const TooManyRequestsException([super.message = 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.']) : super(statusCode: 429);
+  const TooManyRequestsException([super.message = 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.', String? code, this.retryAfter])
+    : super(statusCode: 429, code: code);
+
+  /// Necha soniyadan keyin qayta urinish mumkin (`Retry-After` / `error.retry_after`); noma'lum — null.
+  final int? retryAfter;
 }
+
+/// "5 soniya", "3 daqiqa", "1 soat" — 429 xabarlari va kirish ekranidagi sanoq uchun.
+String waitText(int seconds) {
+  final s = seconds < 1 ? 1 : seconds;
+  if (s < 60) return '$s soniya';
+  final m = (s / 60).ceil();
+  if (m < 60) return '$m daqiqa';
+  return '${(m / 60).ceil()} soat';
+}
+
+/// Umumiy so'rovlar chegarasi (throttle) uchun tushunarli matn: server xabari inglizcha bo'ladi.
+String rateLimitText(int? retryAfter) => retryAfter != null && retryAfter > 0
+    ? 'So‘rovlar juda ko‘p. ${waitText(retryAfter)}dan keyin qayta urinib ko‘ring'
+    : 'So‘rovlar juda ko‘p. Birozdan keyin qayta urinib ko‘ring';
+
+/// Ro'yxat juda katta: ilova hammasini ko'rsata olmaydi (jim kesish o'rniga aniq xato).
+String tooManyRecordsText(int max) =>
+    'Ma‘lumot juda ko‘p (${max ~/ 1000} mingdan ortiq yozuv) — ro‘yxat to‘liq yuklanmadi, hisob noto‘g‘ri bo‘lishi mumkin. Administratorga murojaat qiling';
 
 /// 500+: server tomonida nosozlik.
 class ServerException extends ApiException {

@@ -30,6 +30,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     required UpdateSettings updateSettings,
     required ChangePassword changePassword,
     GetSavedPhone? getSavedPhone,
+    this.loadRemote = true,
   }) : _getSettings = getSettings,
        _updateSettings = updateSettings,
        _changePassword = changePassword,
@@ -41,12 +42,15 @@ class SettingsCubit extends Cubit<SettingsState> {
   final ChangePassword _changePassword;
   final GetSavedPhone? _getSavedPhone;
 
+  /// Xodimda false: salon sozlamalari faqat egasiga (`403 FORBIDDEN_FOR_STAFF`), nom `/auth/me` dan keladi.
+  final bool loadRemote;
+
   Future<void> load() async {
     emit(state.copyWith(loading: true));
     final phone = await _getSavedPhone?.call();
     DealerSettings? loaded = state.settings;
     try {
-      loaded = await _getSettings();
+      if (loadRemote) loaded = await _getSettings();
     } catch (_) {
       // Internet bo'lmasa — telefondagi nom ko'rinadi, tahrirlashda qayta yuklanadi.
     }

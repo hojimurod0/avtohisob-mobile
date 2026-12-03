@@ -2,7 +2,7 @@ import '../../../../core/error/app_failure.dart';
 import '../../../../core/utils/format.dart';
 import '../entities/car.dart';
 
-enum CarField { model, year, price, plate }
+enum CarField { model, year, price, plate, color, mileage }
 
 /// Bir nechta maydondagi xatolar. [message] birinchi xatoni ko'rsatadi,
 /// [fields] esa formada har bir maydon ostida ko'rsatish uchun.
@@ -13,6 +13,12 @@ class CarValidationFailure extends AppFailure {
 }
 
 const _maxPrice = 100000000000; // 100 mlrd so'm
+
+/// Rang nomi uzunligi (server bilan bir xil).
+const carColorMaxLength = 30;
+
+/// Probegning yuqori chegarasi (km).
+const carMileageMax = 5000000;
 
 /// Mashina ma'lumotlarini tekshiradi. [others] berilsa, takroriy raqam ham tekshiriladi.
 Map<CarField, String> validateCar(Car car, {List<Car> others = const []}) {
@@ -34,6 +40,15 @@ Map<CarField, String> validateCar(Car car, {List<Car> others = const []}) {
     errors[CarField.price] = 'Narx manfiy bo‘lmaydi';
   } else if (car.price > _maxPrice) {
     errors[CarField.price] = 'Narx juda katta';
+  }
+
+  if (car.color.trim().length > carColorMaxLength) {
+    errors[CarField.color] = 'Rangi $carColorMaxLength belgidan oshmasin';
+  }
+
+  final mileage = car.mileage;
+  if (mileage != null && (mileage < 0 || mileage > carMileageMax)) {
+    errors[CarField.mileage] = mileage < 0 ? 'Probeg manfiy bo‘lmaydi' : 'Probeg juda katta';
   }
 
   final plate = normalizePlate(car.plate);

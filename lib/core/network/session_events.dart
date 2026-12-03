@@ -1,11 +1,12 @@
 import 'dart:async';
 
-/// Sessiya tugadi (refresh token ham eskirgan): ilova login sahifasiga qaytishi kerak.
+/// Sessiya tugadi (refresh token ham eskirgan yoki xodim bloklangan): ilova login sahifasiga qaytishi kerak.
 /// Tarmoq qatlami signal beradi, AuthBloc tinglaydi — qatlamlar bir-biriga bog'lanmaydi.
+/// Qiymat — kirish sahifasida ko'rsatiladigan sabab (null — odatiy "Sessiya tugadi").
 class SessionEvents {
-  final _expired = StreamController<void>.broadcast();
+  final _expired = StreamController<String?>.broadcast();
 
-  Stream<void> get expired => _expired.stream;
+  Stream<String?> get expired => _expired.stream;
 
-  void notifyExpired() => _expired.add(null);
+  void notifyExpired([String? reason]) => _expired.add(reason);
 }

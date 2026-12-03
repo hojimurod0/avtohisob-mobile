@@ -16,6 +16,8 @@ import '../bloc/payment_cubit.dart';
 import './payment_receipt_dialog.dart';
 import '../../../../core/widgets/date_sheet.dart';
 
+part 'receive_payment_parts.dart';
+
 /// Hozir to'lanishi kerak bo'lgan summa va uning nomi.
 typedef Due = ({String label, int amount});
 
@@ -142,7 +144,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
 
   Future<void> _pickDate() async {
     final picked = await pickDate(context, title: 'To‘lov sanasi', initial: _selectedDate, first: widget.sale.saleDate, last: today());
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _selectedDate = picked);
     }
   }
@@ -232,32 +234,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: _pickDate,
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: c.line),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.calendar_today_rounded, size: 18, color: c.icon),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(formatDate(_selectedDate), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                _PaymentDateField(date: _selectedDate, onTap: _pickDate),
                 const SizedBox(height: 12),
                 Text(
                   'To‘lov usuli',
@@ -295,57 +272,7 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                 // Taqsimot rejasi (Distribution Preview)
                 if (amount > 0 && allocations.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: c.card,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: c.line),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.pie_chart_outline_rounded, size: 16, color: c.accent),
-                            const SizedBox(width: 6),
-                            const Text('To‘lov taqsimoti (FIFO)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        for (final alloc in allocations) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    alloc.label,
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: alloc.isOverdue ? c.bad : c.ink),
-                                  ),
-                                ),
-                                Text(
-                                  formatMoney(alloc.amount),
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: alloc.isOverdue ? c.bad : c.ink),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        const Divider(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('To‘lovdan keyingi qarz:', style: TextStyle(fontSize: 12, color: c.muted)),
-                            Text(
-                              remainingAfter == 0 ? 'To‘liq yopiladi' : formatMoney(remainingAfter),
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: remainingAfter == 0 ? c.okInk : c.ink),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                  _DistributionPreview(allocations: allocations, remainingAfter: remainingAfter),
                 ],
 
                 if (error != null) ...[
@@ -365,57 +292,20 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
                     IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => setState(() => _step = _PaymentStep.input)),
                     const SizedBox(width: 4),
                     const Expanded(
-                      child: Text('Ma’lumotlarni tekshiring', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      child: Text('Ma‘lumotlarni tekshiring', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: c.card,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: c.line),
-                  ),
-                  child: Column(
-                    children: [
-                      _reviewRow(c, 'Mijoz', widget.sale.buyerName),
-                      _reviewRow(c, 'Sana', formatDate(_selectedDate)),
-                      _reviewRow(c, 'To‘lov usuli', state.method.label),
-                      if (_note.text.trim().isNotEmpty) _reviewRow(c, 'Izoh', _note.text.trim()),
-                      const Divider(height: 20),
-                      _reviewRow(c, 'Qabul qilinadigan summa', formatMoney(amount), highlight: true, color: c.accent),
-                      const SizedBox(height: 4),
-                      _reviewRow(
-                        c,
-                        'To‘lovdan keyingi qoldiq',
-                        remainingAfter == 0 ? 'To‘liq yopiladi' : formatMoney(remainingAfter),
-                        highlight: true,
-                        color: remainingAfter == 0 ? c.okInk : c.ink,
-                      ),
-                    ],
-                  ),
+                _ReviewSummary(
+                  buyerName: widget.sale.buyerName,
+                  date: _selectedDate,
+                  method: state.method,
+                  note: _note.text.trim(),
+                  amount: amount,
+                  remainingAfter: remainingAfter,
+                  allocations: allocations,
                 ),
-                if (allocations.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(14)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Yopiladigan qarzlar (${allocations.length} ta):',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.okInk),
-                        ),
-                        const SizedBox(height: 6),
-                        for (final alloc in allocations) ...[
-                          Text('• ${alloc.label}: ${formatMoney(alloc.amount)}', style: TextStyle(fontSize: 12, color: c.okInk)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
                 if (error != null) ...[
                   const SizedBox(height: 12),
                   ToneBanner(text: error, tone: Tone.bad, icon: Icons.error_outline_rounded),
@@ -438,30 +328,6 @@ class _ReceiveSheetState extends State<_ReceiveSheet> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _reviewRow(AppColors c, String label, String value, {bool highlight = false, Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(fontSize: 13, color: c.muted)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: TextStyle(
-                fontSize: highlight ? 15 : 13,
-                fontWeight: highlight ? FontWeight.w700 : FontWeight.w600,
-                color: color ?? c.ink,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

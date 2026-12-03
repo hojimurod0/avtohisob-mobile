@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
+
+import '../demo/demo_adapter.dart';
 import 'package:flutter/foundation.dart';
 
 import './api_config.dart';
@@ -38,7 +41,24 @@ class ApiClient {
   final ApiConfig config;
   final Dio dio;
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) => _send(() => dio.get<dynamic>(path, queryParameters: query));
+  /// Demo rejim: so'rovlar tarmoqqa chiqmaydi, ilova ichidagi namunaviy serverga boradi.
+  bool get isDemo => dio.httpClientAdapter is DemoAdapter;
+
+  /// GET so'rov. Internet yo'q bo'lsa — oxirgi muvaffaqiyatli javob telefondagi nusxadan qaytariladi ([OfflineCache]).
+  Future<dynamic> get(String path, {Map<String, dynamic>? query, bool cache = true}) async {
+    final useCache = cache && !isDemo && !path.startsWith('/auth/');
+    final key = 'GET $path?${query ?? const {}}';
+    try {
+      final data = await _send(() => dio.get<dynamic>(path, queryParameters: query));
+      if (useCache) unawaited(OfflineCache.saveRaw(key, data));
+      return data;
+    } on NetworkException {
+      if (!useCache) rethrow;
+      final cached = await OfflineCache.loadRaw(key);
+      if (cached == null) rethrow;
+      return cached;
+    }
+  }
 
   Future<dynamic> post(String path, {Object? body, Map<String, dynamic>? query, Map<String, String>? headers}) => _send(
     () => dio.post<dynamic>(
@@ -50,6 +70,8 @@ class ApiClient {
   );
 
   Future<dynamic> put(String path, {Object? body}) => _send(() => dio.put<dynamic>(path, data: body ?? const <String, dynamic>{}));
+
+  Future<dynamic> patch(String path, {Object? body}) => _send(() => dio.patch<dynamic>(path, data: body ?? const <String, dynamic>{}));
 
   /// Fayl yuklash (multipart/form-data). Dio chegarani (boundary) o'zi qo'yadi.
   Future<dynamic> upload(String path, {required FormData form}) => _send(() => dio.post<dynamic>(path, data: form));
@@ -77,16 +99,20 @@ class ApiClient {
   /// Server bir sahifada ko'pi bilan 500 ta yozuv beradi (v1.5.0).
   static const pageLimit = 500;
 
+  /// Ko'pi bilan shuncha sahifa (100 000 yozuv): undan ko'pi jim kesilmaydi — aniq xato.
+  static const maxPages = 200;
+
   Future<List<Map<String, dynamic>>> _getAllLive(String path, {Map<String, dynamic>? query, required int limit}) async {
     final items = <Map<String, dynamic>>[];
     var page = 1;
     while (true) {
-      final data = await get(path, query: {...?query, 'page': page, 'limit': limit});
+      final data = await get(path, query: {...?query, 'page': page, 'limit': limit}, cache: false);
       final list = extractList(data);
       items.addAll(list);
       final meta = data is Map ? data['meta'] : null;
       final totalPages = meta is Map ? int.tryParse('${meta['total_pages'] ?? meta['totalPages'] ?? ''}') : null;
-      if (totalPages == null || page >= totalPages || list.isEmpty || page >= 200) break;
+      if (totalPages == null || page >= totalPages || list.isEmpty) break;
+      if (page >= maxPages) throw ApiException(tooManyRecordsText(maxPages * limit), code: 'TOO_MANY_RECORDS');
       page++;
     }
     return items;
@@ -108,7 +134,7 @@ class ApiClient {
   static Map<String, dynamic> extractMap(dynamic data) => data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
 
   Future<dynamic> _send(Future<Response<dynamic>> Function() request) async {
-    if (!config.isConfigured) {
+    if (!config.isConfigured && !isDemo) {
       throw const NetworkException('Server manzili sozlanmagan. Ilovani env/prod.json bilan qayta yig‘ing');
     }
     try {
@@ -163,7 +189,7 @@ class ApiClient {
       case 400:
       case 422:
         return ValidationException(
-          message.isEmpty ? 'Ma’lumotlar noto‘g‘ri kiritildi' : message,
+          message.isEmpty ? 'Ma‘lumotlar noto‘g‘ri kiritildi' : message,
           statusCode: status,
           code: code,
           details: details,
@@ -171,19 +197,31 @@ class ApiClient {
       case 401:
         return UnauthorizedException(message.isEmpty ? 'Tizimga qayta kirish talab qilinadi.' : message, code, details);
       case 403:
+        if (code == 'FORBIDDEN_FOR_STAFF') return const ForbiddenException(forbiddenForStaffText, 'FORBIDDEN_FOR_STAFF');
         return ForbiddenException(message.isEmpty ? 'Bu amalni bajarish uchun ruxsat yo‘q.' : message, code);
       case 404:
-        return NotFoundException(message.isEmpty ? 'Ma’lumot topilmadi.' : message);
+        return NotFoundException(message.isEmpty ? 'Ma‘lumot topilmadi.' : message);
       case 409:
         return ConflictException(message.isEmpty ? 'Amalni bajarib bo‘lmadi' : message, code: code);
       case 429:
-        return TooManyRequestsException(message.isEmpty ? 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.' : message);
+        final retryAfter = retryAfterOf(res, error is Map ? error['retry_after'] : null);
+        // PIN bloki (`TOO_MANY_ATTEMPTS`) tayyor o'zbekcha matn bilan keladi; umumiy throttle xabari inglizcha.
+        final own = message.isNotEmpty && (code == 'TOO_MANY_ATTEMPTS' || message.toLowerCase().contains('juda ko'));
+        return TooManyRequestsException(own ? message : rateLimitText(retryAfter), code, retryAfter);
     }
     if (status >= 500) {
       return ServerException(message.isEmpty ? 'Serverda nosozlik yuz berdi. Birozdan so‘ng qayta urinib ko‘ring.' : message);
     }
     return ApiException(message.isEmpty ? 'Xatolik yuz berdi ($status)' : message, statusCode: status, code: code, details: details);
   }
+}
+
+/// 429 javobidan kutish vaqti (soniya): `Retry-After` sarlavhasi va `error.retry_after` dan kattasi; yo'q bo'lsa null.
+int? retryAfterOf(Response<dynamic> res, [Object? bodyValue]) {
+  final header = int.tryParse(res.headers.value('retry-after')?.trim() ?? '') ?? 0;
+  final body = bodyValue is num ? bodyValue.ceil() : int.tryParse('${bodyValue ?? ''}') ?? 0;
+  final seconds = header > body ? header : body;
+  return seconds > 0 ? seconds : null;
 }
 
 /// Backend bilan aloqani konsol va logcatda chiroyli, to'liq ko'rsatuvchi interceptor.
@@ -291,7 +329,7 @@ class ApiLoggingInterceptor extends Interceptor {
 }
 
 /// Server daqiqasiga 100 ta so'rov chegarasi bor: 429 kelsa, GET so'rov
-/// `x-ratelimit-reset` (ko'pi bilan [maxWait]) kutib [maxRetries] martagacha qayta yuboriladi —
+/// `Retry-After` (yoki `x-ratelimit-reset`, ko'pi bilan [maxWait]) kutib [maxRetries] martagacha qayta yuboriladi —
 /// ma'lumot ko'p bo'lib sahifalar ko'payganda ham ro'yxat yarmida uzilib qolmaydi.
 class RateLimitRetryInterceptor extends Interceptor {
   RateLimitRetryInterceptor(this._dio);
@@ -306,7 +344,9 @@ class RateLimitRetryInterceptor extends Interceptor {
     final o = err.requestOptions;
     final retries = (o.extra[_retriesKey] as int?) ?? 0;
     if (err.response?.statusCode != 429 || o.method != 'GET' || retries >= maxRetries) return handler.next(err);
-    final reset = int.tryParse(err.response?.headers.value('x-ratelimit-reset') ?? '') ?? 2;
+    final reset = retryAfterOf(err.response!) ?? int.tryParse(err.response?.headers.value('x-ratelimit-reset') ?? '') ?? 2;
+    // Uzoq blok (masalan, daqiqalab) — kutib o'tirmaymiz, xato ekranga chiqadi va blok o'zi keyinroq qayta yuklaydi.
+    if (reset > maxWait.inSeconds) return handler.next(err);
     await Future<void>.delayed(Duration(seconds: reset.clamp(1, maxWait.inSeconds)));
     try {
       o.extra[_retriesKey] = retries + 1;

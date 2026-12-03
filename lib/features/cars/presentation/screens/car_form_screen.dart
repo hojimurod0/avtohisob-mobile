@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../auth/presentation/user_access.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -34,6 +35,7 @@ class CarFormScreen extends StatelessWidget {
           photos: context.read(),
           passportImages: context.read(),
         );
+        // Tahrirda olingan narxi o'qiladi (v3: xodim ham ko'radi; almashtirish — faqat egasi).
         if (car != null) cubit.loadPurchasePrice(car!);
         return cubit;
       },
@@ -54,6 +56,8 @@ class _CarFormView extends StatefulWidget {
 class _CarFormViewState extends State<_CarFormView> {
   late final TextEditingController _model;
   late final TextEditingController _year;
+  late final TextEditingController _color;
+  late final TextEditingController _mileage;
   late final TextEditingController _plate;
 
   /// Raqamsiz mashina (yangi mashinalar ko'pincha shunday keladi).
@@ -98,6 +102,8 @@ class _CarFormViewState extends State<_CarFormView> {
     final car = widget.car;
     _model = TextEditingController(text: car?.model ?? '');
     _year = TextEditingController(text: car?.year?.toString() ?? '');
+    _color = TextEditingController(text: car?.color ?? '');
+    _mileage = TextEditingController(text: car?.mileage?.toString() ?? '');
     final oldPlate = car?.plate ?? '';
     _noPlate = oldPlate.isNotEmpty && isSpecialPlate(oldPlate);
     _wasNoPlate = car?.id != null && isNoPlate(oldPlate);
@@ -122,7 +128,7 @@ class _CarFormViewState extends State<_CarFormView> {
 
   @override
   void dispose() {
-    for (final c in [_model, _year, _plate, _price, _purchase, _sellerName, _sellerPhone, _docNumber, _pinfl]) {
+    for (final c in [_model, _year, _color, _mileage, _plate, _price, _purchase, _sellerName, _sellerPhone, _docNumber, _pinfl]) {
       c.dispose();
     }
     // Saqlanmay yopilgan forma — olingan rasmlar telefonda qolib ketmasin.
@@ -212,6 +218,8 @@ class _CarFormViewState extends State<_CarFormView> {
         year: int.tryParse(_year.text.trim()),
         plate: _plateValue(),
         price: priceVal,
+        color: _color.text.trim(),
+        mileage: int.tryParse(_mileage.text.trim()),
         note: old?.note ?? '',
         sellerName: _sellerName.text.trim(),
         sellerPhone: formatPhoneNumber(_sellerPhone.text),
@@ -298,6 +306,37 @@ class _CarFormViewState extends State<_CarFormView> {
                           onChanged: (_) => _edited(CarField.year),
                         ),
                         const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: LabeledField(
+                                key: const ValueKey('car-color'),
+                                label: 'Rangi',
+                                controller: _color,
+                                hint: 'Masalan: oq',
+                                capitalize: true,
+                                maxLength: carColorMaxLength,
+                                errorText: err(CarField.color),
+                                onChanged: (_) => _edited(CarField.color),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: LabeledField(
+                                key: const ValueKey('car-mileage'),
+                                label: 'Probegi (km)',
+                                controller: _mileage,
+                                number: true,
+                                maxLength: 7,
+                                hint: 'Masalan: 85000',
+                                errorText: err(CarField.mileage),
+                                onChanged: (_) => _edited(CarField.mileage),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         LabeledField(
                           label: 'Narxi',
                           controller: _price,
@@ -313,13 +352,30 @@ class _CarFormViewState extends State<_CarFormView> {
                             final p = s.purchasePrice ?? 0;
                             if (!_purchaseEdited && p > 0) _purchase.text = formatMoneyPlain(p);
                           },
-                          child: LabeledField(
-                            label: 'Olingan narxi',
-                            controller: _purchase,
-                            money: true,
-                            hint: 'Masalan: 7 000 (ixtiyoriy)',
-                            helperText: 'Mashina necha pulga olingani — foyda shundan hisoblanadi',
-                            onChanged: (_) => _purchaseEdited = true,
+                          // Xodim tahrirda olingan narxini faqat hali kiritilmagan bo'lsa qo'ya oladi: almashtirish eski
+                          // yozuvni o'chiradi (`DELETE /expenses` — faqat egasi). Kiritilgan bo'lsa — faqat ko'radi.
+                          child: BlocSelector<CarFormCubit, CarFormState, int?>(
+                            selector: (s) => s.purchasePrice,
+                            builder: (context, loaded) {
+                              final staffEdit = widget.car != null && !context.isOwner;
+                              if (staffEdit && loaded == null) {
+                                return const _PurchaseNote(text: 'Olingan narxi yuklanmoqda…');
+                              }
+                              if (staffEdit && loaded! > 0) {
+                                return _PurchaseNote(
+                                  text: 'Olingan narxi: ${formatMoney(loaded)}',
+                                  note: 'O‘zgartirish — faqat salon egasi',
+                                );
+                              }
+                              return LabeledField(
+                                label: 'Olingan narxi',
+                                controller: _purchase,
+                                money: true,
+                                hint: 'Masalan: 7 000 (ixtiyoriy)',
+                                helperText: 'Mashina necha pulga olingani — foyda shundan hisoblanadi',
+                                onChanged: (_) => _purchaseEdited = true,
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -341,12 +397,21 @@ class _CarFormViewState extends State<_CarFormView> {
                           hint: '+998 90 123 45 67',
                         ),
                         const SizedBox(height: 16),
-                        // Pasport — sotuvdagi xaridor kabi: ID-karta raqami, JShShIR va (telefonda) oldi/orqa rasmi.
+                        // Pasport — sotuvdagi xaridor kabi: (telefonda) oldi/orqa rasmi, ostida ID.
                         Text(
                           'Pasport (ixtiyoriy)',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.muted),
                         ),
                         const SizedBox(height: 8),
+                        if (!kIsWeb) ...[
+                          PassportSidesRow(
+                            front: _passportFront,
+                            back: _passportBack,
+                            onCapture: _capturePassport,
+                            onRemove: _removePassport,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         PassportIdFields(
                           number: _docNumber,
                           pinfl: _pinfl,
@@ -355,15 +420,6 @@ class _CarFormViewState extends State<_CarFormView> {
                           onNumberChanged: (_) => setState(() {}),
                           onPinflChanged: (_) => setState(() {}),
                         ),
-                        if (!kIsWeb) ...[
-                          const SizedBox(height: 8),
-                          PassportSidesRow(
-                            front: _passportFront,
-                            back: _passportBack,
-                            onCapture: _capturePassport,
-                            onRemove: _removePassport,
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -381,6 +437,33 @@ class _CarFormViewState extends State<_CarFormView> {
             onPressed: _save,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Olingan narxi (xodim tahrirda o'zgartira olmaydi): qiymat va izoh.
+class _PurchaseNote extends StatelessWidget {
+  const _PurchaseNote({required this.text, this.note});
+
+  final String text;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: c.track, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          if (note != null) ...[
+            const SizedBox(height: 2),
+            Text(note!, style: TextStyle(fontSize: 12.5, color: c.muted)),
+          ],
+        ],
       ),
     );
   }

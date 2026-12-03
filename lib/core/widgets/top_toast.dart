@@ -97,8 +97,8 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
   Widget build(BuildContext context) {
     final c = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = widget.error ? const Color(0xFF9A3608) : c.card;
-    final fg = widget.error ? Colors.white : c.ink;
+    final bg = widget.error ? c.bad : c.card;
+    final fg = widget.error ? c.onBad : c.ink;
     final curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     return Positioned(
       left: 0,
@@ -132,7 +132,7 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
                           border: Border.all(color: widget.error ? Colors.transparent : c.line),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.14),
+                              color: c.shadow.withValues(alpha: isDark ? 0.5 : 0.14),
                               blurRadius: 22,
                               offset: const Offset(0, 8),
                             ),
@@ -142,7 +142,7 @@ class _ToastViewState extends State<_ToastView> with SingleTickerProviderStateMi
                           children: [
                             Icon(
                               widget.error ? Icons.error_outline_rounded : Icons.check_circle_rounded,
-                              color: widget.error ? Colors.white : c.accent,
+                              color: widget.error ? c.onBad : c.accent,
                               size: 22,
                             ),
                             const SizedBox(width: 10),

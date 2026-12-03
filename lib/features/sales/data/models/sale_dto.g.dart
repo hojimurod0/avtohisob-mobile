@@ -48,6 +48,12 @@ SaleDto _$SaleDtoFromJson(Map<String, dynamic> json) => SaleDto(
       ? const []
       : _scheduleFrom(json['schedule']),
   createdAt: dateOrNull(json['created_at']),
+  createdBy: json['created_by'] == null
+      ? ''
+      : createdByName(json['created_by']),
+  publicLink: json['public_link'] == null
+      ? ''
+      : _publicLinkToken(json['public_link']),
 );
 
 Map<String, dynamic> _$SaleRequestDtoToJson(SaleRequestDto instance) =>
@@ -80,6 +86,9 @@ PaymentDto _$PaymentDtoFromJson(Map<String, dynamic> json) => PaymentDto(
   isVoided: boolFrom(json['is_voided']),
   voidReason: strFrom(json['void_reason']),
   voidedAt: dateOrNull(json['voided_at']),
+  createdBy: json['created_by'] == null
+      ? ''
+      : createdByName(json['created_by']),
 );
 
 Map<String, dynamic> _$PaymentRequestDtoToJson(PaymentRequestDto instance) =>

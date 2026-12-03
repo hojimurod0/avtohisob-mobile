@@ -167,7 +167,7 @@ class _PaymentGroupTile extends StatelessWidget {
                   decoration: BoxDecoration(color: c.ok, borderRadius: BorderRadius.circular(10)),
                   child: Text(
                     '${group.count}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c.onOk),
                   ),
                 ),
               ),
@@ -300,7 +300,7 @@ class _PaymentSequenceSheet extends StatelessWidget {
                               decoration: BoxDecoration(color: c.ok, shape: BoxShape.circle),
                               child: Text(
                                 '${i + 1}',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c.onOk),
                               ),
                             ),
                             if (!last) Expanded(child: Container(width: 2, color: c.ok.withValues(alpha: 0.3))),

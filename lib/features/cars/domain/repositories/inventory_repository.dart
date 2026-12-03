@@ -1,3 +1,4 @@
+import '../../../../core/events/data_changes.dart';
 import '../entities/car.dart';
 
 /// Mashinalar ombori manbai.
@@ -7,11 +8,16 @@ import '../entities/car.dart';
 /// `core/di/injection.dart` da almashtiriladi, qolgan kod o'zgarmaydi.
 abstract interface class InventoryRepository {
   /// Ma'lumot o'zgarganda signal beradi (BLoC'lar qayta yuklaydi).
-  Stream<void> get changes;
+  /// Nima o'zgargani bilan (faqat ta'sirlangan mashina qayta o'qiladi).
+  Stream<DataChange> get changes;
 
   Future<List<Car>> getCars();
 
   Future<Car?> getCar(int id);
+
+  /// Bitta mashinani serverdan qayta o'qiydi (yozuvdan keyin). Mashina yo'q (o'chirilgan) — null;
+  /// o'qib bo'lmasa — xato (ro'yxat to'liq qayta yuklanadi).
+  Future<Car?> reloadCar(int id);
 
   Future<int> addCar(Car car);
 

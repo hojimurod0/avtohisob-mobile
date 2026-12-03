@@ -18,7 +18,7 @@ flutter test
 flutter run --dart-define-from-file=env/prod.json
 ```
 
-Server ko‘chsa yoki domenga o‘tsa, faqat `env/prod.json` o‘zgaradi va ilova qayta yig‘iladi. Manzilsiz yig‘ilgan ilova "Server manzili sozlanmagan" xabarini ko‘rsatadi.
+Server ko‘chsa yoki domenga o‘tsa, faqat `env/prod.json` o‘zgaradi va ilova qayta yig‘iladi. Manzilsiz yig‘ilgan ilova DEMO rejimda ishlaydi (ma’lumot faqat telefonda) — shuning uchun Android release yig‘ish `API_BASE_URL` bo‘sh bo‘lsa xato bilan to‘xtaydi (ataylab demo APK: `AVTOHISOB_ALLOW_DEMO=1`).
 
 Dizaynni brauzerda ko‘rish (serverga ulanmaydi, xotiradagi namuna ma’lumot):
 
@@ -102,7 +102,7 @@ Android:
 flutter build appbundle --release --dart-define-from-file=env/prod.json
 ```
 
-Imzolash kaliti: `android/key.properties` (git'ga kirmaydi).
+Imzolash kaliti: `android/key.properties` (git'ga kirmaydi). Fayl bo‘lmasa release yig‘ish xato bilan to‘xtaydi — debug kalit bilan imzolangan APK keyingi yangilanish ustidan o‘rnatilmaydi (ataylab: `AVTOHISOB_ALLOW_DEBUG_SIGNING=1`). Kalitni yo‘qotmang va zaxiralang: yo‘qolsa ilovani yangilab bo‘lmaydi.
 
 Veb:
 

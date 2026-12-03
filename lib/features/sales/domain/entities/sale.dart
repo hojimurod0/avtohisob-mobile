@@ -34,6 +34,8 @@ class Sale extends Equatable {
     this.isLegacy = false,
     this.customSchedule = const [],
     required this.createdAt,
+    this.createdByName = '',
+    this.publicLinkToken = '',
   });
 
   final int? id;
@@ -79,6 +81,12 @@ class Sale extends Equatable {
   final List<ScheduleRow> customSchedule;
 
   final DateTime createdAt;
+
+  /// Kim kiritgan (xodim yoki egasi ismi; eski yozuvlarda bo'sh) — egasi ko'radi.
+  final String createdByName;
+
+  /// Mijozga ochiq qarz havolasi tokeni (`<sayt>/q/<token>`); bo'sh — havola yo'q.
+  final String publicLinkToken;
 
   bool get hasCustomSchedule => isPlan && customSchedule.length == months && months > 0;
 
@@ -130,6 +138,8 @@ class Sale extends Equatable {
       isLegacy: isLegacy,
       customSchedule: customSchedule,
       createdAt: createdAt,
+      createdByName: createdByName,
+      publicLinkToken: publicLinkToken,
     );
   }
 
@@ -159,5 +169,7 @@ class Sale extends Equatable {
     isLegacy,
     customSchedule,
     createdAt,
+    createdByName,
+    publicLinkToken,
   ];
 }

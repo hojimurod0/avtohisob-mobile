@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvtoHisob — Maxfiylik siyosati</title>
+<style>
+  :root { --bg: #ffffff; --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --accent: #0f9d6b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1514; --ink: #e8efec; --muted: #9fb0aa; --line: #24302c; --accent: #34d399; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+  p, li { color: var(--ink); }
+  .muted { color: var(--muted); font-size: 14px; }
+  a { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<h1>AvtoHisob — Maxfiylik siyosati</h1>
+<p class="muted">Kuchga kirgan sana: [SANA] · Ilova: AvtoHisob (Android, iOS, veb)</p>
+
+<p>AvtoHisob — avtosalonlar (dilerlar) uchun ish dasturi: mashinalar ombori, sotuvlar, nasiya to'lovlari va
+qarzdorlar hisobi. Ilovadan faqat diler va uning xodimlari foydalanadi; akkauntlar diler tomonidan beriladi,
+ilovada o'zingiz ro'yxatdan o'tolmaysiz. Bu sahifa ilova qaysi ma'lumotlarni yig'ishi, nima uchun ishlatishi
+va qanday himoya qilishini tushuntiradi.</p>
+
+<p><b>Ma'lumotlar egasi va operatori:</b> [KOMPANIYA NOMI], [MANZIL]. Aloqa: [EMAIL], [TELEFON].</p>
+
+<h2>1. Qanday ma'lumotlar yig'iladi</h2>
+<table>
+  <tr><th>Ma'lumot</th><th>Kimniki</th><th>Nima uchun</th></tr>
+  <tr><td>Telefon raqami, ism, parol / PIN-kod</td><td>Diler va xodimlar</td><td>Akkauntga kirish. Parol serverda shifrlangan (hash) holda saqlanadi.</td></tr>
+  <tr><td>Ism-familiya, telefon raqami</td><td>Mashina xaridori</td><td>Sotuv shartnomasi, to'lov eslatmalari, qo'ng'iroq va SMS.</td></tr>
+  <tr><td>Pasport (ID-karta) raqami, JShShIR, pasport rasmi</td><td>Mashina xaridori</td><td>Sotuv shartnomasini rasmiylashtirish va xaridorni aniqlash.</td></tr>
+  <tr><td>Sotuv, narx, to'lovlar, qarz</td><td>Diler</td><td>Kassa, nasiya jadvali, kechikish hisobi.</td></tr>
+  <tr><td>Mashina ma'lumotlari, "kimdan olindi" (ism, telefon)</td><td>Diler / sotuvchi</td><td>Ombor hisobi.</td></tr>
+  <tr><td>Push-bildirishnoma tokeni</td><td>Qurilma</td><td>To'lov va kechikish haqida xabar yuborish.</td></tr>
+</table>
+<p>Ilova joylashuv, kontaktlar ro'yxati, reklama identifikatori va brauzer tarixini yig'maydi. Reklama va
+kuzatuv (tracking) yo'q.</p>
+
+<h2>2. Ruxsatlar</h2>
+<ul>
+  <li><b>Kamera va galereya</b> — faqat siz pasport rasmini olganingizda yoki tanlaganingizda.</li>
+  <li><b>Bildirishnomalar</b> — to'lov kuni va kechikish haqida eslatma.</li>
+  <li><b>Internet</b> — ma'lumotlar serverda saqlanadi.</li>
+</ul>
+
+<h2>3. Ma'lumotlar qayerda saqlanadi</h2>
+<ul>
+  <li>Asosiy ma'lumotlar dilerning serverida ([SERVER JOYLASHUVI, masalan: O'zbekiston]) saqlanadi.</li>
+  <li>Telefonda internetsiz ko'rish uchun qisqa nusxa (kesh) saqlanadi; kirish tokenlari qurilmaning himoyalangan
+    xotirasida (Android Keystore / iOS Keychain) turadi. Akkauntdan chiqilganda nusxa o'chiriladi.</li>
+  <li>Ilova va server o'rtasidagi aloqa HTTPS orqali shifrlanadi.</li>
+</ul>
+
+<h2>4. Uchinchi tomonlar</h2>
+<p>Ma'lumotlar sotilmaydi va reklama uchun berilmaydi. Faqat ilova ishlashi uchun zarur xizmatlardan foydalaniladi:</p>
+<ul>
+  <li><b>Google Firebase Cloud Messaging</b> — push-bildirishnomalar (qurilma tokeni va xabar matni).</li>
+  <li><b>Eskiz.uz</b> — diler SMS yuborganda: xaridor telefon raqami va SMS matni.</li>
+</ul>
+<p>Qonun talab qilgan hollarda (sud yoki vakolatli organ so'rovi) ma'lumot berilishi mumkin.</p>
+
+<h2>5. Saqlash muddati</h2>
+<p>Sotuv va to'lov ma'lumotlari diler bilan shartnoma amal qilgan davrda va buxgalteriya hamda soliq qonunchiligi
+talab qilgan muddat davomida saqlanadi. Diler xizmatdan voz kechsa, uning ma'lumotlari [MUDDAT, masalan: 90 kun]
+ichida o'chiriladi.</p>
+
+<h2>6. Sizning huquqlaringiz</h2>
+<p>O'zbekiston Respublikasining "Shaxsga doir ma'lumotlar to'g'risida"gi Qonuniga muvofiq siz o'zingiz haqidagi
+ma'lumotni ko'rish, tuzatish yoki o'chirishni so'rashingiz mumkin. Xaridorlar — sotuvni rasmiylashtirgan dilerga,
+xodimlar va dilerlar — [EMAIL] manziliga murojaat qiladi. Akkauntni o'chirish so'rovi 30 kun ichida bajariladi.</p>
+
+<h2>7. Bolalar</h2>
+<p>Ilova ishchi dastur bo'lib, 18 yoshdan kichiklar uchun mo'ljallanmagan.</p>
+
+<h2>8. O'zgarishlar</h2>
+<p>Siyosat o'zgarsa, shu sahifa yangilanadi va yuqoridagi sana o'zgaradi.</p>
+</main>
+</body>
+</html>

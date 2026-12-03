@@ -47,6 +47,13 @@ class AuthInterceptor extends Interceptor {
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final options = err.requestOptions;
+    // Xodim bloklangan (yoki salon yopilgan): refresh qilinmaydi — tokenlar bekor, sabab kirish sahifasida.
+    final denied = sessionDeniedReason(err.response?.statusCode, err.response?.data);
+    if (denied != null && !_isPublic(options)) {
+      await config.tokens.clear();
+      session.notifyExpired(denied);
+      return handler.next(err);
+    }
     final unauthorized = err.response?.statusCode == 401;
     if (!unauthorized || _isPublic(options) || options.extra[_retriedKey] == true) {
       return handler.next(err);
@@ -101,6 +108,23 @@ class AuthInterceptor extends Interceptor {
       return null;
     }
   }
+}
+
+/// Ishlab turgan sessiyani darhol yopadigan javob: `401/403 STAFF_BLOCKED`, `403 DEALERSHIP_BLOCKED` /
+/// `SUBSCRIPTION_EXPIRED`. Qaytaradi — foydalanuvchiga ko'rsatiladigan sabab, aks holda null.
+String? sessionDeniedReason(int? status, Object? body) {
+  if (status != 401 && status != 403) return null;
+  final error = body is Map ? body['error'] : null;
+  final code = error is Map ? error['code']?.toString() : null;
+  final isDenied = code == 'STAFF_BLOCKED' || (status == 403 && (code == 'DEALERSHIP_BLOCKED' || code == 'SUBSCRIPTION_EXPIRED'));
+  if (!isDenied) return null;
+  final message = body is Map ? body['message']?.toString().trim() ?? '' : '';
+  if (message.isNotEmpty) return message;
+  return switch (code) {
+    'STAFF_BLOCKED' => 'Hisobingiz bloklangan. Salon egasiga murojaat qiling',
+    'SUBSCRIPTION_EXPIRED' => 'Salon obunasi tugagan. Salon egasiga murojaat qiling',
+    _ => 'Salon bloklangan. Salon egasiga murojaat qiling',
+  };
 }
 
 class _RefreshUnavailable implements Exception {

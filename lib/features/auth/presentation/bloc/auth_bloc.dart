@@ -24,13 +24,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSessionExpired>(_onExpired);
     on<AuthSessionResumed>(_onResumed);
     on<AuthDealershipRenamed>(_onRenamed);
-    _expired = repository.sessionExpired.listen((_) => add(const AuthSessionExpired()));
+    _expired = repository.sessionExpired.listen((reason) => add(AuthSessionExpired(reason)));
   }
 
   final Login _login;
   final Logout _logout;
   final AuthRepository _repository;
-  late final StreamSubscription<void> _expired;
+  late final StreamSubscription<String?> _expired;
 
   Future<void> _onLogin(AuthLoginSubmitted event, Emitter<AuthState> emit) async {
     if (state.isSubmitting) return;
@@ -39,7 +39,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await _login(phone: event.phone, pin: event.pin);
       emit(AuthState(status: AuthStatus.authenticated, user: user));
     } on AppFailure catch (e) {
-      emit(state.copyWith(status: AuthStatus.unauthenticated, error: e.message, bumpError: true));
+      final wait = e.retryAfter;
+      emit(
+        state.copyWith(
+          status: AuthStatus.unauthenticated,
+          error: e.message,
+          bumpError: true,
+          retryAt: wait != null && wait > 0 ? DateTime.now().add(Duration(seconds: wait)) : null,
+          pinLocked: e.code == 'TOO_MANY_ATTEMPTS',
+        ),
+      );
     } catch (_) {
       emit(state.copyWith(status: AuthStatus.unauthenticated, error: 'Kirishda xatolik yuz berdi. Qayta urinib ko‘ring', bumpError: true));
     }
@@ -54,6 +63,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (!_repository.hasSession) return;
     final user = await _repository.savedUser() ?? const AppUser(id: 0, name: '', phone: '');
     emit(AuthState(status: AuthStatus.authenticated, user: user));
+    // Rol va salon nomi serverdan yangilanadi (egasi xodimni o'zgartirgan bo'lishi mumkin). Internet bo'lmasa — saqlangani qoladi.
+    final fresh = await _repository.currentUser();
+    if (fresh == null || !state.isAuthenticated || fresh == state.user) return;
+    emit(state.copyWith(user: fresh.dealershipName.isEmpty ? fresh.copyWith(dealershipName: user.dealershipName) : fresh));
   }
 
   Future<void> _onRenamed(AuthDealershipRenamed event, Emitter<AuthState> emit) async {
@@ -71,7 +84,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   void _onExpired(AuthSessionExpired event, Emitter<AuthState> emit) {
     if (!state.isAuthenticated) return;
-    emit(AuthState(error: 'Sessiya tugadi. Qaytadan kiring', errorId: state.errorId + 1));
+    emit(AuthState(error: event.reason ?? 'Sessiya tugadi. Qaytadan kiring', errorId: state.errorId + 1));
   }
 
   @override

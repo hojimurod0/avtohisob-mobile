@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,17 +36,43 @@ abstract final class OfflineCache {
     return _memory = <String, dynamic>{};
   }
 
+  static Timer? _flushTimer;
+
+  /// Faylga yozish bir necha so'rovdan keyin bir marta bajariladi (har bir javobda butun faylni qayta yozmaslik uchun).
+  static void _scheduleFlush() {
+    _flushTimer?.cancel();
+    _flushTimer = Timer(const Duration(seconds: 1), () async {
+      try {
+        final file = await _file();
+        await file?.writeAsString(jsonEncode(await _read()), flush: true);
+      } catch (e) {
+        debugPrint('Offline nusxa yozilmadi: $e');
+      }
+    });
+  }
+
   /// Muvaffaqiyatli javobni saqlaydi va "internet bor" holatiga qaytaradi.
   static Future<void> save(String key, List<Map<String, dynamic>> items) async {
     offlineSince.value = null;
-    final data = await _read();
-    data[key] = {'at': DateTime.now().toIso8601String(), 'items': items};
-    try {
-      final file = await _file();
-      await file?.writeAsString(jsonEncode(data), flush: true);
-    } catch (e) {
-      debugPrint('Offline nusxa yozilmadi: $e');
-    }
+    (await _read())[key] = {'at': DateTime.now().toIso8601String(), 'items': items};
+    _scheduleFlush();
+  }
+
+  /// Ixtiyoriy javobni (ro'yxat yoki obyekt) saqlaydi: xarajatlar, sozlamalar, to'lovlar va h.k.
+  static Future<void> saveRaw(String key, Object? data) async {
+    offlineSince.value = null;
+    (await _read())[key] = {'at': DateTime.now().toIso8601String(), 'raw': data};
+    _scheduleFlush();
+  }
+
+  /// [saveRaw] bilan saqlangan javob (bo'lmasa null). Topilsa — "internet yo'q" holati yoqiladi.
+  static Future<Object?> loadRaw(String key) async {
+    final entry = (await _read())[key];
+    if (entry is! Map || !entry.containsKey('raw')) return null;
+    final at = DateTime.tryParse('${entry['at']}');
+    final current = offlineSince.value;
+    if (at != null && (current == null || at.isBefore(current))) offlineSince.value = at;
+    return entry['raw'];
   }
 
   /// Saqlangan nusxa (bo'lmasa null). Topilsa — "internet yo'q" holati yoqiladi.
@@ -62,6 +89,7 @@ abstract final class OfflineCache {
 
   /// Tizimdan chiqishda: boshqa foydalanuvchi oldingi ma'lumotni ko'rmasin.
   static Future<void> clear() async {
+    _flushTimer?.cancel();
     _memory = <String, dynamic>{};
     offlineSince.value = null;
     try {

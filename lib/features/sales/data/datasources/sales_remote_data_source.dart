@@ -15,6 +15,12 @@ abstract interface class SalesRemoteDataSource {
 
   Future<void> cancelSale(int id, {required String reason});
 
+  /// `POST /sales/:id/public-link` — havola tokeni (bor bo'lsa — o'sha).
+  Future<String> createPublicLink(int saleId);
+
+  /// `DELETE /sales/:id/public-link` — eski token darhol ishlamaydi.
+  Future<void> revokePublicLink(int saleId);
+
 
   /// Pasport rasmini yuklaydi: oldi ([back] = false) yoki orqa tomoni. Server saqlagan manzilni qaytaradi.
   Future<String?> uploadPassportPhoto(int saleId, String filePath, {bool back = false});
@@ -56,6 +62,13 @@ class SalesRemoteDataSourceImpl implements SalesRemoteDataSource {
 
   @override
   Future<void> cancelSale(int id, {required String reason}) => _client.post(ApiEndpoints.saleCancel(id), body: {'reason': reason});
+
+  @override
+  Future<String> createPublicLink(int saleId) async =>
+      (ApiClient.extractMap(await _client.post(ApiEndpoints.salePublicLink(saleId)))['token'] ?? '').toString();
+
+  @override
+  Future<void> revokePublicLink(int saleId) => _client.delete(ApiEndpoints.salePublicLink(saleId));
 
 
   @override

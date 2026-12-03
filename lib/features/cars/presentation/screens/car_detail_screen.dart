@@ -28,6 +28,10 @@ import '../../../../core/utils/launchers.dart';
 import '../../../costs/domain/logic/costs.dart' show expensesStale;
 import '../../../costs/presentation/bloc/car_costs_cubit.dart';
 import '../../../costs/presentation/widgets/car_costs_card.dart';
+import '../../../auth/presentation/user_access.dart';
+import '../widgets/car_photos_section.dart';
+
+part 'car_detail_widgets.dart';
 
 /// Mashina: nomi, yili, davlat raqami. Omborda bo'lsa — "Sotish", sotilgan bo'lsa — kimga sotilgani.
 class CarDetailScreen extends StatelessWidget {
@@ -107,6 +111,9 @@ class _CarDetailView extends StatelessWidget {
     final c = context.colors;
     final car = context.select<InventoryBloc, Car?>((b) => b.state.carById(carId));
     final carSale = context.select<SalesBloc, Sale?>((b) => b.state.saleForCar(carId));
+    final carSaleClosed = context.select<SalesBloc, bool>(
+      (b) => carSale?.id != null && (b.state.summaries[carSale!.id]?.isClosed ?? false),
+    );
     if (car == null) {
       return const Scaffold(
         body: SafeArea(
@@ -116,6 +123,8 @@ class _CarDetailView extends StatelessWidget {
     }
     final sale = car.inStock ? null : carSale;
     final days = daysBetween(car.createdAt, today());
+    // Mashinani o'chirish — faqat egasiga.
+    final owner = context.isOwner;
     // Shimmer uchun taxminiy qatorlar soni.
     const skeletonRows = 4;
     return Scaffold(
@@ -130,7 +139,7 @@ class _CarDetailView extends StatelessWidget {
                   CarActionsMenu(
                     color: c.ink,
                     onEdit: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CarFormScreen(car: car))),
-                    onDelete: () => _delete(context, car),
+                    onDelete: owner ? () => _delete(context, car) : null,
                   ),
               ],
             ),
@@ -170,6 +179,10 @@ class _CarDetailView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              // Mashina rasmi hech qayerda qo'shilmaydi (egasining qarori) — borlari ko'rinadi,
+                              // rasm bo'lmasa bo'lim chiqmaydi.
+                              CarPhotosSection(carId: car.id!, canAdd: false),
+                              const SizedBox(height: 12),
                               // Ikki ixcham plitka: qachon keldi va necha kundan beri turibdi (yoki qachon sotildi).
                               Row(
                                 children: [
@@ -206,6 +219,8 @@ class _CarDetailView extends StatelessWidget {
                                 onEditIds: () => _editSellerIds(context, car),
                                 onCapture: (back) => _captureSellerPhoto(context, back),
                               ),
+                              const SizedBox(height: 10),
+                              _WhoBlock(car: car, sale: sale, closed: carSaleClosed),
                               if (sale != null) ...[
                                 const SizedBox(height: 10),
                                 _Person(
@@ -213,7 +228,7 @@ class _CarDetailView extends StatelessWidget {
                                   name: sale.buyerName,
                                   phone: sale.buyerPhone,
                                   passport: [
-                                    if (sale.passportNumber.isNotEmpty) 'Pasport: ${formatDocNumber(sale.passportNumber)}',
+                                    if (sale.passportNumber.isNotEmpty) 'ID: ${formatDocNumber(sale.passportNumber)}',
                                     if (sale.passportPinfl.isNotEmpty) 'JShShIR: ${sale.passportPinfl}',
                                   ].join('\n'),
                                 ),
@@ -233,7 +248,7 @@ class _CarDetailView extends StatelessWidget {
                           },
                           child: CarCostsCard(car: car, sale: sale),
                         ),
-                        if (car.inStock) ...[
+                        if (car.inStock && owner) ...[
                           const SizedBox(height: 18),
                           // O'chirish — kichik va e'tiborni tortmaydi (asosiy amal — "Sotish"). Uch nuqtada ham bor.
                           Center(
@@ -273,200 +288,6 @@ class _CarDetailView extends StatelessWidget {
                     ? null
                     : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContractScreen(saleId: sale.id!))),
               ),
-      ),
-    );
-  }
-}
-
-/// Tepadagi qora karta: nomi, holati, davlat raqami, yili va narxi.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.car});
-
-  final Car car;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: c.hero, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-                child: Icon(Icons.directions_car_rounded, size: 26, color: c.onHero),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      car.model,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: c.onHero, height: 1.2),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: car.inStock ? c.heroUp : Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        car.inStock ? 'Omborda' : 'Sotilgan',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: car.inStock ? c.hero : c.onHero,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (car.plate.isNotEmpty) PlateBadge(plate: car.plate),
-              if (car.year != null)
-                Text(
-                  '${car.year}-yil',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.heroMuted),
-                ),
-            ],
-          ),
-          if (car.price > 0) ...[
-            const SizedBox(height: 14),
-            Text('Narxi', style: TextStyle(fontSize: 12.5, color: c.heroMuted)),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                formatMoney(car.price),
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: c.onHero,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Kichik ma'lumot plitkasi: belgi, yorliq va qiymat.
-class _Stat extends StatelessWidget {
-  const _Stat({required this.icon, required this.label, required this.value, this.warn = false});
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  /// Uzoq turib qolgan mashina — qiymat ogohlantirish rangida.
-  final bool warn;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: warn ? c.warnInk : c.accent),
-          const SizedBox(height: 8),
-          Text(label, style: TextStyle(fontSize: 12.5, color: c.muted)),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: warn ? c.warnInk : c.ink),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Sotuvchi yoki xaridor: ismi, telefoni va bir bosishda qo'ng'iroq.
-class _Person extends StatelessWidget {
-  const _Person({required this.title, required this.name, required this.phone, this.passport = ''});
-
-  final String title;
-  final String name;
-  final String phone;
-
-  /// Hujjat qatorlari (pasport raqami, JShShIR); bo'sh — ko'rsatilmaydi.
-  final String passport;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.line),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: c.accentBg, borderRadius: BorderRadius.circular(12)),
-            child: Icon(Icons.person_outline_rounded, size: 22, color: c.accent),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TextStyle(fontSize: 12.5, color: c.muted)),
-                const SizedBox(height: 2),
-                Text(
-                  name.isEmpty ? '—' : name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.ink),
-                ),
-                if (phone.isNotEmpty) Text(formatPhoneNumber(phone), style: TextStyle(fontSize: 13.5, color: c.muted)),
-                if (passport.isNotEmpty) Text(passport, style: TextStyle(fontSize: 13.5, color: c.muted)),
-              ],
-            ),
-          ),
-          if (phone.isNotEmpty)
-            IconButton(
-              tooltip: 'Qo‘ng‘iroq',
-              onPressed: () => callPhone(context, phone),
-              style: IconButton.styleFrom(backgroundColor: c.accentBg, foregroundColor: c.accent),
-              icon: const Icon(Icons.phone_rounded, size: 20),
-            ),
-        ],
       ),
     );
   }

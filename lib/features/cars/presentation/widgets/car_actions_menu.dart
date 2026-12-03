@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-/// Mashina amallari (uch nuqta): faqat "Tahrirlash" va "O'chirish".
-/// Ro'yxatdagi kartada ham, mashina sahifasida ham bir xil — ixcham, belgili, kun/tun rejimiga mos.
+/// Mashina amallari (uch nuqta): "Tahrirlash" va "O'chirish"; ro'yxat kartasida ombordagi mashinaga "Sotish" ham
+/// (vebdagidek — menyuda "Sotish" tabi yo'q). Ro'yxatda ham, mashina sahifasida ham bir xil ko'rinish, kun/tun rejimiga mos.
 class CarActionsMenu extends StatelessWidget {
-  const CarActionsMenu({super.key, required this.onEdit, required this.onDelete, this.color});
+  const CarActionsMenu({super.key, required this.onEdit, this.onDelete, this.onSell, this.color});
 
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  /// Berilmasa (xodim) — "O'chirish" bandi yo'q.
+  final VoidCallback? onDelete;
+
+  /// Berilsa — birinchi band "Sotish" (mashina sahifasida katta tugma bor, u yerda berilmaydi).
+  final VoidCallback? onSell;
 
   /// Uch nuqta belgisi rangi (bo'lmasa — mavzudagi belgi rangi).
   final Color? color;
@@ -24,9 +28,13 @@ class CarActionsMenu extends StatelessWidget {
         children: [
           Icon(icon, size: 19, color: tint),
           const SizedBox(width: 10),
-          Text(
-            label,
-            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: tint == c.bad ? c.bad : c.ink),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: tint == c.bad ? c.bad : c.ink),
+            ),
           ),
         ],
       ),
@@ -47,8 +55,9 @@ class CarActionsMenu extends StatelessWidget {
       ),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
+        if (onSell case final sell?) item(sell, Icons.sell_outlined, 'Sotish', c.icon),
         item(onEdit, Icons.edit_outlined, 'Tahrirlash', c.icon),
-        item(onDelete, Icons.delete_outline_rounded, 'O‘chirish', c.bad),
+        if (onDelete case final delete?) item(delete, Icons.delete_outline_rounded, 'O‘chirish', c.bad),
       ],
     );
   }

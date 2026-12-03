@@ -22,10 +22,10 @@ void main() {
     expect(text, contains('Hurmatli Abror!'));
     expect(text, contains('Chevrolet Cobalt (01 A 123 BC)'));
     expect(text, contains('Sotuv sanasi: 18.10.2026'));
-    expect(text, contains('Mashina narxi: 140 000 000'));
-    expect(text, contains('Siz to‘ladingiz: 40 000 000'));
-    expect(text, contains('Qolgan qarz: 100 000 000'));
-    expect(text, contains('Muddat: 10 oy, har oy 10 000 000'));
+    expect(text, contains('Mashina narxi: \$140 000 000'));
+    expect(text, contains('Siz to‘ladingiz: \$40 000 000'));
+    expect(text, contains('Qolgan qarz: \$100 000 000'));
+    expect(text, contains('Muddat: 10 oy, har oy \$10 000 000'));
     expect(text, contains('1-to‘lov kuni: 18.11.2026'));
     expect(text, contains('Oxirgi to‘lov: 18.08.2027'));
     expect(text, endsWith('Avto Lux'));
@@ -40,7 +40,7 @@ void main() {
       paid: 180000000,
       remaining: 0,
     );
-    expect(text, contains('Mashina narxi: 180 000 000'));
+    expect(text, contains('Mashina narxi: \$180 000 000'));
     expect(text, contains('qarzingiz yo‘q'));
     expect(text, isNot(contains('Qolgan qarz')));
   });
@@ -56,7 +56,7 @@ void main() {
     );
     expect(text, contains('Hurmatli Sardor!'));
     expect(text, contains('37 kun kechikmoqda'));
-    expect(text, contains('Kechikkan summa: 20 000 000 (2 oylik)'));
-    expect(text, contains('Umumiy qolgan qarz: 60 000 000'));
+    expect(text, contains('Kechikkan summa: \$20 000 000 (2 oylik)'));
+    expect(text, contains('Umumiy qolgan qarz: \$60 000 000'));
   });
 }

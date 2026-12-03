@@ -81,4 +81,3 @@ void main() {
     expect(plan.todayAmount, 2000);
   });
 }
-
