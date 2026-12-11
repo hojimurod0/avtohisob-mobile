@@ -14,7 +14,8 @@ const SCENES = [
   { id: 'c3', pre: 0.3, post: 0.9 },
   { id: 'c4', pre: 0.3, post: 0.9 },
   { id: 'c5', pre: 0.3, post: 1.0 },
-  { id: 'm1', pre: 0.4, post: 1.0, extra: `&ph1=${mob('report')},${mob('cars')}&ph2=${mob('clients')},${mob('sell')}` },
+  { id: 'm1', pre: 0.4, post: 1.0, extra: `&ph1=${mob('cars')},${mob('report')},${mob('profit')}&ph2=${mob('clients')},${mob('contract')}` },
+  { id: 'a1', pre: 0.3, post: 1.0 },
   { id: 'o1', pre: 0.3, post: 2.8 },
 ];
 

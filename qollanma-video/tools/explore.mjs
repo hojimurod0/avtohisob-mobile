@@ -7,7 +7,7 @@ const mobile = process.argv[3] === 'mobile';
 mkdirSync(OUT, { recursive: true });
 const p = await launch(mobile ? { width: 390, height: 844, scale: 2, mobile: true, port: 9334 } : {});
 await p.addInit(CURSOR_JS);
-await p.goto('http://localhost:5190/');
+await p.goto((process.env.BASE || 'http://localhost:5191') + '/');
 await p.waitFor(`document.querySelector('input')`);
 await p.shot(`${OUT}/00-login.png`);
 await p.click({ sel: 'input', index: 0 });

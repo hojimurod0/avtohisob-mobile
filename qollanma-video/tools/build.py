@@ -44,11 +44,11 @@ def segment(frames_dir: Path, total: float, name: str, fade_in=True, fade_out=Tr
 
 
 # ---- 1) bo'laklar va vaqt chizig'i ----
-order = ['c1', 'c2', 'c3', 'c4', 'c5', 'demo', 'm1', 'o1']
+order = ['c1', 'c2', 'c3', 'c4', 'c5', 'demo', 'm1', 'a1', 'o1']
 timeline = []  # (bo'lak fayli, davomiylik)
 voice = []  # (sahna id, global boshlanish vaqti)
 t = 0.0
-demo_ids = [k for k in TEXT if k.startswith('d')]
+demo_ids = [k for k in TEXT if k.startswith('d') and k in marks]
 for name in order:
     if name == 'demo':
         total = max(m['end'] for m in marks.values()) + 0.4

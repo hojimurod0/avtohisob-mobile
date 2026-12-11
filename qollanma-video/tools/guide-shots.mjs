@@ -35,7 +35,7 @@ const INIT = `
 
 const p = await launch({ port: 9380, height: 1010 });
 await p.addInit(INIT);
-await p.goto('http://localhost:5190/');
+await p.goto((process.env.BASE || 'http://localhost:5191') + '/');
 await p.waitFor(`document.querySelector('input')`);
 await sleep(600);
 
