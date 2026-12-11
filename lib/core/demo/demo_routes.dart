@@ -161,6 +161,8 @@ extension _DemoRoutes on DemoAdapter {
       if (s == null) return _fail(404, 'Sotuv topilmadi');
       if (_str(body['reason']).trim().length < 3) return _fail(422, 'Bekor qilish sababini yozing');
       s['status'] = 'cancelled';
+      // M-1 (server kabi): qaytarilgan summa sotuvda saqlanadi.
+      if (body['refund_amount'] != null) s['refund_amount'] = body['refund_amount'];
       final c = _byId(_cars, _str(s['car_id']));
       if (c != null) c['status'] = 'stock';
       return _ok(_saleJson(s));

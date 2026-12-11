@@ -13,7 +13,7 @@ abstract interface class SalesRemoteDataSource {
   /// Sotuv: server mashinani "sold" qiladi va boshlang'ich/naqd to'lovni o'zi yozadi.
   Future<SaleDto> createSale(SaleRequestDto request);
 
-  Future<void> cancelSale(int id, {required String reason});
+  Future<void> cancelSale(int id, {required String reason, int? refundAmount});
 
   /// `POST /sales/:id/public-link` — havola tokeni (bor bo'lsa — o'sha).
   Future<String> createPublicLink(int saleId);
@@ -61,7 +61,10 @@ class SalesRemoteDataSourceImpl implements SalesRemoteDataSource {
   }
 
   @override
-  Future<void> cancelSale(int id, {required String reason}) => _client.post(ApiEndpoints.saleCancel(id), body: {'reason': reason});
+  Future<void> cancelSale(int id, {required String reason, int? refundAmount}) => _client.post(
+    ApiEndpoints.saleCancel(id),
+    body: {'reason': reason, 'refund_amount': ?refundAmount},
+  );
 
   @override
   Future<String> createPublicLink(int saleId) async =>

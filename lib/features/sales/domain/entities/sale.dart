@@ -7,6 +7,22 @@ enum SaleType { cash, plan }
 /// Qo'lda kiritilgan oylik reja qatori (backend `schedule`): oylar summasi teng bo'lmasligi mumkin.
 typedef ScheduleRow = ({DateTime dueDate, int amount});
 
+/// M-1: bekor qilingan sotuv (backend `cancel` bloki). To'lovlar tarixda qoladi; [refundAmount] — mijozga qaytarilgan
+/// (bekor qilingan kuni kassadan chiqim), [keptAmount] — ushlab qolingan (shu kuni daromad).
+/// Eski bekor qilishda (to'lovlari void) va avvalgi sotuvda [refundAmount] null.
+class SaleCancel extends Equatable {
+  const SaleCancel({this.refundAmount, this.refundDate, this.keptAmount = 0, this.reason = '', this.by = ''});
+
+  final int? refundAmount;
+  final DateTime? refundDate;
+  final int keptAmount;
+  final String reason;
+  final String by;
+
+  @override
+  List<Object?> get props => [refundAmount, refundDate, keptAmount, reason, by];
+}
+
 /// Sotuv shartnomasi. Shartlar sotuv paytida saqlanadi va keyin o'zgarmaydi.
 class Sale extends Equatable {
   const Sale({
@@ -36,6 +52,7 @@ class Sale extends Equatable {
     required this.createdAt,
     this.createdByName = '',
     this.publicLinkToken = '',
+    this.cancel,
   });
 
   final int? id;
@@ -88,6 +105,11 @@ class Sale extends Equatable {
   /// Mijozga ochiq qarz havolasi tokeni (`<sayt>/q/<token>`); bo'sh — havola yo'q.
   final String publicLinkToken;
 
+  /// M-1: faqat bekor qilingan sotuvda (null — faol yoki yopilgan).
+  final SaleCancel? cancel;
+
+  bool get isCancelled => cancel != null;
+
   bool get hasCustomSchedule => isPlan && customSchedule.length == months && months > 0;
 
   bool get isPlan => type == SaleType.plan;
@@ -98,8 +120,13 @@ class Sale extends Equatable {
 
   DateTime get firstDue => firstDueDate ?? addMonths(saleDate, 1);
 
-  /// N-oy to'lov sanasi (1 dan boshlab). Oy oxiri qisqa oylarda oxirgi kunga suriladi.
-  DateTime dueDate(int number) => hasCustomSchedule ? customSchedule[number - 1].dueDate : addMonths(firstDue, number - 1);
+  /// Shartnomaning oylik to'lov kuni (O-7, `paymentDayOf`): 31-sanadagi sotuvda 31 (fevralda 28/29).
+  int get paymentDay => paymentDayOf(saleDate, firstDueDate);
+
+  /// N-oy to'lov sanasi (1 dan boshlab): birinchi sana oyi + (N−1), to'lov kuni bilan, qisqa oyda oxirgi kun
+  /// (31.01 → 28.02, 31.03, 30.04 …; backend va veb bilan bir xil).
+  DateTime dueDate(int number) =>
+      hasCustomSchedule ? customSchedule[number - 1].dueDate : monthDayClamped(firstDue, number - 1, paymentDay);
 
   /// N-oy summasi (1 dan boshlab).
   int installmentAmount(int number) =>
@@ -140,6 +167,7 @@ class Sale extends Equatable {
       createdAt: createdAt,
       createdByName: createdByName,
       publicLinkToken: publicLinkToken,
+      cancel: cancel,
     );
   }
 
@@ -171,5 +199,6 @@ class Sale extends Equatable {
     createdAt,
     createdByName,
     publicLinkToken,
+    cancel,
   ];
 }

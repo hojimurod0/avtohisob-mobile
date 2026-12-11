@@ -77,7 +77,7 @@ class SellState extends Equatable {
   /// Foizsiz: qoldiq oylarga teng bo'linadi, yaxlitlash qoldig'i oxirgi oyga.
   PlanResult get plan => calculatePlan(price: price, downPayment: downPayment, months: months, ratePercent: 0, currency: currency);
 
-  List<PlannedPayment> get schedule => isPlan ? plannedSchedule(plan: plan, months: months, firstDue: firstDue) : const [];
+  List<PlannedPayment> get schedule => isPlan ? plannedSchedule(plan: plan, months: months, firstDue: firstDue, saleDate: saleDate) : const [];
 
   /// To'lov qadamidagi jonli xato (maydon ostida ko'rsatiladi).
   String? get termsError => price > 0 ? SellCar.validateTerms(draft) : null;

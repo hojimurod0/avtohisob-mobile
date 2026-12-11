@@ -80,15 +80,23 @@ class _ProfitViewState extends State<_ProfitView> {
     final cubit = context.read<ProfitCubit>();
     final state = context.watch<ProfitCubit>().state;
     final cars = context.watch<InventoryBloc>().state.cars;
-    final sales = context.watch<SalesBloc>().state.sales;
+    final salesState = context.watch<SalesBloc>().state;
+    final sales = salesState.sales;
+    final cancelled = salesState.cancelled;
     final carsById = {
       for (final car in cars)
         if (car.id != null) car.id!: car,
     };
     final period = state.period;
-    final summary = summarizeProfit(sales: sales, cars: carsById, expenses: state.expenses, period: period);
+    final summary = summarizeProfit(sales: sales, cars: carsById, expenses: state.expenses, period: period, cancelled: cancelled);
     final now = today();
-    final months = monthlyProfit(sales: sales, cars: carsById, expenses: state.expenses, months: chartMonths(period, now));
+    final months = monthlyProfit(
+      sales: sales,
+      cars: carsById,
+      expenses: state.expenses,
+      months: chartMonths(period, now),
+      cancelled: cancelled,
+    );
 
     return MultiBlocListener(
       listeners: [

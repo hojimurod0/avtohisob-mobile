@@ -104,11 +104,12 @@ void main() {
     repo = RemoteSalesRepository(remote: remote, changes: changes);
   });
 
-  test('bekor qilingan shartnoma va uning to‘lovlari ko‘rinmaydi', () async {
+  // M-1: bekor qilingan shartnoma ham keladi (`cancel` bilan) — SalesBloc uni alohida saqlaydi.
+  test('bekor qilingan shartnoma belgilanib keladi, faollar ro‘yxati undan tashqari', () async {
     final sales = await repo.getSales();
-    expect(sales.map((s) => s.id), [3, 1]); // yangi sana tepada
-    final payments = await repo.getPayments();
-    expect(payments.map((p) => p.saleId), [1, 3]);
+    expect(sales.map((s) => s.id), [3, 2, 1]); // yangi sana tepada
+    expect(sales.where((s) => !s.isCancelled).map((s) => s.id), [3, 1]);
+    expect(sales.singleWhere((s) => s.id == 2).isCancelled, isTrue);
   });
 
   test('sotuv: birinchi to‘lov alohida yuborilmaydi (server o‘zi yozadi)', () async {

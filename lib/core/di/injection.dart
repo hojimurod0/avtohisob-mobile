@@ -17,6 +17,7 @@ import '../../features/costs/data/repositories/remote_car_expenses_repository.da
 import '../../features/costs/domain/repositories/costs_repositories.dart';
 import '../../features/costs/domain/usecases/costs_usecases.dart';
 import '../../features/sales/data/datasources/sales_remote_data_source.dart';
+import '../../features/sales/data/sale_edit_api.dart';
 import '../../features/settings/data/datasources/settings_remote_data_source.dart';
 import '../../features/notifications/data/datasources/notifications_remote_data_source.dart';
 import '../../features/notifications/data/repositories/firebase_push_gateway.dart';
@@ -150,5 +151,6 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => ManageStaff(sl()))
     ..registerFactory(() => AttachPassportPhoto(sl(), sl()))
     ..registerFactory(() => UpdatePassportIds(sl()))
+    ..registerFactory(() => SaleEditApi(sl(), sl()))
     ..registerFactory(() => PassportPhotosPending(sl()));
 }

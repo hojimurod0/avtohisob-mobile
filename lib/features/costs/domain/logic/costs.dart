@@ -157,13 +157,17 @@ class ProfitPeriod extends Equatable {
 
 /// Davr bo'yicha foyda hisoboti.
 class ProfitSummary extends Equatable {
-  const ProfitSummary({required this.rows, this.legacyCount = 0});
+  const ProfitSummary({required this.rows, this.legacyCount = 0, this.cancelKept = 0});
 
   /// Shu davrda sotilgan (avvalgi emas) mashinalar, yangisi birinchi.
   final List<SaleProfit> rows;
 
   /// Avvalgi (tarixdan kiritilgan) shartnomalar — foydaga qo'shilmaydi.
   final int legacyCount;
+
+  /// M-1: davrda bekor qilingan sotuvlardan ushlab qolingan pul (bekor qilingan kuni) — sof foydaga qo'shiladi
+  /// (backend `cancel_kept`). Sotuv foydasiga ([profit]) kirmaydi.
+  final int cancelKept;
 
   Iterable<SaleProfit> get _counted => rows.where((r) => r.cost.known);
 
@@ -188,7 +192,7 @@ class ProfitSummary extends Equatable {
   int get profit => _sum(_counted.map((r) => r.profit!));
 
   @override
-  List<Object?> get props => [rows, legacyCount];
+  List<Object?> get props => [rows, legacyCount, cancelKept];
 }
 
 /// Davr hisoboti. [expenses] — mashina bo'yicha yuklangan xarajatlar (yo'q — hali yuklanmagan).
@@ -197,8 +201,10 @@ ProfitSummary summarizeProfit({
   required Map<int, Car> cars,
   required Map<int, List<CarExpense>> expenses,
   required ProfitPeriod period,
+  List<Sale> cancelled = const [],
 }) {
-  final inPeriod = sales.where((s) => period.contains(s.saleDate)).toList();
+  final inPeriod = sales.where((s) => period.contains(s.saleDate) && !s.isCancelled).toList();
+  final kept = cancelKeptIn(cancelled, period);
   final rows = [
     for (final s in inPeriod)
       if (!s.isLegacy)
@@ -208,7 +214,18 @@ ProfitSummary summarizeProfit({
           cost: carCostOf(car: cars[s.carId], expenses: expenses[s.carId]),
         ),
   ]..sort((a, b) => b.sale.saleDate.compareTo(a.sale.saleDate));
-  return ProfitSummary(rows: rows, legacyCount: inPeriod.length - rows.length);
+  return ProfitSummary(rows: rows, legacyCount: inPeriod.length - rows.length, cancelKept: kept);
+}
+
+/// M-1: [period] da bekor qilingan (qaytarish yozilgan) sotuvlardan ushlab qolingan pul.
+int cancelKeptIn(List<Sale> cancelled, ProfitPeriod period) {
+  var sum = 0;
+  for (final s in cancelled) {
+    final c = s.cancel;
+    if (c == null || c.refundAmount == null || c.refundDate == null || !period.contains(c.refundDate!)) continue;
+    sum += c.keptAmount;
+  }
+  return sum;
 }
 
 /// Diagramma ustuni: bir oy foydasi.
@@ -244,11 +261,13 @@ List<MonthProfit> monthlyProfit({
   required Map<int, Car> cars,
   required Map<int, List<CarExpense>> expenses,
   required List<ProfitPeriod> months,
+  List<Sale> cancelled = const [],
 }) => [
   for (final m in months)
     MonthProfit(
       year: m.year,
       month: m.month,
-      profit: summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: m).profit,
+      // M-1: ushlab qolingan pul shu oy foydasiga qo'shiladi.
+      profit: summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: m).profit + cancelKeptIn(cancelled, m),
     ),
 ];

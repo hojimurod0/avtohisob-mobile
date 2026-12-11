@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import './motion.dart';
@@ -122,28 +124,120 @@ class LazySliverList extends StatefulWidget {
   State<LazySliverList> createState() => _LazySliverListState();
 }
 
-class _LazySliverListState extends State<LazySliverList> {
-  late int _shown = widget.pageSize;
+class _LazySliverListState extends _LazyPagingState<LazySliverList> {
+  @override
+  int get itemCount => widget.itemCount;
+
+  @override
+  int get pageSize => widget.pageSize;
+
+  @override
+  Widget buildItems(BuildContext context, int count, IndexedWidgetBuilder itemBuilder) => ResponsiveSliverList(
+    itemCount: count,
+    spacing: widget.spacing,
+    tileHeight: widget.tileHeight,
+    itemBuilder: itemBuilder,
+  );
+
+  @override
+  Widget buildItem(BuildContext context, int index) => widget.itemBuilder(context, index);
+}
+
+/// [LazySliverList] ning katakcha (grid) varianti: xuddi shunday bo'lib-bo'lib ([pageSize] tadan) quriladi.
+///
+/// Ustunlar soni ekran eniga emas, sliverga tegadigan haqiqiy kenglikka qarab tanlanadi (yon menyu va
+/// chetdagi bo'shliqlar hisobga olinadi): har bir katakcha kamida [minTileWidth] enli bo'ladi, ko'pi bilan 3 ustun.
+/// Qidiruv yoki ko'rinish o'zgarganda boshidan boshlash uchun [key] ni almashtiring.
+class LazySliverGrid extends StatefulWidget {
+  const LazySliverGrid({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.pageSize = 30,
+    this.spacing = 12,
+    this.minTileWidth = 170,
+    this.childAspectRatio = 1,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final int pageSize;
+  final double spacing;
+  final double minTileWidth;
+
+  /// Katakcha eni / balandligi.
+  final double childAspectRatio;
+
+  @override
+  State<LazySliverGrid> createState() => _LazySliverGridState();
+}
+
+class _LazySliverGridState extends _LazyPagingState<LazySliverGrid> {
+  @override
+  int get itemCount => widget.itemCount;
+
+  @override
+  int get pageSize => widget.pageSize;
+
+  @override
+  Widget buildItems(BuildContext context, int count, IndexedWidgetBuilder itemBuilder) => SliverLayoutBuilder(
+    builder: (context, constraints) => SliverGrid.builder(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: gridColumns(constraints.crossAxisExtent, minTileWidth: widget.minTileWidth),
+        mainAxisSpacing: widget.spacing,
+        crossAxisSpacing: widget.spacing,
+        childAspectRatio: widget.childAspectRatio,
+      ),
+      itemCount: count,
+      itemBuilder: itemBuilder,
+    ),
+  );
+
+  @override
+  Widget buildItem(BuildContext context, int index) => widget.itemBuilder(context, index);
+}
+
+/// [LazySliverList] va [LazySliverGrid] uchun umumiy: nechta karta ko'rsatilishi, oxiriga yaqinlashganda
+/// keyingi bo'lakni qo'shish va faqat birinchi kartalarda kirish animatsiyasi.
+abstract class _LazyPagingState<T extends StatefulWidget> extends State<T> {
+  int get itemCount;
+  int get pageSize;
+
+  /// Ko'rsatiladigan [count] ta element uchun sliver (ro'yxat yoki katakcha).
+  Widget buildItems(BuildContext context, int count, IndexedWidgetBuilder itemBuilder);
+
+  /// Bitta karta (animatsiyasiz) — foydalanuvchi bergan builder.
+  Widget buildItem(BuildContext context, int index);
+
+  late int _shown = pageSize;
   bool _growing = false;
   bool _introDone = false;
+  Timer? _introTimer;
 
   @override
   void initState() {
     super.initState();
     // Birinchi kartalar chiqib bo'lgach, qayta quriladigan kartalar boshqa animatsiyasiz ko'rinadi.
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
+    // Ko'rinish yoki qidiruv almashsa eski ro'yxat yopiladi — taymer ham bekor qilinadi.
+    _introTimer = Timer(const Duration(milliseconds: 900), () {
       if (mounted) setState(() => _introDone = true);
     });
   }
 
+  @override
+  void dispose() {
+    _introTimer?.cancel();
+    super.dispose();
+  }
+
   /// Oxirgi ko'rsatilgan kartalardan biri qurilsa — foydalanuvchi oxiriga yetyapti: keyingi bo'lak qo'shiladi.
   void _maybeGrow(int index) {
-    if (_growing || _shown >= widget.itemCount || index < _shown - 5) return;
+    if (_growing || _shown >= itemCount || index < _shown - 5) return;
     _growing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
-        _shown += widget.pageSize;
+        _shown += pageSize;
         _growing = false;
       });
     });
@@ -151,19 +245,14 @@ class _LazySliverListState extends State<LazySliverList> {
 
   @override
   Widget build(BuildContext context) {
-    final count = widget.itemCount < _shown ? widget.itemCount : _shown;
-    final more = count < widget.itemCount;
+    final count = itemCount < _shown ? itemCount : _shown;
+    final more = count < itemCount;
     return SliverMainAxisGroup(
       slivers: [
-        ResponsiveSliverList(
-          itemCount: count,
-          spacing: widget.spacing,
-          tileHeight: widget.tileHeight,
-          itemBuilder: (context, i) {
-            _maybeGrow(i);
-            return FadeSlideIn(index: _introDone ? -1 : i, child: widget.itemBuilder(context, i));
-          },
-        ),
+        buildItems(context, count, (context, i) {
+          _maybeGrow(i);
+          return FadeSlideIn(index: _introDone ? -1 : i, child: buildItem(context, i));
+        }),
         if (more)
           const SliverToBoxAdapter(
             child: Padding(

@@ -54,6 +54,7 @@ SaleDto _$SaleDtoFromJson(Map<String, dynamic> json) => SaleDto(
   publicLink: json['public_link'] == null
       ? ''
       : _publicLinkToken(json['public_link']),
+  cancel: saleCancelFrom(json['cancel']),
 );
 
 Map<String, dynamic> _$SaleRequestDtoToJson(SaleRequestDto instance) =>

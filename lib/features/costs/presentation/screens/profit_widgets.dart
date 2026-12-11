@@ -71,7 +71,7 @@ class ProfitSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final net = summary.profit - overhead;
+    final net = summary.profit - overhead + summary.cancelKept;
     final loss = net < 0;
     return Panel(
       onTap: onTap,

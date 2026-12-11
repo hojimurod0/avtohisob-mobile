@@ -32,6 +32,7 @@ class SalesState extends Equatable {
   const SalesState({
     this.status = LoadStatus.loading,
     this.sales = const [],
+    this.cancelled = const [],
     this.payments = const {},
     this.summaries = const {},
     this.asOf,
@@ -42,14 +43,19 @@ class SalesState extends Equatable {
   final String? error;
 
   final LoadStatus status;
+  /// Faol va yopilgan sotuvlar (bekor qilinganlarsiz).
   final List<Sale> sales;
+
+  /// M-1: bekor qilingan sotuvlar — faqat ko'rish va kassa (to'lovlar tarixi, qaytarish) uchun;
+  /// qarz, kechikish va ro'yxatlarga kirmaydi. To'lovlari [payments] da.
+  final List<Sale> cancelled;
   final Map<int, List<Payment>> payments;
 
   /// Qarz, grafik va kechikish saqlanmaydi: har yuklashda to'lovlardan hisoblanadi.
   final Map<int, SaleSummary> summaries;
   final DateTime? asOf;
 
-  Sale? saleById(int id) => sales.where((s) => s.id == id).firstOrNull;
+  Sale? saleById(int id) => sales.where((s) => s.id == id).firstOrNull ?? cancelled.where((s) => s.id == id).firstOrNull;
 
   Sale? saleForCar(int carId) => sales.where((s) => s.carId == carId).firstOrNull;
 
@@ -91,7 +97,7 @@ class SalesState extends Equatable {
   int get totalRemainingDebt => summaries.values.fold(0, (sum, s) => sum + s.remaining);
 
   @override
-  List<Object?> get props => [status, sales, payments, summaries, asOf, error];
+  List<Object?> get props => [status, sales, cancelled, payments, summaries, asOf, error];
 }
 
 /// Yozuvdan keyin: faqat [change] dagi shartnomalar qayta o'qiladi (M-1).
@@ -151,18 +157,23 @@ class SalesBloc extends Bloc<SalesEvent, SalesState> {
     _retry?.cancel();
     try {
       final now = today();
-      final sales = await _repository.getSales();
+      final all = await _repository.getSales();
+      final sales = [for (final s in all) if (!s.isCancelled) s];
+      final cancelled = [for (final s in all) if (s.isCancelled) s];
       final grouped = <int, List<Payment>>{};
       for (final p in await _repository.getPayments()) {
         grouped.putIfAbsent(p.saleId, () => []).add(p);
       }
-      final summaries = {for (final s in sales) s.id!: summarizeSale(s, grouped[s.id] ?? const [], asOf: now)};
-      emit(SalesState(status: LoadStatus.ready, sales: sales, payments: grouped, summaries: summaries, asOf: now));
+      final summaries = {for (final s in all) s.id!: summarizeSale(s, grouped[s.id] ?? const [], asOf: now)};
+      emit(
+        SalesState(status: LoadStatus.ready, sales: sales, cancelled: cancelled, payments: grouped, summaries: summaries, asOf: now),
+      );
     } catch (e) {
       emit(
         SalesState(
           status: LoadStatus.failure,
           sales: state.sales,
+          cancelled: state.cancelled,
           payments: state.payments,
           summaries: state.summaries,
           asOf: state.asOf,
@@ -189,22 +200,25 @@ class SalesBloc extends Bloc<SalesEvent, SalesState> {
     final now = today();
     final payments = {...state.payments};
     final sales = [for (final s in state.sales) if (!ids.contains(s.id)) s];
+    final cancelled = [for (final s in state.cancelled) if (!ids.contains(s.id)) s];
     for (final MapEntry(key: id, value: r) in fresh.entries) {
       payments.remove(id);
       if (r.sale == null) continue;
-      sales.add(r.sale!);
+      (r.sale!.isCancelled ? cancelled : sales).add(r.sale!);
       if (r.payments.isNotEmpty) payments[id] = r.payments;
     }
     sales.sort((a, b) => b.saleDate.compareTo(a.saleDate));
     // Kun almashgan bo'lsa kechikishlar hammasida o'zgaradi — hammasi qayta hisoblanadi (tarmoqsiz).
     final sameDay = state.asOf == now;
     final summaries = {
-      for (final s in sales)
+      for (final s in [...sales, ...cancelled])
         s.id!: sameDay && !ids.contains(s.id) && state.summaries[s.id] != null
             ? state.summaries[s.id]!
             : summarizeSale(s, payments[s.id] ?? const [], asOf: now),
     };
-    emit(SalesState(status: LoadStatus.ready, sales: sales, payments: payments, summaries: summaries, asOf: now));
+    emit(
+      SalesState(status: LoadStatus.ready, sales: sales, cancelled: cancelled, payments: payments, summaries: summaries, asOf: now),
+    );
     return true;
   }
 

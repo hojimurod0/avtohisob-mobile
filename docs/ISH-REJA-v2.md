@@ -122,6 +122,8 @@ Diskda joy kam bo'lishi mumkin: har og'ir build oldidan `df -h /c` (kamida 3 GB 
 - Push qilinmaydi (remote yo'q) — foydalanuvchi GitHub manzilini bergandan keyin.
 
 ### 6-bosqich: Server va domen (foydalanuvchi server/domen ma'lumotini bergandan keyin)
+> **2026-12-09:** quyidagi rejaning bir qismi eskirgan (`release/server.env.template`, `frontend/vercel.json`,
+> `frontend/deploy/nginx.conf` endi yo'q yoki ishlatilmaydi). Server bajarilgan; deploy/zaxira — faqat `backend/DEPLOY.md`.
 - `backend/DEPLOY.md` bo'yicha: Node 22, PostgreSQL, nginx + HTTPS (certbot), pm2, `.env` (`release/server.env.template` + admin o'zgaruvchilari), migratsiya, zaxira cron (baza + rasmlar, server tashqarisiga), birinchi admin kirishi.
 - Domen: `frontend/vercel.json`, `frontend/deploy/nginx.conf` (`server_name`), `env/prod.json` (`API_BASE_URL=https://<domen>/api/v1`, `WEB_URL=https://<domen>`).
 - APK/AAB: `flutter build apk --release --dart-define-from-file=env/prod.json` (diskda ≥4 GB joy), `release/` ga nusxa; haqiqiy telefonda sinov.

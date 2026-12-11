@@ -256,6 +256,30 @@ class _MoneyCard extends StatelessWidget {
               ),
             ),
           ],
+          // M-2: boshlang'ich to'lov qisman olingan — qoldiqqa kiradi, kechikkan emas (backend va veb bilan bir xil).
+          if (summary.downShortfall > 0) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.warnBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: c.warnInk.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.timelapse_rounded, size: 20, color: c.warnInk),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Boshlang‘ich to‘lov qisman · qoldig‘i ${formatSom(summary.downShortfall)}',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.warnInk),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

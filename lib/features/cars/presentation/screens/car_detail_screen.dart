@@ -35,9 +35,12 @@ part 'car_detail_widgets.dart';
 
 /// Mashina: nomi, yili, davlat raqami. Omborda bo'lsa — "Sotish", sotilgan bo'lsa — kimga sotilgani.
 class CarDetailScreen extends StatelessWidget {
-  const CarDetailScreen({super.key, required this.carId});
+  const CarDetailScreen({super.key, required this.carId, this.heroTag});
 
   final int carId;
+
+  /// Ro'yxatdagi kartaning Hero tegi — berilsa, shu kartadan uchib kelgandek ochiladi.
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +72,7 @@ class CarDetailScreen extends StatelessWidget {
           onSuccess: (context, action) {
             if (action.result == CarDetailCubit.deleted) Navigator.pop(context);
           },
-          child: _CarDetailView(carId: carId),
+          child: _CarDetailView(carId: carId, heroTag: heroTag),
         ),
       ),
     );
@@ -77,9 +80,10 @@ class CarDetailScreen extends StatelessWidget {
 }
 
 class _CarDetailView extends StatelessWidget {
-  const _CarDetailView({required this.carId});
+  const _CarDetailView({required this.carId, this.heroTag});
 
   final int carId;
+  final Object? heroTag;
 
   Future<void> _editSellerIds(BuildContext context, Car car) async {
     final cubit = context.read<CarDetailCubit>();
@@ -181,7 +185,7 @@ class _CarDetailView extends StatelessWidget {
                             children: [
                               // Mashina rasmi hech qayerda qo'shilmaydi (egasining qarori) — borlari ko'rinadi,
                               // rasm bo'lmasa bo'lim chiqmaydi.
-                              CarPhotosSection(carId: car.id!, canAdd: false),
+                              CarPhotosSection(carId: car.id!, canAdd: false, heroTag: heroTag, coverPhotoId: car.coverPhotoId),
                               const SizedBox(height: 12),
                               // Ikki ixcham plitka: qachon keldi va necha kundan beri turibdi (yoki qachon sotildi).
                               Row(

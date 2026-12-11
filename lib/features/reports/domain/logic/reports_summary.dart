@@ -40,6 +40,7 @@ ReportsSummaryData buildReportsSummary({
   required int overdueCount,
   required ReportsTab tab,
   DateTime? now,
+  List<Sale> cancelled = const [],
 }) {
   final current = now ?? today();
   final months = chartMonths(ProfitPeriod.monthOf(current), current);
@@ -55,6 +56,17 @@ ReportsSummaryData buildReportsSummary({
       for (final p in paymentsOf(x.id ?? -1))
         if (!p.isVoided) (p.date, p.effectiveAmount),
   ];
+  // M-1: bekor qilingan sotuvlar — to'lovlari o'z sanasida kassada, mijozga qaytarilgani bekor qilingan kuni chiqim
+  // (eski bekor qilishda to'lovlar void, qaytarish yo'q — hech narsa qo'shilmaydi).
+  for (final x in cancelled) {
+    if (x.isLegacy) continue;
+    final target = x.isPlan ? planItems : cashItems;
+    for (final p in paymentsOf(x.id ?? -1)) {
+      if (!p.isVoided) target.add((p.date, p.effectiveAmount));
+    }
+    final c = x.cancel;
+    if (c != null && c.refundAmount != null && c.refundAmount! > 0 && c.refundDate != null) target.add((c.refundDate!, -c.refundAmount!));
+  }
 
   int sum(Iterable<(DateTime, int)> items, [bool Function(DateTime)? where]) =>
       items.where((e) => where == null || where(e.$1)).fold(0, (a, e) => a + e.$2);

@@ -186,6 +186,11 @@ Taxmin: 1 salon ≈ 1 egasi + 2–3 xodim → foydalanuvchi soni / 3 ≈ salonla
 
 ### 15.1 Deploy yo'llari — uchtasi bir-biriga zid (OPS-01)
 
+> **Holat (2026-12-09): hal qilindi.** Tanlangan yo'l — A (PM2 + `production` CI + cheklangan kalit + `avtohisob-ci-gate`),
+> zaxira — `scripts/backup/db-backup.sh` (GPG) + `scripts/ops/install-ops.sh`. Vercel workflow/`vercel.json` olib tashlangan,
+> B yo'li (`release/server`, paket) lokal `release/ESKIRGAN-systemd-paket/` ga ko'chirilib ESKIRGAN deb belgilangan.
+> Yagona manba: `backend/DEPLOY.md`. Quyidagi jadval audit vaqtidagi holat.
+
 | | A: `backend/DEPLOY.md` + backend CI | B: `release/server/*` (`SERVERGA-CHIQARISH.md`) | C: veb CI |
 |---|---|---|---|
 | Kod serverga | `git fetch/reset --hard origin/production` serverda | `paket-yasash.ps1` → `backend.tar.gz` → `yangilash.sh` | Vercel `--prod` |

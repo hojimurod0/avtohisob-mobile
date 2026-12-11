@@ -16,7 +16,10 @@ class _ClientCard extends StatelessWidget {
     // Yili, rangi, probegi: "2020-yil · Oq · 85 000 km" (borlari).
     final carDetails = [car?.details ?? '', car?.color ?? '', car?.mileageText ?? ''].where((s) => s.isNotEmpty).join(' · ');
 
-    final (String statusText, Color statusBg, Color statusInk) = summary.isClosed
+    // M-1: bekor qilingan sotuvda qarz va kechikish yo'q.
+    final (String statusText, Color statusBg, Color statusInk) = sale.isCancelled
+        ? ('Bekor qilingan', c.badBg, c.bad)
+        : summary.isClosed
         ? ('To‘liq yopilgan', c.okBg, c.okInk)
         : summary.isOverdue
         ? ('Kechikkan', c.badBg, c.bad)

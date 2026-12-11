@@ -38,8 +38,6 @@ class RemoteSalesRepository implements SalesRepository {
   final SharedLoad<List<Sale>> _salesLoad;
   final SharedLoad<List<Payment>> _paymentsLoad;
 
-  /// Bekor qilingan shartnomalar ro'yxatda ko'rinmaydi (mashina omborga qaytgan).
-  Set<int> _cancelled = const {};
   List<Sale> _lastSales = const [];
   List<Payment> _lastPayments = const [];
 
@@ -53,13 +51,11 @@ class RemoteSalesRepository implements SalesRepository {
     try {
       return await guardApi(() async {
         final all = await _remote.getSales();
-        _cancelled = {
-          for (final s in all)
-            if (s.isCancelled) s.id,
-        };
         final local = await _passports.all();
         final active = all.where((s) => !s.isCancelled).toList();
-        final sales = active.map((s) => _withLocalPassport(s.toEntity(), local)).toList()..sort((a, b) => b.saleDate.compareTo(a.saleDate));
+        // M-1: bekor qilinganlar ham qaytadi (`Sale.cancel` bilan) — SalesBloc ularni alohida saqlaydi
+        // (ko'rish, kassa tarixi, qaytarish). Ro'yxat, qarz va kechikishga kirmaydi.
+        final sales = all.map((s) => _withLocalPassport(s.toEntity(), local)).toList()..sort((a, b) => b.saleDate.compareTo(a.saleDate));
         _lastSales = sales;
         // Serverga hali yetib bormagan rasmlar orqa fonda qayta yuboriladi (masalan, backend yangilangach).
         _retryUploads(active, local);
@@ -82,7 +78,8 @@ class RemoteSalesRepository implements SalesRepository {
     }
   }
 
-  /// Hamma to'lovlar bitta so'rovda (sahifalab), bekor qilingan shartnomalarniki tashlanadi.
+  /// Hamma to'lovlar bitta so'rovda (sahifalab). M-1: bekor qilingan shartnomalarniki ham (kassa tarixi;
+  /// eski bekor qilishda ular void).
   @override
   Future<List<Payment>> getPayments() => _paymentsLoad.run(_loadPayments);
 
@@ -91,7 +88,7 @@ class RemoteSalesRepository implements SalesRepository {
       return await guardApi(() async {
         final to = today().add(const Duration(days: 1));
         final list = await _remote.getAllPayments(from: '2000-01-01', to: apiDate(to));
-        final payments = list.where((p) => !_cancelled.contains(p.saleId)).map((p) => p.toEntity()).toList();
+        final payments = list.map((p) => p.toEntity()).toList();
         _lastPayments = payments;
         _rememberPayments(payments);
         return payments;
@@ -125,11 +122,6 @@ class RemoteSalesRepository implements SalesRepository {
     try {
       dto = await _remote.getSale(id);
     } on NotFoundException {
-      _lastSales = [for (final s in _lastSales) if (s.id != id) s];
-      return gone;
-    }
-    if (dto.isCancelled) {
-      _cancelled = {..._cancelled, id};
       _lastSales = [for (final s in _lastSales) if (s.id != id) s];
       return gone;
     }
@@ -321,8 +313,8 @@ class RemoteSalesRepository implements SalesRepository {
   }
 
   @override
-  Future<void> cancelSale(int saleId) => guardApi(() async {
-    await _remote.cancelSale(saleId, reason: 'Sotuv bekor qilindi');
+  Future<void> cancelSale(int saleId, {int? refundAmount, String reason = 'Sotuv bekor qilindi'}) => guardApi(() async {
+    await _remote.cancelSale(saleId, reason: reason, refundAmount: refundAmount);
     _changes.notify();
   });
 

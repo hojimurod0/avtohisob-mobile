@@ -149,29 +149,27 @@ void main() {
       // Faqat amalda olingan 1000 USD kassaga tushgan
       final payments = [Payment(id: 1, saleId: 4, date: DateTime(2026, 1, 1), amount: 1000, kind: PaymentKind.down, currency: 'USD')];
 
-      // Sotuv kuni qoldiq hali kechikkan emas
+      // M-2: boshlang'ich qoldig'i "qisman" — qoldiqqa kiradi, lekin hech qachon kechikkan emas.
       final sameDay = summarizeSale(sale, payments, asOf: DateTime(2026, 1, 1));
       expect(sameDay.overdueAmount, 0);
-      expect(sameDay.downShortfallOverdue, false);
 
-      // Sotuv kunidan keyin qoldiq kechikkan (backend va veb bilan bir xil), kechikish sotuv kunidan sanaladi
       final before = summarizeSale(sale, payments, asOf: DateTime(2026, 1, 5));
       expect(before.total, 10000);
       expect(before.paid, 1000);
       expect(before.remaining, 9000); // 7000 grafik + 2000 boshlang'ich qoldig'i
       expect(before.downShortfall, 2000);
-      expect(before.overdueAmount, 2000);
-      expect(before.downShortfallOverdue, true);
-      expect(before.overdueDays, 4);
+      expect(before.overdueAmount, 0);
+      expect(before.isOverdue, false);
+      expect(before.overdueDays, 0);
 
-      // Birinchi oylik to'lov kuni ham o'tdi: 2000 qoldiq + 700 (1-oy) kechikkan
+      // Birinchi oylik to'lov kuni o'tdi: faqat 1-oy (700) kechikkan, 4 kun — qoldiq kirmaydi
       final after = summarizeSale(sale, payments, asOf: DateTime(2026, 2, 5));
-      expect(after.downShortfallOverdue, true);
-      expect(after.overdueAmount, 2700);
-      expect(after.overdueDays, 35);
+      expect(after.overdueAmount, 700);
+      expect(after.overdueDays, 4);
+      expect(after.downShortfall, 2000);
     });
 
-    test('To‘lov taqsimoti avvalgi to‘lovlar yopgan qoldiqni qayta ko‘rsatmaydi', () {
+    test('Oylik pul avval oylarni yopadi; boshlang‘ich qoldig‘i oxirida va kechikkan emas', () {
       final sale = Sale(
         id: 5,
         carId: 14,
@@ -191,26 +189,25 @@ void main() {
       final payments = [
         Payment(id: 1, saleId: 5, date: DateTime(2026, 9, 1), amount: 20000000, kind: PaymentKind.down),
         Payment(id: 2, saleId: 5, date: DateTime(2026, 9, 5), amount: 10000000, kind: PaymentKind.installment),
+        // Qo'shimcha boshlang'ich to'lov qoldiqning 10 mln ini yopadi
+        Payment(id: 3, saleId: 5, date: DateTime(2026, 9, 6), amount: 10000000, kind: PaymentKind.down),
       ];
       final summary = summarizeSale(sale, payments, asOf: DateTime(2026, 9, 10));
       expect(summary.downShortfall, 5000000);
+      expect(summary.schedule.first.covered, 10000000); // oylik pul 1-oyga
+      expect(summary.isOverdue, false);
 
       final allocations = previewPaymentDistribution(sale: sale, summary: summary, paymentAmount: 10000000);
-      expect(allocations.length, 2);
-      expect(allocations[0].label, 'Boshlang‘ich to‘lov qoldig‘i');
-      expect(allocations[0].amount, 5000000);
-      expect(allocations[0].isFullyCovered, true);
-      expect(allocations[0].isOverdue, true); // sotuv kuni (1-sentabr) o'tgan
-      expect(allocations[1].label, contains('1-oy to‘lovi'));
-      expect(allocations[1].amount, 5000000);
+      expect(allocations.length, 1);
+      expect(allocations[0].label, contains('2-oy to‘lovi'));
+      expect(allocations[0].amount, 10000000);
 
-      // Ko'rsatilgan taqsimot haqiqiy hisob bilan bir xil
-      final afterPay = summarizeSale(sale, [
-        ...payments,
-        Payment(id: 3, saleId: 5, date: DateTime(2026, 9, 10), amount: 10000000, kind: PaymentKind.installment),
-      ], asOf: DateTime(2026, 9, 10));
-      expect(afterPay.downShortfall, 0);
-      expect(afterPay.schedule.first.covered, 5000000);
+      // Barcha oylarni yopadigan summa — qoldiq oxirida, kechikkan emas
+      final all = previewPaymentDistribution(sale: sale, summary: summary, paymentAmount: 95000000);
+      expect(all.last.label, 'Boshlang‘ich to‘lov qoldig‘i');
+      expect(all.last.amount, 5000000);
+      expect(all.last.isOverdue, false);
+      expect(all.last.isFullyCovered, true);
     });
   });
 
@@ -288,7 +285,7 @@ void main() {
       expect(plan.monthly, 604); // 14500 ~/ 24 = 604
       expect(plan.lastMonthly, 608); // 14500 - (604 * 23) = 608
 
-      final schedule = plannedSchedule(plan: plan, months: 24, firstDue: DateTime(2026, 3, 1));
+      final schedule = plannedSchedule(plan: plan, months: 24, firstDue: DateTime(2026, 3, 1), saleDate: DateTime(2026, 2, 1));
       final totalFromSchedule = schedule.fold(0, (sum, p) => sum + p.amount);
       expect(totalFromSchedule, 14500);
       expect(schedule.last.balanceAfter, 0);

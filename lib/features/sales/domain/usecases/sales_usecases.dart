@@ -281,10 +281,11 @@ class CancelSale {
   final SalesRepository _sales;
   final PhotoRepository _photos;
 
-  Future<void> call(int saleId) async {
+  Future<void> call(int saleId, {int? refundAmount, String reason = 'Sotuv bekor qilindi'}) async {
     final sale = await _sales.getSale(saleId);
     if (sale == null) return;
-    await _sales.cancelSale(saleId);
+    // Avvalgi sotuv — tuzatish (O-1): qaytarish summasi yuborilmaydi.
+    await _sales.cancelSale(saleId, refundAmount: sale.isLegacy ? null : refundAmount, reason: reason);
     await _photos.delete(sale.passportPhoto);
     await _photos.delete(sale.passportPhotoBack);
   }

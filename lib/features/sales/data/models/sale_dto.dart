@@ -55,6 +55,7 @@ class SaleDto {
     this.createdAt,
     this.createdBy = '',
     this.publicLink = '',
+    this.cancel,
   });
 
   @JsonKey(fromJson: intFrom)
@@ -117,6 +118,10 @@ class SaleDto {
   @JsonKey(fromJson: _publicLinkToken)
   final String publicLink;
 
+  /// M-1: `cancel: {refund_amount, refund_date, kept_amount, reason, by} | null` — faqat bekor qilinganda.
+  @JsonKey(fromJson: saleCancelFrom)
+  final SaleCancel? cancel;
+
   factory SaleDto.fromJson(Map<String, dynamic> json) => _$SaleDtoFromJson(json);
 
   bool get isCancelled => status.toLowerCase() == 'cancelled';
@@ -150,12 +155,27 @@ class SaleDto {
       createdAt: createdAt ?? date,
       createdByName: createdBy,
       publicLinkToken: publicLink,
+      // Eski server `cancel` yubormasa ham bekor qilingan holat saqlanadi (summa noma'lum).
+      cancel: cancel ?? (isCancelled ? const SaleCancel() : null),
     );
   }
 }
 
 /// `{id, name}` dan ism; null yoki boshqa shakl — bo'sh.
 String createdByName(Object? v) => v is Map ? strFrom(v['name']).trim() : '';
+
+/// `cancel` bloki; null yoki boshqa shakl — null.
+SaleCancel? saleCancelFrom(Object? v) {
+  if (v is! Map) return null;
+  final refund = v['refund_amount'];
+  return SaleCancel(
+    refundAmount: refund == null ? null : intFrom(refund),
+    refundDate: dateOrNull(v['refund_date']),
+    keptAmount: intFrom(v['kept_amount']),
+    reason: strFrom(v['reason']).trim(),
+    by: strFrom(v['by']).trim(),
+  );
+}
 
 String _publicLinkToken(Object? v) => v is Map ? strFrom(v['token']).trim() : '';
 

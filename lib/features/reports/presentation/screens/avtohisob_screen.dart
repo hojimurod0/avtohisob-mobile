@@ -33,6 +33,7 @@ class _AvtoHisobScreenState extends State<AvtoHisobScreen> {
       overdueAmount: s.overdueTotal,
       overdueCount: s.overdue.length,
       tab: _tab,
+      cancelled: s.cancelled,
     );
 
     final tiles = <Widget>[

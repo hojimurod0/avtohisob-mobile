@@ -75,8 +75,11 @@ Eski `sync/import` moduli audit natijasida **olib tashlandi**: u qoidalarni chet
 - **Egasi (`owner`)** — hammasini qiladi.
 - **Xodim (`staff`):**
   - qila oladi: mashinalar va mijozlarni ko'rish, mashina olish va sotish, to'lov qabul qilish;
-  - qila olmaydi: hisobot, foyda, umumiy xarajatlar, zaxira, avvalgi mashinalarni ko'rish, mashinaning olingan narxi, sotuvni yoki to'lovni bekor qilish, mashinani o'chirish, sozlamalar, xodimlar.
-  - Bular kodda `RolesGuard`, `@Roles('owner')` va `staff-response.interceptor` bilan ta'minlangan. Interceptor xodimga ketadigan javobdan narx va foyda maydonlarini olib tashlaydi.
+  - ko'radi: har bir mashinaning olingan narxi, xarajatlari va shu sotuvning foydasi (egasining qarori, 2026-12-10: xodim sotadi, shuning uchun narxni bilishi kerak);
+  - qila olmaydi: salonning umumiy hisobotlari (davr foydasi, kassa, umumiy xarajatlar), zaxira, avvalgi mashinalarni ko'rish, sotuvni yoki to'lovni bekor qilish, mashinani o'chirish, sozlamalar, xodimlar.
+  - Bular kodda `RolesGuard`, `@OwnerOnly()` va `staff-response.interceptor` bilan ta'minlangan. Interceptor xodimga ketadigan javobdan faqat salon bo'yicha umumiy ko'rsatkichlarni (`STAFF_HIDDEN_KEYS`: sof foyda, umumiy xarajat va h.k.) olib tashlaydi.
+
+**Obuna tugashi (egasining qarori, 2026-12-10):** tugashidan oldin egaga ogohlantirish chiqadi; muddat o'tgach salon yopiladi (403 `SUBSCRIPTION_EXPIRED`, ma'lumot saqlanadi); diler bog'langach super-admin obunani uzaytirib ochadi.
   - Taqiqlangan joyga xodim kirmoqchi bo'lsa — 403 `FORBIDDEN_FOR_STAFF`.
 
 **Throttle (so'rovlar soni chegarasi):**
@@ -120,7 +123,7 @@ Eski `sync/import` moduli audit natijasida **olib tashlandi**: u qoidalarni chet
 - `index.html` — asosiy ilova va `/admin` (admin alohida lazy chunk, kerak bo'lganda yuklanadi).
 - `q.html` — mijozning ochiq qarz sahifasi (`src/public/`).
 
-**Deploy:** Vercel yoki nginx (`frontend/deploy/nginx*.conf`).
+**Deploy:** `production` branch → GitHub Actions → serverdagi nginx (statik). Vercel ishlatilmaydi. Yagona qo'llanma: `backend/DEPLOY.md`.
 
 ---
 

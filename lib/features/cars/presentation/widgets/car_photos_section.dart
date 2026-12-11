@@ -16,10 +16,18 @@ export 'car_photo_image.dart' show CarPhotoImage, CarThumbnail;
 /// Mashina sahifasidagi "Rasmlar" bo'limi: katta asosiy rasm, kichiklari, qo'shish va o'chirish (serverda).
 /// [canAdd] false (standart; egasining qarori: rasm hech qayerda qo'shilmaydi) — faqat ko'rish: qo'shish tugmasi yo'q, rasm bo'lmasa bo'lim ko'rinmaydi.
 class CarPhotosSection extends StatefulWidget {
-  const CarPhotosSection({super.key, required this.carId, this.canAdd = false});
+  const CarPhotosSection({super.key, required this.carId, this.canAdd = false, this.heroTag, this.coverPhotoId = ''});
 
   final int carId;
   final bool canAdd;
+
+  /// Ro'yxatdagi kichik rasm bilan bir xil teg — shundan "uchib kelgandek" ochiladi.
+  final Object? heroTag;
+
+  /// Mashinaning asosiy rasmi (`Car.coverPhotoId`, ro'yxatdagi kichik rasm). Rasmlar ro'yxati kelguncha shu rasm
+  /// katta ramkada turadi — Hero sahifa ochilishi bilan darhol qo'nadi; ro'yxat kelgach u galereyada birinchi bo'ladi,
+  /// shuning uchun Hero ikki uchida ham bir xil rasm ko'rinadi.
+  final String coverPhotoId;
 
   @override
   State<CarPhotosSection> createState() => _CarPhotosSectionState();
@@ -57,6 +65,16 @@ class _CarPhotosSectionState extends State<CarPhotosSection> {
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  /// Asosiy rasm ([CarPhotosSection.coverPhotoId]) birinchi, qolganlari serverdagi tartibda.
+  List<CarPhoto>? get _ordered {
+    final photos = _photos;
+    final cover = widget.coverPhotoId;
+    if (photos == null || cover.isEmpty) return photos;
+    final i = photos.indexWhere((p) => p.id == cover);
+    if (i <= 0) return photos;
+    return [photos[i], ...photos.take(i), ...photos.skip(i + 1)];
   }
 
   void _toast(String text) {
@@ -102,7 +120,7 @@ class _CarPhotosSectionState extends State<CarPhotosSection> {
     final deleted = await showDialog<CarPhoto>(
       context: context,
       barrierColor: Colors.black87,
-      builder: (_) => CarPhotoViewer(photos: _photos ?? const [], initial: index),
+      builder: (_) => CarPhotoViewer(photos: _ordered ?? const [], initial: index),
     );
     if (deleted == null || !mounted) return;
     setState(() => _busy = true);
@@ -120,10 +138,12 @@ class _CarPhotosSectionState extends State<CarPhotosSection> {
 
   @override
   Widget build(BuildContext context) {
-    final photos = _photos;
+    final photos = _ordered;
     final count = photos?.length ?? 0;
+    // Ro'yxat hali kelmagan, lekin asosiy rasm ma'lum — katta ramkada shu rasm (Hero shu yerga qo'nadi).
+    final pendingCover = photos == null && widget.coverPhotoId.isNotEmpty;
     // Faqat ko'rish rejimi: rasm yo'q (yoki hali o'qilmagan) — bo'sh joy ham, "qo'shing" chaqirig'i ham chiqmaydi.
-    if (!widget.canAdd && count == 0) return const SizedBox.shrink();
+    if (!widget.canAdd && count == 0 && !pendingCover) return const SizedBox.shrink();
     return Panel(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       child: Column(
@@ -142,14 +162,24 @@ class _CarPhotosSectionState extends State<CarPhotosSection> {
             ],
           ),
           const SizedBox(height: 8),
-          if (photos == null && _failed)
+          // Galereya ikkala holatda ham shu joyda turadi — ro'yxat kelganda asosiy rasm qayta yuklanmaydi.
+          if (pendingCover) ...[
+            _PhotoGallery(carId: widget.carId, mainPhotoId: widget.coverPhotoId, heroTag: widget.heroTag),
+            if (_failed) _LoadFailed(onRetry: _load),
+          ] else if (photos == null && _failed)
             _LoadFailed(onRetry: _load)
           else if (photos == null)
             const SizedBox(height: 90)
           else if (photos.isEmpty)
             _EmptyPhotos(onAdd: _busy ? null : _add)
           else
-            _PhotoGallery(carId: widget.carId, photos: photos, onOpen: _view),
+            _PhotoGallery(
+              carId: widget.carId,
+              mainPhotoId: photos.first.id,
+              others: photos.sublist(1),
+              onOpen: _view,
+              heroTag: widget.heroTag,
+            ),
         ],
       ),
     );
@@ -209,20 +239,27 @@ class _EmptyPhotos extends StatelessWidget {
   }
 }
 
-/// Katta asosiy rasm va pastida kichiklari.
+/// Katta asosiy rasm va pastida kichiklari. [onOpen] null — ro'yxat hali kelmagan: faqat asosiy rasm, bosilmaydi.
 class _PhotoGallery extends StatelessWidget {
-  const _PhotoGallery({required this.carId, required this.photos, required this.onOpen});
+  const _PhotoGallery({required this.carId, required this.mainPhotoId, this.others = const [], this.onOpen, this.heroTag});
 
   final int carId;
-  final List<CarPhoto> photos;
-  final ValueChanged<int> onOpen;
+  final String mainPhotoId;
+  final List<CarPhoto> others;
+
+  /// Rasm tartib raqami bilan: 0 — asosiy, 1.. — [others].
+  final ValueChanged<int>? onOpen;
+  final Object? heroTag;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final mainPhoto = CarPhotoImage(key: ValueKey(mainPhotoId), carId: carId, photoId: mainPhotoId);
+    final open = onOpen;
+    return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       GestureDetector(
-        onTap: () => onOpen(0),
+        onTap: open == null ? null : () => open(0),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
           child: AspectRatio(
@@ -230,7 +267,7 @@ class _PhotoGallery extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                CarPhotoImage(key: ValueKey(photos.first.id), carId: carId, photoId: photos.first.id),
+                heroTag == null ? mainPhoto : Hero(tag: heroTag!, child: mainPhoto),
                 Positioned(
                   left: 8,
                   top: 8,
@@ -248,18 +285,18 @@ class _PhotoGallery extends StatelessWidget {
           ),
         ),
       ),
-      if (photos.length > 1) ...[
+      if (others.isNotEmpty) ...[
         const SizedBox(height: 8),
         SizedBox(
           height: 70,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: photos.length - 1,
+            itemCount: others.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
-              final photo = photos[i + 1];
+              final photo = others[i];
               return GestureDetector(
-                onTap: () => onOpen(i + 1),
+                onTap: open == null ? null : () => open(i + 1),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: SizedBox(
@@ -274,4 +311,5 @@ class _PhotoGallery extends StatelessWidget {
       ],
     ],
   );
+  }
 }

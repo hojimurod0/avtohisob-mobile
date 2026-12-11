@@ -80,7 +80,6 @@ class SaleSummary {
     required this.next,
     required this.paidMonths,
     this.downShortfall = 0,
-    this.downShortfallOverdue = false,
   });
 
   final int total;
@@ -92,12 +91,10 @@ class SaleSummary {
   final ScheduleItem? next;
   final int paidMonths;
 
-  /// Boshlang'ich to'lovning hali to'lanmagan qismi (kelishilgandan kam olingan bo'lsa).
-  /// Keyingi to'lov avval shuni yopadi, so'ng jadvaldagi oylarni.
+  /// Boshlang'ich to'lovning hali olinmagan qismi (M-2, backend `down_payment_left`): boshlang'ich "qisman".
+  /// Qoldiqqa kiradi, lekin kechikkan summa/kunlarga hech qachon kirmaydi. Oylik pul avval jadvaldagi
+  /// oylarni yopadi; bu qoldiqni qo'shimcha boshlang'ich to'lov yoki oylardan ortgan pul yopadi.
   final int downShortfall;
-
-  /// Boshlang'ich to'lov qoldig'ining muddati (sotuv kuni) o'tganmi.
-  final bool downShortfallOverdue;
 
   bool get isClosed => remaining == 0;
 
@@ -132,27 +129,17 @@ SaleSummary summarizeSale(Sale sale, List<Payment> payments, {DateTime? asOf}) {
   final total = sale.contractTotal;
   final remaining = math.max(0, total - paid);
 
-  // Boshlang'ich to'lov qisman yoki keyin berilishi kelishilgan bo'lsa:
+  // Boshlang'ich to'lov kamomadi (M-2): muddati yo'q, kechikkan emas (backend `sale-summary` va veb
+  // `installment.ts` bilan bir xil). Oylik pul avval oylarni yopadi, kamomadga faqat oylardan ortgani ketadi.
   final rawShortfall = (sale.isPlan && sale.actualDownPayment != null) ? math.max(0, sale.downPayment - sale.actualDownPayment!) : 0;
   final extraDownPaid = (sale.actualDownPayment != null) ? math.max(0, downPaid - sale.actualDownPayment!) : 0;
-  final remainingShortfall = math.max(0, rawShortfall - extraDownPaid);
-  final coveredFromInstallment = math.min(installmentPaid, remainingShortfall);
-  var credit = math.max(0, installmentPaid - coveredFromInstallment);
-  final unpaidShortfall = remainingShortfall - coveredFromInstallment;
+  final shortfall = math.max(0, rawShortfall - extraDownPaid);
+  var credit = installmentPaid;
 
   final schedule = <ScheduleItem>[];
   var overdueAmount = 0;
   DateTime? firstOverdue;
   ScheduleItem? next;
-
-  // Boshlang'ich to'lov qoldig'i sotuv kunida berilishi kerak edi: ertasidan kechikkan
-  // (backend `sale-summary` va veb `installment.ts` bilan bir xil — qarzdorlar va xabarlar ham shunday).
-  final saleDay = dateOnly(sale.saleDate);
-  final shortfallOverdue = unpaidShortfall > 0 && sale.isPlan && saleDay.isBefore(now);
-  if (shortfallOverdue) {
-    overdueAmount += unpaidShortfall;
-    firstOverdue = saleDay;
-  }
 
   if (sale.isPlan) {
     for (var i = 1; i <= sale.months; i++) {
@@ -179,6 +166,7 @@ SaleSummary summarizeSale(Sale sale, List<Payment> payments, {DateTime? asOf}) {
       if (next == null && state != InstallmentState.paid) next = item;
     }
   }
+  final unpaidShortfall = math.max(0, shortfall - credit);
 
   return SaleSummary(
     total: total,
@@ -190,7 +178,6 @@ SaleSummary summarizeSale(Sale sale, List<Payment> payments, {DateTime? asOf}) {
     next: next,
     paidMonths: schedule.where((e) => e.state == InstallmentState.paid).length,
     downShortfall: unpaidShortfall,
-    downShortfallOverdue: shortfallOverdue,
   );
 }
 
@@ -213,22 +200,7 @@ List<PaymentAllocation> previewPaymentDistribution({required Sale sale, required
   var available = paymentAmount;
   final allocations = <PaymentAllocation>[];
 
-  // 1. Agar boshlang'ich to'lov qoldig'i bo'lsa (avvalgi to'lovlar yopgan qismi ayirilgan — summarizeSale bilan bir xil)
-  final downShortfall = summary.downShortfall;
-  if (downShortfall > 0) {
-    final allocated = math.min(available, downShortfall);
-    available -= allocated;
-    allocations.add(
-      PaymentAllocation(
-        label: 'Boshlang‘ich to‘lov qoldig‘i',
-        amount: allocated,
-        isOverdue: summary.downShortfallOverdue,
-        isFullyCovered: allocated == downShortfall,
-      ),
-    );
-  }
-
-  // 2. Jadvaldagi oylar (FIFO tartibida: avval kechikkanlar, so'ng joriy va kelgusi)
+  // 1. Jadvaldagi oylar (FIFO tartibida: avval kechikkanlar, so'ng joriy va kelgusi)
   for (final item in summary.schedule) {
     if (available <= 0) break;
     if (item.left <= 0) continue;
@@ -241,6 +213,21 @@ List<PaymentAllocation> previewPaymentDistribution({required Sale sale, required
         amount: allocated,
         isOverdue: item.state == InstallmentState.overdue,
         isFullyCovered: allocated == item.left,
+      ),
+    );
+  }
+
+  // 2. Boshlang'ich to'lov qoldig'i (M-2) — oylardan keyin, hech qachon kechikkan emas.
+  final downShortfall = summary.downShortfall;
+  if (downShortfall > 0 && available > 0) {
+    final allocated = math.min(available, downShortfall);
+    available -= allocated;
+    allocations.add(
+      PaymentAllocation(
+        label: 'Boshlang‘ich to‘lov qoldig‘i',
+        amount: allocated,
+        isOverdue: false,
+        isFullyCovered: allocated == downShortfall,
       ),
     );
   }
@@ -265,14 +252,21 @@ class PlannedPayment {
   final int balanceAfter;
 }
 
-List<PlannedPayment> plannedSchedule({required PlanResult plan, required int months, required DateTime firstDue}) {
+/// Sotish formasidagi reja: sanalar shartnomaning to'lov kuni bilan (`dueDates`, O-7).
+List<PlannedPayment> plannedSchedule({
+  required PlanResult plan,
+  required int months,
+  required DateTime firstDue,
+  required DateTime saleDate,
+}) {
   if (months <= 0 || plan.financed <= 0) return const [];
+  final dates = dueDates(saleDate, firstDue, months);
   var balance = plan.financed;
   final result = <PlannedPayment>[];
   for (var i = 1; i <= months; i++) {
     final amount = i == months ? plan.lastMonthly : plan.monthly;
     balance -= amount;
-    result.add(PlannedPayment(number: i, dueDate: addMonths(firstDue, i - 1), amount: amount, balanceAfter: balance));
+    result.add(PlannedPayment(number: i, dueDate: dates[i - 1], amount: amount, balanceAfter: balance));
   }
   return result;
 }

@@ -36,8 +36,9 @@ abstract interface class SalesRepository {
   /// ID-karta raqami va JShShIR ni yangilaydi (bo'sh satr — o'chirish).
   Future<void> updatePassportIds({required int saleId, required String number, required String pinfl});
 
-  /// Shartnoma va to'lovlarni o'chiradi, mashinani omborga qaytaradi.
-  Future<void> cancelSale(int saleId);
+  /// Sotuvni bekor qiladi, mashinani omborga qaytaradi (M-1: to'lovlar serverda tarixda qoladi).
+  /// [refundAmount] — mijozga qaytarilgan (0 … to'langan); null — server hammasini qaytarilgan deb oladi.
+  Future<void> cancelSale(int saleId, {int? refundAmount, String reason = 'Sotuv bekor qilindi'});
 
   /// Mijozga ochiq qarz havolasi tokenini yaratadi (bor bo'lsa — o'shani qaytaradi).
   Future<String> createPublicLink(int saleId);

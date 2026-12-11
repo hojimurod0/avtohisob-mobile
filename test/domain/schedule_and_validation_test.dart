@@ -31,7 +31,7 @@ void main() {
   group('oyma-oy jadval', () {
     test('qoldiq foizsiz teng bo‘linadi, yaxlitlash qoldig‘i oxirgi oyga', () {
       final plan = calculatePlan(price: 100000000, downPayment: 30000000, months: 3, ratePercent: 0);
-      final rows = plannedSchedule(plan: plan, months: 3, firstDue: DateTime(2026, 2, 5));
+      final rows = plannedSchedule(plan: plan, months: 3, firstDue: DateTime(2026, 2, 5), saleDate: DateTime(2026, 1, 5));
       expect(rows.map((r) => r.amount), [23333000, 23333000, 23334000]);
       expect(rows.fold(0, (s, r) => s + r.amount), 70000000);
       expect(rows.map((r) => r.dueDate), [DateTime(2026, 2, 5), DateTime(2026, 3, 5), DateTime(2026, 4, 5)]);
@@ -40,7 +40,7 @@ void main() {
 
     test('31-sanadan boshlangan to‘lov qisqa oylarda oy oxiriga tushadi', () {
       final plan = calculatePlan(price: 4000000, downPayment: 0, months: 3, ratePercent: 0);
-      final rows = plannedSchedule(plan: plan, months: 3, firstDue: DateTime(2026, 1, 31));
+      final rows = plannedSchedule(plan: plan, months: 3, firstDue: DateTime(2026, 1, 31), saleDate: DateTime(2025, 12, 31));
       expect(rows.map((r) => r.dueDate), [DateTime(2026, 1, 31), DateTime(2026, 2, 28), DateTime(2026, 3, 31)]);
     });
 

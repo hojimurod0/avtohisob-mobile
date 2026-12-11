@@ -22,6 +22,8 @@ import 'package:get_it/get_it.dart';
 /// Xotiradagi soxta ma'lumotlar bazasi: ombor va sotuvlar bitta joyda,
 /// chunki sotuv mashina holatini ham o'zgartiradi.
 class FakeStore implements InventoryRepository, SalesRepository {
+  /// M-1: oxirgi bekor qilishda yuborilgan qaytarish summasi.
+  int? lastCancelRefund;
   final cars = <Car>[];
   final sales = <Sale>[];
   final payments = <Payment>[];
@@ -204,7 +206,8 @@ class FakeStore implements InventoryRepository, SalesRepository {
   }
 
   @override
-  Future<void> cancelSale(int saleId) async {
+  Future<void> cancelSale(int saleId, {int? refundAmount, String reason = 'Sotuv bekor qilindi'}) async {
+    lastCancelRefund = refundAmount;
     final sale = sales.firstWhere((s) => s.id == saleId);
     payments.removeWhere((p) => p.saleId == saleId);
     sales.remove(sale);

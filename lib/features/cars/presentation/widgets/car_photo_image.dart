@@ -53,24 +53,46 @@ class _Broken extends StatelessWidget {
 }
 
 /// Mashina kartasi uchun: asosiy rasm (`cover_photo_id`), bo'lmasa mashina belgisi.
+///
+/// [heroTag] berilsa (ro'yxatdan sahifaga o'tishda) — shu rasm mashina sahifasidagi asosiy rasmga
+/// silliq "uchib o'tadi" (Hero). Rasm yo'q bo'lsa Hero ishlatilmaydi — belgidan rasmga sakrash g'alati ko'rinadi.
 class CarThumbnail extends StatelessWidget {
-  const CarThumbnail({super.key, required this.car, this.size = 52});
+  const CarThumbnail({super.key, required this.car, this.size = 52, this.expand = false, this.heroTag});
 
   final Car car;
+
+  /// Kvadrat o'lchami. [expand] bo'lsa — rasm belgisining eng katta o'lchami uchungina ishlatiladi.
   final double size;
+
+  /// true — o'ziga berilgan joyni to'liq egallaydi (masalan, katakcha kartasidagi [Expanded] ichida).
+  final bool expand;
+  final Object? heroTag;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final cover = car.coverPhotoId;
-    return Container(
-      width: size,
-      height: size,
+    final hasPhoto = cover.isNotEmpty && car.id != null;
+    final dimension = expand ? double.infinity : size;
+    final box = Container(
+      width: dimension,
+      height: dimension,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: c.okBg, borderRadius: BorderRadius.circular(16)),
-      child: cover.isEmpty || car.id == null
-          ? Icon(Icons.directions_car_outlined, size: size * 0.54, color: c.accent)
-          : CarPhotoImage(key: ValueKey(cover), carId: car.id!, photoId: cover),
+      child: hasPhoto
+          ? CarPhotoImage(key: ValueKey(cover), carId: car.id!, photoId: cover)
+          : expand
+          // Belgi joyga mos: kichik katakchada kichrayadi, lekin [size] dagidan kattalashmaydi.
+          ? LayoutBuilder(
+              builder: (context, constraints) {
+                final side = constraints.biggest.shortestSide;
+                final fit = side.isFinite && side < size ? side : size;
+                return Icon(Icons.directions_car_outlined, size: fit * 0.54, color: c.accent);
+              },
+            )
+          : Icon(Icons.directions_car_outlined, size: size * 0.54, color: c.accent),
     );
+    if (!hasPhoto || heroTag == null) return box;
+    return Hero(tag: heroTag!, child: box);
   }
 }

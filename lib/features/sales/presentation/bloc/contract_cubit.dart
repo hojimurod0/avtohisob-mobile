@@ -4,6 +4,7 @@ import '../../domain/entities/payment.dart';
 import '../../domain/repositories/passport_image_repository.dart';
 import '../../domain/repositories/photo_repository.dart';
 import '../../domain/usecases/sales_usecases.dart';
+import '../../domain/logic/sale_cancel.dart';
 
 class ContractCubit extends ActionCubit {
   ContractCubit({
@@ -51,8 +52,9 @@ class ContractCubit extends ActionCubit {
     return null;
   }, success: 'Pasport rasmi saqlandi');
 
-  Future<void> cancelSale() => run(() async {
-    await _cancelSale(saleId);
+  /// M-1: [refund] — mijozga qaytarilgan, [paid] — jami to'langan (xabar uchun); null — avvalgi sotuv.
+  Future<void> cancelSale({int? refund, int paid = 0, String reason = 'Sotuv bekor qilindi'}) => run(() async {
+    await _cancelSale(saleId, refundAmount: refund, reason: reason);
     return cancelled;
-  }, success: 'Sotuv bekor qilindi, mashina omborga qaytdi');
+  }, success: refund == null ? 'Sotuv bekor qilindi' : '${cancelLine(refund, keptOf(paid, refund))}. Mashina omborga qaytdi');
 }
