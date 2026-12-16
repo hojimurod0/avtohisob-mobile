@@ -15,7 +15,6 @@ export 'home_navigation.dart' show HomeTab;
 import 'home_banners.dart';
 import '../features/auth/presentation/user_access.dart';
 
-
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -115,7 +114,9 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             const AppTopBar(),
             // Yuqori panel status bar joyini egallaydi — sahifalar uni qayta qo'shmaydi.
-            Expanded(child: MediaQuery.removePadding(context: context, removeTop: true, child: const _TabPages())),
+            Expanded(
+              child: MediaQuery.removePadding(context: context, removeTop: true, child: const _TabPages()),
+            ),
           ],
         ),
         // Klaviatura ochiq bo'lsa menyu yashiriladi. Klaviaturani faqat shu kichik vidjet kuzatadi —
@@ -154,8 +155,9 @@ class _TabPages extends StatelessWidget {
               children: [
                 const CarsScreen(),
                 ClientsScreen(requestedTabNotifier: HomeShell.clientsSubTab),
-                owner ? const AvtoHisobScreen() : const SizedBox.shrink(),
-                owner ? const ProfitScreen() : const SizedBox.shrink(),
+                // Hisobot va Foyda server hisobotini (BL-01) faqat bo'lim ochilganda so'raydi.
+                owner ? AvtoHisobScreen(active: tab == HomeTab.report) : const SizedBox.shrink(),
+                owner ? ProfitScreen(active: tab == HomeTab.profit) : const SizedBox.shrink(),
               ],
             ),
           ),
@@ -164,4 +166,3 @@ class _TabPages extends StatelessWidget {
     );
   }
 }
-

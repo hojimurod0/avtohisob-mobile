@@ -113,12 +113,17 @@ class PageTitle extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 50),
               child: Row(
                 children: [
+                  // Sarlavha "Mashin..." bo'lib kesilmaydi: joy yetmasa biroz kichrayib to'liq sig'adi.
                   Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+                      ),
                     ),
                   ),
                   if (trailing != null) ...[const SizedBox(width: 12), trailing!],

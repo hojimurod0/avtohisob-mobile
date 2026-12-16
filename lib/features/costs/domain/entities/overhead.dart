@@ -1,7 +1,5 @@
 import 'package:equatable/equatable.dart';
 
-import '../logic/costs.dart';
-
 /// Umumiy xarajat turlari (saytdagi ro'yxat bilan bir xil).
 const overheadCategories = ['Ijara', 'Xodimlar oyligi', 'Reklama', 'Kommunal to‘lovlar', 'Soliq', 'Aloqa va internet', 'Boshqa'];
 
@@ -17,13 +15,4 @@ class Overhead extends Equatable {
 
   @override
   List<Object?> get props => [id, date, category, note, amount];
-}
-
-/// Davrga tushgan umumiy xarajatlar yig'indisi.
-int overheadFor(ProfitPeriod period, List<Overhead> items) {
-  var total = 0;
-  for (final o in items) {
-    if (period.contains(o.date)) total += o.amount;
-  }
-  return total;
 }

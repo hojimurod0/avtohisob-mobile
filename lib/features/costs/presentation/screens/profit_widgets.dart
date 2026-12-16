@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/kit.dart';
+import '../../../reports/domain/entities/profit_report.dart';
 import '../../domain/logic/costs.dart';
 import '../bloc/profit_cubit.dart';
 
@@ -55,23 +56,22 @@ class PeriodBar extends StatelessWidget {
   }
 }
 
-/// Davr jami (vebdagi /foyda bilan bir xil): 1. Olingan narxi, 2. Xarajatlar (mashinaga + umumiy),
-/// 3. Sotilgan narxi, 4. Foyda = 3 − 1 − 2, ya'ni umumiy xarajatlar ayrilgan sof foyda.
+/// Davr jami (vebdagi /foyda bilan bir xil, serverdan — BL-01): 1. Olingan narxi, 2. Xarajatlar (mashinaga + umumiy),
+/// 3. Sotilgan narxi, 4. Sof foyda (umumiy xarajatlar ayrilgan, bekor qilingandan ushlab qolingan qo'shilgan).
 /// [onTap] berilsa — pastida "Sotilgan mashinalar ›" (butun karta bosiladi).
 class ProfitSummaryCard extends StatelessWidget {
-  const ProfitSummaryCard({super.key, required this.summary, required this.period, this.overhead = 0, this.onTap});
+  const ProfitSummaryCard({super.key, required this.figures, required this.period, this.onTap});
 
-  final ProfitSummary summary;
+  final ProfitFigures figures;
   final ProfitPeriod period;
-
-  /// Shu davrdagi umumiy xarajatlar (ijara, maosh...).
-  final int overhead;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final net = summary.profit - overhead + summary.cancelKept;
+    final f = figures;
+    final overhead = f.overheads;
+    final net = f.netProfit;
     final loss = net < 0;
     return Panel(
       onTap: onTap,
@@ -82,7 +82,7 @@ class ProfitSummaryCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
             child: Text(
-              '${period.label} · ${summary.countedCount} ta mashina sotildi',
+              '${period.label} · ${f.knownCount} ta mashina sotildi',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.muted),
             ),
           ),
@@ -95,16 +95,16 @@ class ProfitSummaryCard extends StatelessWidget {
             // Umumiy xarajat izohi (2 qator) bo'lsa — kartalar biroz balandroq.
             childAspectRatio: overhead > 0 ? 1.3 : 1.55,
             children: [
-              StepTile(step: 1, label: 'Olingan narxi', value: summary.purchase, color: c.ink),
+              StepTile(step: 1, label: 'Olingan narxi', value: f.purchase, color: c.ink),
               StepTile(
                 step: 2,
                 // Telefonda karta yarim kenglikda — sarlavha qisqa, izoh ikki qatorda (kesilmasin).
                 label: 'Xarajatlar',
-                value: summary.expenses + overhead,
+                value: f.expensesTotal,
                 color: c.warnInk,
-                note: overhead > 0 ? 'mashinaga ${formatMoney(summary.expenses)}\numumiy ${formatMoney(overhead)}' : null,
+                note: overhead > 0 ? 'mashinaga ${formatMoney(f.carExpenses)}\numumiy ${formatMoney(overhead)}' : null,
               ),
-              StepTile(step: 3, label: 'Sotilgan narxi', value: summary.revenue, color: c.ink),
+              StepTile(step: 3, label: 'Sotilgan narxi', value: f.knownRevenue, color: c.ink),
               StepTile(
                 step: 4,
                 label: loss ? 'Zarar' : 'Foyda',
@@ -122,7 +122,7 @@ class ProfitSummaryCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Sotilgan mashinalar · ${summary.rows.length} ta',
+                    'Sotilgan mashinalar · ${f.salesCount} ta',
                     style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.accent),
                   ),
                 ),
@@ -201,7 +201,8 @@ class HowItWorks extends StatelessWidget {
             'Qanday hisoblanadi?',
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.ink),
           ),
-          line(Icons.calculate_outlined, 'Foyda = sotilgan narxi − olingan narxi − xarajatlar.'),
+          line(Icons.calculate_outlined, 'Foyda = sotilgan narxi − olingan narxi − xarajatlar (mashinaga va umumiy).'),
+          line(Icons.cloud_done_outlined, 'Raqamlar serverda hisoblanadi — saytda ham xuddi shunday.'),
           line(Icons.build_outlined, 'Xarajat (ta‘mir, hujjat...) mashina sahifasida qo‘shiladi va mashina sotilgan oyda hisobga kiradi.'),
           if (legacyCount > 0) line(Icons.history_rounded, '$legacyCount ta avvalgi (ilovadan oldin sotilgan) mashina hisobga kirmaydi.'),
         ],
@@ -221,7 +222,15 @@ class Subtitle extends StatelessWidget {
 
 /// Foyda hisobining bir bosqichi: raqam, nom va summa (saytdagi plitkalar kabi).
 class StepTile extends StatelessWidget {
-  const StepTile({super.key, required this.step, required this.label, required this.value, required this.color, this.background, this.note});
+  const StepTile({
+    super.key,
+    required this.step,
+    required this.label,
+    required this.value,
+    required this.color,
+    this.background,
+    this.note,
+  });
 
   /// Summa ostidagi kichik izoh (masalan, "mashinaga $580 · umumiy $400").
   final String? note;
@@ -247,10 +256,18 @@ class StepTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('$step.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.muted)),
+              Text(
+                '$step.',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.muted),
+              ),
               const SizedBox(width: 4),
               Expanded(
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: c.ink),
+                ),
               ),
             ],
           ),
@@ -265,7 +282,12 @@ class StepTile extends StatelessWidget {
             ),
           ),
           if (note != null)
-            Text(note!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, height: 1.25, color: c.muted)),
+            Text(
+              note!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, height: 1.25, color: c.muted),
+            ),
         ],
       ),
     );

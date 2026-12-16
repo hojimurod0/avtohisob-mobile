@@ -10,11 +10,15 @@ import '../../../cars/presentation/screens/car_detail_screen.dart';
 import '../../../cars/presentation/screens/cars_screen.dart' show PlateBadge;
 import '../../../sales/presentation/bloc/sales_bloc.dart';
 import '../../domain/entities/car_expense.dart';
+import '../../../reports/domain/entities/profit_report.dart';
 import '../../domain/logic/costs.dart';
+import '../../domain/logic/profit_ranges.dart';
 import '../bloc/profit_cubit.dart';
 
 /// Davrda sotilgan mashinalar: har biri qanchaga olingan, qancha xarajat qilingan, qanchaga sotilgan va foyda / zarar.
 /// Mashinani bossangiz — mashina sahifasi (olingan narxi va xarajatlar o'sha yerda kiritiladi).
+/// Ro'yxat — ilovadagi ma'lumotdan (har mashina alohida); "Jami" — serverdagi davr hisobotidan (BL-01, vebdagi kabi).
+/// Ilovadagi nusxa orqada qolsa (boshqa qurilmada o'zgargan) ular farq qilishi mumkin — shunda izoh chiqadi.
 class ProfitCarsScreen extends StatelessWidget {
   const ProfitCarsScreen({super.key, required this.period});
 
@@ -24,9 +28,10 @@ class ProfitCarsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final expenses = context.select<ProfitCubit, Map<int, List<CarExpense>>>((cubit) => cubit.state.expenses);
+    final report = context.select<ProfitCubit, ProfitReport?>((cubit) => cubit.state.reports[profitMainRange(period)]?.report);
     final cars = context.watch<InventoryBloc>().state.cars;
     final sales = context.watch<SalesBloc>().state.sales;
-    final summary = summarizeProfit(
+    final rows = soldInPeriod(
       sales: sales,
       cars: {
         for (final car in cars)
@@ -35,7 +40,14 @@ class ProfitCarsScreen extends StatelessWidget {
       expenses: expenses,
       period: period,
     );
-    final rows = summary.rows;
+    final total = report == null ? null : periodFigures(report, period);
+    final counted = rows.where((r) => r.cost.known);
+    int sum(int Function(SaleProfit r) f) => counted.fold(0, (a, r) => a + f(r));
+    final rowsDiffer =
+        total != null &&
+        (sum((r) => r.cost.purchase) != total.purchase ||
+            sum((r) => r.cost.extra) != total.carExpenses ||
+            sum((r) => r.revenue) != total.knownRevenue);
 
     return Scaffold(
       body: Column(
@@ -59,7 +71,7 @@ class ProfitCarsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                       ],
-                      if (summary.countedCount > 0) ...[
+                      if (total != null && total.knownCount > 0) ...[
                         const SizedBox(height: 6),
                         Text(
                           'Jami',
@@ -69,12 +81,19 @@ class ProfitCarsScreen extends StatelessWidget {
                         Panel(
                           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
                           child: _Numbers(
-                            purchase: summary.purchase,
-                            expenses: summary.expenses,
-                            revenue: summary.revenue,
-                            profit: summary.profit,
+                            purchase: total.purchase,
+                            expenses: total.carExpenses,
+                            revenue: total.knownRevenue,
+                            profit: total.grossProfit,
                           ),
                         ),
+                        if (rowsDiffer) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Ro‘yxat ilovadagi ma’lumotdan; jami serverdan — farq bo‘lsa «Foyda» sahifasini pastga tortib yangilang.',
+                            style: TextStyle(fontSize: 12.5, color: c.muted),
+                          ),
+                        ],
                       ],
                     ],
                   ),

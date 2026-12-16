@@ -70,6 +70,7 @@ extension _DemoStaff on DemoAdapter {
     if (!_isStaff) return null;
     final denied =
         path.startsWith('/reports/cash') ||
+        path.startsWith('/reports/profit') ||
         path.startsWith('/reports/today-payments') ||
         path.startsWith('/reports/month') ||
         path.startsWith('/overheads') ||

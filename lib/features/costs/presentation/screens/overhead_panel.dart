@@ -6,18 +6,19 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/date_sheet.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../domain/entities/overhead.dart';
+import '../../../reports/domain/entities/profit_report.dart';
 import '../../domain/logic/costs.dart';
 import '../bloc/profit_cubit.dart';
 import 'profit_widgets.dart';
 
 /// Umumiy xarajatlar (serverda, saytdagi bilan bir xil): tanlangan davrdagi yozuvlar, qo'shish, o'chirish
-/// va sof foyda (mashinalar foydasi − umumiy xarajat).
+/// va sof foyda. Jami summalar — davr hisobotidan ([figures], serverda hisoblangan, BL-01).
 class OverheadPanel extends StatelessWidget {
-  const OverheadPanel({super.key, required this.items, required this.period, required this.profit});
+  const OverheadPanel({super.key, required this.items, required this.period, required this.figures});
 
   final List<Overhead> items;
   final ProfitPeriod period;
-  final int profit;
+  final ProfitFigures figures;
 
   Future<void> _add(BuildContext context) async {
     final cubit = context.read<ProfitCubit>();
@@ -47,7 +48,6 @@ class OverheadPanel extends StatelessWidget {
       for (final o in items)
         if (period.contains(o.date)) o,
     ];
-    final overhead = overheadFor(period, items);
     return Panel(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
       child: Column(
@@ -56,11 +56,7 @@ class OverheadPanel extends StatelessWidget {
           Row(
             children: [
               const Expanded(child: SectionTitle('Umumiy xarajatlar', size: 16)),
-              TextButton.icon(
-                onPressed: () => _add(context),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Qo‘shish'),
-              ),
+              TextButton.icon(onPressed: () => _add(context), icon: const Icon(Icons.add_rounded, size: 18), label: const Text('Qo‘shish')),
             ],
           ),
           if (shown.isEmpty)
@@ -74,14 +70,19 @@ class OverheadPanel extends StatelessWidget {
           for (final o in shown)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.divider))),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: c.divider)),
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(o.category, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+                        Text(
+                          o.category,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink),
+                        ),
                         Text(
                           o.note.isEmpty ? formatDate(o.date) : '${formatDate(o.date)} · ${o.note}',
                           maxLines: 1,
@@ -100,11 +101,12 @@ class OverheadPanel extends StatelessWidget {
                 ],
               ),
             ),
-          if (shown.isNotEmpty) ...[
+          if (shown.isNotEmpty || figures.overheads != 0) ...[
             const SizedBox(height: 8),
-            SumRow(label: 'Mashinalar foydasi', value: profit),
-            SumRow(label: 'Umumiy xarajat', value: -overhead),
-            SumRow(label: 'Sof foyda', value: profit - overhead),
+            SumRow(label: 'Mashinalar foydasi', value: figures.grossProfit),
+            SumRow(label: 'Umumiy xarajat', value: -figures.overheads),
+            if (figures.cancelKept != 0) SumRow(label: 'Bekor qilingandan ushlab qolingan', value: figures.cancelKept),
+            SumRow(label: 'Sof foyda', value: figures.netProfit),
           ],
         ],
       ),
@@ -183,8 +185,13 @@ class _AddOverheadSheetState extends State<AddOverheadSheet> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Row(
                 children: [
-                  Expanded(child: Text('Sana', style: TextStyle(fontSize: 15, color: c.muted))),
-                  Text(formatDate(_date), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink)),
+                  Expanded(
+                    child: Text('Sana', style: TextStyle(fontSize: 15, color: c.muted)),
+                  ),
+                  Text(
+                    formatDate(_date),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.ink),
+                  ),
                   const SizedBox(width: 6),
                   Icon(Icons.calendar_today_rounded, size: 16, color: c.icon),
                 ],

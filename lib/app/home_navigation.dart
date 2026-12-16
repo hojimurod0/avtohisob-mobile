@@ -31,6 +31,8 @@ class BottomNav extends StatelessWidget {
   final int overdue;
   final ValueChanged<HomeTab> onSelect;
 
+  static const _indicatorWidth = 22.0;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -47,15 +49,11 @@ class BottomNav extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
+          // Faqat yengil neytral soya — rangli "porlash" yo'q.
           BoxShadow(
-            color: c.shadow.withValues(alpha: isDark ? 0.55 : 0.10),
-            blurRadius: 28,
-            offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: c.accent.withValues(alpha: isDark ? 0.12 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 2),
+            color: c.shadow.withValues(alpha: isDark ? 0.35 : 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -79,32 +77,18 @@ class BottomNav extends StatelessWidget {
 
                 return Stack(
                   children: [
-                    // Silliq harakatlanuvchi premium indikator pill
+                    // Tanlangan bo'lim — tepada kichik rangli chiziq (fon, soya yoki porlash yo'q).
                     AnimatedPositioned(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.fastEaseInToSlowEaseOut,
-                      left: pillLeft + 4,
-                      top: 5,
-                      bottom: 5,
-                      width: itemWidth - 8,
-                      child: Container(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      left: pillLeft + (itemWidth - _indicatorWidth) / 2,
+                      top: 0,
+                      width: _indicatorWidth,
+                      height: 3,
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(19),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: isDark
-                                ? [c.accent.withValues(alpha: 0.22), c.accent.withValues(alpha: 0.10)]
-                                : [c.accent.withValues(alpha: 0.14), c.accent.withValues(alpha: 0.06)],
-                          ),
-                          border: Border.all(color: c.accent.withValues(alpha: isDark ? 0.38 : 0.22), width: 1.0),
-                          boxShadow: [
-                            BoxShadow(
-                              color: c.accent.withValues(alpha: isDark ? 0.20 : 0.08),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          color: c.accent,
+                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)),
                         ),
                       ),
                     ),
@@ -348,7 +332,7 @@ class NavItem extends StatelessWidget {
                   letterSpacing: -0.2,
                   fontFamily: AppTheme.fontFamily,
                   fontWeight: FontWeight.w600,
-                  color: selected ? activeTextColor : inactiveColor,
+                  color: selected ? activeColor : inactiveColor,
                 ),
                 child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),

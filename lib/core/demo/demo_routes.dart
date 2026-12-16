@@ -69,7 +69,18 @@ extension _DemoRoutes on DemoAdapter {
         return _ok(null);
       }
       if (method == 'PUT') {
-        for (final k in const ['model', 'year', 'plate', 'price', 'seller_name', 'seller_phone', 'seller_passport', 'seller_pinfl', 'color', 'mileage']) {
+        for (final k in const [
+          'model',
+          'year',
+          'plate',
+          'price',
+          'seller_name',
+          'seller_phone',
+          'seller_passport',
+          'seller_pinfl',
+          'color',
+          'mileage',
+        ]) {
           if (body.containsKey(k)) c[k] = k == 'plate' ? _plateKey(_str(body[k])) : body[k];
         }
       }
@@ -160,9 +171,23 @@ extension _DemoRoutes on DemoAdapter {
       final s = _byId(_sales, saleCancel.group(1)!);
       if (s == null) return _fail(404, 'Sotuv topilmadi');
       if (_str(body['reason']).trim().length < 3) return _fail(422, 'Bekor qilish sababini yozing');
+      // M-1 (server kabi): qaytarilgan summa bekor qilingan kuni chiqim, to'langanning qolgani ushlab qolinadi.
+      final paid = _paid(_str(s['id']));
+      final refund = body['refund_amount'] == null ? null : _int(body['refund_amount']);
+      if (refund != null && (refund < 0 || refund > paid)) {
+        return _fail(422, 'Qaytariladigan summa to‘langanidan ko‘p (to‘langan: \$$paid)');
+      }
       s['status'] = 'cancelled';
-      // M-1 (server kabi): qaytarilgan summa sotuvda saqlanadi.
-      if (body['refund_amount'] != null) s['refund_amount'] = body['refund_amount'];
+      if (refund != null) {
+        s['refund_amount'] = refund;
+        s['cancel'] = {
+          'refund_amount': refund,
+          'refund_date': _ymd(_today()),
+          'kept_amount': paid - refund,
+          'reason': _str(body['reason']).trim(),
+          'by': _str(_user['name']),
+        };
+      }
       final c = _byId(_cars, _str(s['car_id']));
       if (c != null) c['status'] = 'stock';
       return _ok(_saleJson(s));

@@ -4,7 +4,7 @@
 // qolgan xarajatlar (ta'mir, bo'yoq, hujjat...) — oddiy xarajat.
 //   Tannarx = olingan narx + xarajatlar.
 //   Foyda   = sotilgan narx − olingan narx − mashina xarajatlari.
-//   Davr foydasi = shu davrda sotilgan mashinalar foydasi yig'indisi.
+//   Davr foydasi va sof foyda — faqat serverda (`GET /reports/profit`, BL-01; `profit_ranges.dart`).
 // Xarajat faqat mashinaga qo'shiladi (mashina sahifasida) va o'sha mashina sotilgan oyda hisobga kiradi.
 // Avvalgi (tarixdan kiritilgan) shartnomalar va olingan narxi kiritilmagan mashinalar foydaga qo'shilmaydi.
 import 'package:equatable/equatable.dart';
@@ -155,87 +155,32 @@ class ProfitPeriod extends Equatable {
   List<Object?> get props => [mode, year, month];
 }
 
-/// Davr bo'yicha foyda hisoboti.
-class ProfitSummary extends Equatable {
-  const ProfitSummary({required this.rows, this.legacyCount = 0, this.cancelKept = 0});
-
-  /// Shu davrda sotilgan (avvalgi emas) mashinalar, yangisi birinchi.
-  final List<SaleProfit> rows;
-
-  /// Avvalgi (tarixdan kiritilgan) shartnomalar — foydaga qo'shilmaydi.
-  final int legacyCount;
-
-  /// M-1: davrda bekor qilingan sotuvlardan ushlab qolingan pul (bekor qilingan kuni) — sof foydaga qo'shiladi
-  /// (backend `cancel_kept`). Sotuv foydasiga ([profit]) kirmaydi.
-  final int cancelKept;
-
-  Iterable<SaleProfit> get _counted => rows.where((r) => r.cost.known);
-
-  /// Foyda hisoblangan mashinalar soni.
-  int get countedCount => _counted.length;
-
-  /// Olingan narxi kiritilmagan sotuvlar.
-  int get missingPurchaseCount => rows.where((r) => r.cost.loaded && !r.cost.known).length;
-
-  /// Xarajatlari hali yuklanmagan sotuvlar.
-  int get pendingCount => rows.where((r) => !r.cost.loaded).length;
-
-  int get purchase => _sum(_counted.map((r) => r.cost.purchase));
-
-  /// Sotilgan mashinalarga qilingan xarajatlar (ta'mir, hujjat...).
-  int get expenses => _sum(_counted.map((r) => r.cost.extra));
-
-  /// Hisoblangan mashinalar sotilgan narxi.
-  int get revenue => _sum(_counted.map((r) => r.revenue));
-
-  /// Foyda (manfiy — zarar) = sotilgan narxi − olingan narxi − xarajatlar.
-  int get profit => _sum(_counted.map((r) => r.profit!));
-
-  @override
-  List<Object?> get props => [rows, legacyCount, cancelKept];
-}
-
-/// Davr hisoboti. [expenses] — mashina bo'yicha yuklangan xarajatlar (yo'q — hali yuklanmagan).
-ProfitSummary summarizeProfit({
+/// Davrda sotilgan (bekor qilinmagan, avvalgi emas) mashinalar — har birining tannarxi va foydasi, yangisi birinchi.
+/// Faqat RO'YXAT uchun (mashina sahifasidagi kabi). Davr jami (foyda, sof foyda, umumiy xarajat) — serverdan
+/// (`GET /reports/profit`, BL-01): ilova davr yig'indisini o'zi hisoblamaydi.
+List<SaleProfit> soldInPeriod({
   required List<Sale> sales,
   required Map<int, Car> cars,
   required Map<int, List<CarExpense>> expenses,
   required ProfitPeriod period,
-  List<Sale> cancelled = const [],
-}) {
-  final inPeriod = sales.where((s) => period.contains(s.saleDate) && !s.isCancelled).toList();
-  final kept = cancelKeptIn(cancelled, period);
-  final rows = [
-    for (final s in inPeriod)
-      if (!s.isLegacy)
-        SaleProfit(
-          sale: s,
-          car: cars[s.carId],
-          cost: carCostOf(car: cars[s.carId], expenses: expenses[s.carId]),
-        ),
-  ]..sort((a, b) => b.sale.saleDate.compareTo(a.sale.saleDate));
-  return ProfitSummary(rows: rows, legacyCount: inPeriod.length - rows.length, cancelKept: kept);
-}
+}) => [
+  for (final s in sales)
+    if (period.contains(s.saleDate) && !s.isCancelled && !s.isLegacy)
+      SaleProfit(
+        sale: s,
+        car: cars[s.carId],
+        cost: carCostOf(car: cars[s.carId], expenses: expenses[s.carId]),
+      ),
+]..sort((a, b) => b.sale.saleDate.compareTo(a.sale.saleDate));
 
-/// M-1: [period] da bekor qilingan (qaytarish yozilgan) sotuvlardan ushlab qolingan pul.
-int cancelKeptIn(List<Sale> cancelled, ProfitPeriod period) {
-  var sum = 0;
-  for (final s in cancelled) {
-    final c = s.cancel;
-    if (c == null || c.refundAmount == null || c.refundDate == null || !period.contains(c.refundDate!)) continue;
-    sum += c.keptAmount;
-  }
-  return sum;
-}
-
-/// Diagramma ustuni: bir oy foydasi.
+/// Diagramma ustuni: bir oy summasi (foyda yoki tushum — serverdan).
 class MonthProfit extends Equatable {
   const MonthProfit({required this.year, required this.month, required this.profit});
 
   final int year;
   final int month;
 
-  /// Yakuniy foyda (manfiy — zarar).
+  /// Ustun summasi: sof foyda (manfiy — zarar) yoki tushum.
   final int profit;
 
   ProfitPeriod get period => ProfitPeriod.month(year, month);
@@ -254,20 +199,3 @@ List<ProfitPeriod> chartMonths(ProfitPeriod period, DateTime now) => switch (per
   ],
   ProfitMode.all => [for (var i = 11; i >= 0; i--) ProfitPeriod.monthOf(DateTime(now.year, now.month - i))],
 };
-
-/// Oyma-oy foyda.
-List<MonthProfit> monthlyProfit({
-  required List<Sale> sales,
-  required Map<int, Car> cars,
-  required Map<int, List<CarExpense>> expenses,
-  required List<ProfitPeriod> months,
-  List<Sale> cancelled = const [],
-}) => [
-  for (final m in months)
-    MonthProfit(
-      year: m.year,
-      month: m.month,
-      // M-1: ushlab qolingan pul shu oy foydasiga qo'shiladi.
-      profit: summarizeProfit(sales: sales, cars: cars, expenses: expenses, period: m).profit + cancelKeptIn(cancelled, m),
-    ),
-];

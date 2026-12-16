@@ -13,6 +13,10 @@ import '../../features/cars/domain/repositories/car_photo_repository.dart';
 import '../../features/cars/domain/usecases/car_photo_usecases.dart';
 import '../../features/costs/data/datasources/expenses_remote_data_source.dart';
 import '../../features/costs/data/repositories/remote_overhead_repository.dart';
+import '../../features/reports/data/datasources/reports_remote_data_source.dart';
+import '../../features/reports/data/repositories/remote_profit_report_repository.dart';
+import '../../features/reports/domain/repositories/profit_report_repository.dart';
+import '../../features/reports/domain/usecases/get_profit_report.dart';
 import '../../features/costs/data/repositories/remote_car_expenses_repository.dart';
 import '../../features/costs/domain/repositories/costs_repositories.dart';
 import '../../features/costs/domain/usecases/costs_usecases.dart';
@@ -81,6 +85,7 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<SettingsRemoteDataSource>(() => SettingsRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<NotificationsRemoteDataSource>(() => NotificationsRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<ExpensesRemoteDataSource>(() => ExpensesRemoteDataSourceImpl(sl()))
+    ..registerLazySingleton<ReportsRemoteDataSource>(() => ReportsRemoteDataSourceImpl(sl()))
     ..registerLazySingleton(DataChanges.new);
 
   // ---- Data: repozitoriylar ----
@@ -92,6 +97,7 @@ Future<void> configureDependencies() async {
     )
     ..registerLazySingleton<CarExpensesRepository>(() => RemoteCarExpensesRepository(remote: sl(), changes: sl()))
     ..registerLazySingleton<OverheadRepository>(() => RemoteOverheadRepository(sl()))
+    ..registerLazySingleton<ProfitReportRepository>(() => RemoteProfitReportRepository(sl()))
     ..registerLazySingleton<StaffRepository>(() => RemoteStaffRepository(sl()))
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(remote: sl(), config: sl(), session: sl()))
     ..registerLazySingleton<SettingsRepository>(() => SettingsRepositoryImpl(remote: sl(), config: sl()))
@@ -141,6 +147,8 @@ Future<void> configureDependencies() async {
     ..registerFactory(() => GetOverheads(sl()))
     ..registerFactory(() => AddOverhead(sl()))
     ..registerFactory(() => DeleteOverhead(sl()))
+    // Hisobotlar: davr foydasi va kassa — serverdan (BL-01)
+    ..registerFactory(() => GetProfitReport(sl()))
     // Sotuv va to'lovlar
     ..registerFactory(() => SellCar(sl(), sl()))
     ..registerFactory(() => AddPayment(sl()))

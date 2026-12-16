@@ -9,6 +9,7 @@ import '../../features/costs/domain/logic/costs.dart' show purchaseExpenseTitle;
 import 'demo_car_photos.dart';
 
 part 'demo_records.dart';
+part 'demo_reports.dart';
 part 'demo_routes.dart';
 part 'demo_staff.dart';
 
@@ -226,7 +227,8 @@ class DemoAdapter implements HttpClientAdapter {
         _carRoutes(method, path, q, body) ??
         _overheadRoutes(method, path, body) ??
         _saleRoutes(method, path, body) ??
-        _paymentRoutes(method, path, q, body);
+        _paymentRoutes(method, path, q, body) ??
+        _reportRoutes(method, path, q);
     if (hit != null) return hit;
 
     if (path == '/clients' || path == '/debtors') return _ok(<Object>[]);
@@ -235,14 +237,16 @@ class DemoAdapter implements HttpClientAdapter {
 
   RegExpMatch? _match(String path, String pattern) => RegExp('^$pattern\$').firstMatch(path);
 
-  Map<String, dynamic> _authUser() => _staffUser() ?? {
-    'id': _userId,
-    'name': _user['name'],
-    'phone': _user['phone'],
-    'role': 'owner',
-    'dealership_id': _userId,
-    'dealership_name': _settings['dealership_name'],
-  };
+  Map<String, dynamic> _authUser() =>
+      _staffUser() ??
+      {
+        'id': _userId,
+        'name': _user['name'],
+        'phone': _user['phone'],
+        'role': 'owner',
+        'dealership_id': _userId,
+        'dealership_name': _settings['dealership_name'],
+      };
 
   late final String _userId = _id();
 }

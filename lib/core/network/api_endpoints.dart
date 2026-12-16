@@ -28,6 +28,9 @@ abstract final class ApiEndpoints {
   static const String overheads = '/overheads';
   static String overhead(String id) => '/overheads/${Uri.encodeComponent(id)}';
 
+  // Hisobotlar: davr bo'yicha foyda, sof foyda va kassa (BL-01, faqat egasi) — `?from=YYYY-MM-DD&to=YYYY-MM-DD`.
+  static const String reportsProfit = '/reports/profit';
+
   // Sotuvlar
   static const String sales = '/sales';
   static const String salesPreview = '/sales/preview';

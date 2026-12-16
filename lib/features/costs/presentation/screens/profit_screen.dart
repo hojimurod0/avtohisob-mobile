@@ -8,37 +8,44 @@ import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/responsive.dart';
 import '../../../cars/presentation/bloc/inventory_bloc.dart';
 import '../../../sales/presentation/bloc/sales_bloc.dart';
+import '../../../reports/presentation/widgets/report_status.dart';
 import '../../domain/logic/costs.dart';
+import '../../domain/logic/profit_ranges.dart';
 import '../bloc/profit_cubit.dart';
 import '../widgets/profit_bars.dart';
 import 'profit_cars_screen.dart';
 import 'profit_widgets.dart';
-import '../../domain/entities/overhead.dart';
 import 'overhead_panel.dart';
 import '../../../../core/widgets/shimmer.dart';
 
 /// "Foyda" bo'limi: tanlangan oy / yil / butun davr bo'yicha jami —
 /// 1. Olingan narxi, 2. Xarajatlar, 3. Sotilgan narxi, 4. Foyda. Bosilsa — sotilgan mashinalar ro'yxati.
-/// Xarajat bu yerda qo'shilmaydi: faqat mashina sahifasida.
+/// Jami va diagramma — serverdan (`GET /reports/profit`, BL-01). Xarajat bu yerda qo'shilmaydi: faqat mashina sahifasida.
 class ProfitScreen extends StatelessWidget {
-  const ProfitScreen({super.key});
+  const ProfitScreen({super.key, this.active = true});
+
+  /// Bo'lim ekranda ko'rinib turibdi (ko'rinmaguncha hisobot so'ralmaydi).
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => ProfitCubit(
         loadExpenses: context.read(),
+        getReport: context.read(),
         getOverheads: context.read(),
         addOverhead: context.read(),
         deleteOverhead: context.read(),
       ),
-      child: const _ProfitView(),
+      child: _ProfitView(active: active),
     );
   }
 }
 
 class _ProfitView extends StatefulWidget {
-  const _ProfitView();
+  const _ProfitView({required this.active});
+
+  final bool active;
 
   @override
   State<_ProfitView> createState() => _ProfitViewState();
@@ -49,8 +56,16 @@ class _ProfitViewState extends State<_ProfitView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _sync(context);
+      if (!mounted) return;
+      _sync(context);
+      context.read<ProfitCubit>().setActive(widget.active);
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProfitView old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) context.read<ProfitCubit>().setActive(widget.active);
   }
 
   /// Ombor va sotuvlar hali yuklanmagan bo'lsa — kutiladi (aks holda bo'sh ro'yxat bilan nollar ko'rinardi).
@@ -79,24 +94,11 @@ class _ProfitViewState extends State<_ProfitView> {
     final c = context.colors;
     final cubit = context.read<ProfitCubit>();
     final state = context.watch<ProfitCubit>().state;
-    final cars = context.watch<InventoryBloc>().state.cars;
-    final salesState = context.watch<SalesBloc>().state;
-    final sales = salesState.sales;
-    final cancelled = salesState.cancelled;
-    final carsById = {
-      for (final car in cars)
-        if (car.id != null) car.id!: car,
-    };
     final period = state.period;
-    final summary = summarizeProfit(sales: sales, cars: carsById, expenses: state.expenses, period: period, cancelled: cancelled);
     final now = today();
-    final months = monthlyProfit(
-      sales: sales,
-      cars: carsById,
-      expenses: state.expenses,
-      months: chartMonths(period, now),
-      cancelled: cancelled,
-    );
+    final main = state.main;
+    final figures = state.figures;
+    final bars = chartBars(state.chart(now).report, period, now);
 
     return MultiBlocListener(
       listeners: [
@@ -111,10 +113,7 @@ class _ProfitViewState extends State<_ProfitView> {
       ],
       child: Column(
         children: [
-          const PageTitle(
-            title: 'Foyda va xarajatlar',
-            subtitle: Subtitle('Olingan narxi + xarajatlar → sotilgan narxi → foyda'),
-          ),
+          const PageTitle(title: 'Foyda va xarajatlar', subtitle: Subtitle('Olingan narxi + xarajatlar → sotilgan narxi → foyda')),
           Expanded(
             child: AppRefresh(
               onRefresh: cubit.refresh,
@@ -124,37 +123,34 @@ class _ProfitViewState extends State<_ProfitView> {
                 children: [
                   PeriodBar(period: period, now: now),
                   const SizedBox(height: 14),
-                  if (!state.ready)
-                    const SkeletonColumn(count: 3, tileHeight: 120, leading: 0, trailing: false)
-                  else ...[
-                    ProfitSummaryCard(
-                      summary: summary,
-                      period: period,
-                      overhead: overheadFor(period, state.overheads),
-                      onTap: () => _openCars(context, period),
-                    ),
-                    if (state.loading) ...[const SizedBox(height: 10), const LinearProgressIndicator(minHeight: 2)],
-                    if (summary.missingPurchaseCount > 0) ...[
+                  ReportStatusBanner(view: main, onRetry: cubit.retryReports, bottom: 14),
+                  if (figures == null) ...[
+                    // Xato bo'lsa raqamlar ko'rsatilmaydi (yuqoridagi banner), aks holda — server javobi kutilmoqda.
+                    if (main.error == null) const SkeletonColumn(count: 3, tileHeight: 120, leading: 0, trailing: false),
+                  ] else ...[
+                    ProfitSummaryCard(figures: figures, period: period, onTap: () => _openCars(context, period)),
+                    if (main.loading || state.loading) ...[const SizedBox(height: 10), const LinearProgressIndicator(minHeight: 2)],
+                    if (figures.unknownCount > 0) ...[
                       const SizedBox(height: 12),
                       ToneBanner(
                         tone: Tone.warn,
                         icon: Icons.info_outline_rounded,
-                        text: '${summary.missingPurchaseCount} ta mashinaning olingan narxi yo‘q — hisobga kirmadi.',
+                        text: '${figures.unknownCount} ta mashinaning olingan narxi yo‘q — hisobga kirmadi.',
                         onTap: () => _openCars(context, period),
                       ),
                     ],
                     const SizedBox(height: 16),
-                    OverheadPanel(items: state.overheads, period: period, profit: summary.profit),
+                    OverheadPanel(items: state.overheads, period: period, figures: figures),
                     const SizedBox(height: 16),
                     Panel(
                       padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SectionTitle('Oyma-oy foyda', size: 16),
+                          const SectionTitle('Oyma-oy sof foyda', size: 16),
                           const SizedBox(height: 10),
                           ProfitBars(
-                            items: months,
+                            items: bars,
                             height: 100,
                             selected: period.mode == ProfitMode.month ? period : null,
                             onPick: cubit.openPeriod,
@@ -165,7 +161,8 @@ class _ProfitViewState extends State<_ProfitView> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    HowItWorks(legacyCount: summary.legacyCount),
+                    // Oy rejimida hisobot 6 oylik — avvalgilar soni o'sha oyniki emas, shuning uchun faqat yil / hammasida.
+                    HowItWorks(legacyCount: period.mode == ProfitMode.month ? 0 : main.report?.legacyCount ?? 0),
                   ],
                 ],
               ),

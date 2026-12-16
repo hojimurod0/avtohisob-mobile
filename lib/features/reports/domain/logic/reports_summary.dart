@@ -1,113 +1,91 @@
-import '../../../../core/utils/dates.dart';
+// "Hisobot" ekrani ko'rsatkichlari. BL-01: tushum (jami, bugun, shu oy, oyma-oy) — faqat server hisobotidan
+// (`GET /reports/profit`); ilova kassani o'zi qayta hisoblamaydi. Qarz ("Ko'chadagi pul", "Kechikkan") — sotuvlardan.
 import '../../../../core/utils/format.dart';
 import '../../../costs/domain/logic/costs.dart';
-import '../../../sales/domain/entities/payment.dart';
 import '../../../sales/domain/entities/sale.dart';
 import '../../../sales/domain/logic/installment.dart';
+import '../entities/profit_report.dart';
 
 enum ReportsTab { all, plan, cash }
 
 class ReportsSummaryData {
   const ReportsSummaryData({
-    required this.totalAmount,
     required this.heroLabel,
-    required this.heroSub,
-    required this.todayAmount,
-    required this.thisMonthAmount,
     required this.remaining,
     required this.overdueAmount,
     required this.overdueCount,
-    required this.bars,
+    this.totalAmount,
+    this.heroSub,
+    this.todayAmount,
+    this.thisMonthAmount,
+    this.bars,
   });
 
-  final int totalAmount;
   final String heroLabel;
-  final String heroSub;
-  final int todayAmount;
-  final int thisMonthAmount;
+
+  /// Tushum ko'rsatkichlari: null — server hisoboti yo'q (yuklanmoqda yoki xato), raqam ko'rsatilmaydi.
+  final int? totalAmount;
+  final String? heroSub;
+  final int? todayAmount;
+  final int? thisMonthAmount;
+  final List<MonthProfit>? bars;
+
   final int remaining;
   final int overdueAmount;
   final int overdueCount;
-  final List<MonthProfit> bars;
 }
 
-/// Hisobot ekrani uchun naqd, nasiya, bugungi, oylik va oyma-oy tushum hisob-kitoblari (sof Dart).
+/// [all] — butun davr hisoboti, [today] — bugungi (`from = to = bugun`); null — hali yo'q yoki xato.
 ReportsSummaryData buildReportsSummary({
+  required ProfitReport? all,
+  required ProfitReport? today,
   required List<Sale> sales,
-  required List<Payment> Function(int saleId) paymentsOf,
   required Map<int, SaleSummary> summaries,
   required int overdueAmount,
   required int overdueCount,
   required ReportsTab tab,
-  DateTime? now,
-  List<Sale> cancelled = const [],
+  required DateTime now,
 }) {
-  final current = now ?? today();
-  final months = chartMonths(ProfitPeriod.monthOf(current), current);
-
-  bool sameDay(DateTime d) => d.year == current.year && d.month == current.month && d.day == current.day;
-  bool thisMonth(DateTime d) => d.year == current.year && d.month == current.month;
-
-  final cashSales = sales.where((x) => !x.isPlan && !x.isLegacy).toList();
-  final planSales = sales.where((x) => x.isPlan && !x.isLegacy).toList();
-  final cashItems = [for (final x in cashSales) (x.saleDate, x.price)];
-  final planItems = [
-    for (final x in planSales)
-      for (final p in paymentsOf(x.id ?? -1))
-        if (!p.isVoided) (p.date, p.effectiveAmount),
-  ];
-  // M-1: bekor qilingan sotuvlar — to'lovlari o'z sanasida kassada, mijozga qaytarilgani bekor qilingan kuni chiqim
-  // (eski bekor qilishda to'lovlar void, qaytarish yo'q — hech narsa qo'shilmaydi).
-  for (final x in cancelled) {
-    if (x.isLegacy) continue;
-    final target = x.isPlan ? planItems : cashItems;
-    for (final p in paymentsOf(x.id ?? -1)) {
-      if (!p.isVoided) target.add((p.date, p.effectiveAmount));
-    }
-    final c = x.cancel;
-    if (c != null && c.refundAmount != null && c.refundAmount! > 0 && c.refundDate != null) target.add((c.refundDate!, -c.refundAmount!));
-  }
-
-  int sum(Iterable<(DateTime, int)> items, [bool Function(DateTime)? where]) =>
-      items.where((e) => where == null || where(e.$1)).fold(0, (a, e) => a + e.$2);
-
-  final planSummaries = [
-    for (final x in planSales)
-      if (summaries[x.id] != null) summaries[x.id]!,
-  ];
-  final remaining = planSummaries.fold(0, (a, x) => a + x.remaining);
-
-  final items = switch (tab) {
-    ReportsTab.all => [...cashItems, ...planItems],
-    ReportsTab.plan => planItems,
-    ReportsTab.cash => cashItems,
+  int received(ProfitCash c) => switch (tab) {
+    ReportsTab.all => c.received,
+    ReportsTab.plan => c.planSales.received,
+    ReportsTab.cash => c.cashSales.received,
   };
-  final heroLabel = switch (tab) {
-    ReportsTab.all => 'Jami tushgan pul (naqd + nasiya)',
-    ReportsTab.plan => 'Nasiyadan tushgan pul',
-    ReportsTab.cash => 'Naqd sotuvlardan tushgan pul',
-  };
-  final heroSub = switch (tab) {
-    ReportsTab.all => 'Naqd ${formatMoney(sum(cashItems))} · Nasiya ${formatMoney(sum(planItems))}',
-    ReportsTab.plan => '${planSales.length} ta nasiya sotuv',
-    ReportsTab.cash => '${cashSales.length} ta naqd sotuv',
+  int monthReceived(ProfitMonth m) => switch (tab) {
+    ReportsTab.all => m.received,
+    ReportsTab.plan => m.planReceived,
+    ReportsTab.cash => m.cashReceived,
   };
 
-  final bars = [
-    for (final m in months)
-      MonthProfit(year: m.year, month: m.month, profit: sum(items, (d) => d.year == m.year && d.month == m.month)),
-  ];
+  final remaining = [
+    for (final x in sales)
+      if (x.isPlan && !x.isLegacy && summaries[x.id] != null) summaries[x.id]!.remaining,
+  ].fold(0, (a, v) => a + v);
 
   return ReportsSummaryData(
-    totalAmount: sum(items),
-    heroLabel: heroLabel,
-    heroSub: heroSub,
-    todayAmount: sum(items, sameDay),
-    thisMonthAmount: sum(items, thisMonth),
+    heroLabel: switch (tab) {
+      ReportsTab.all => 'Jami tushgan pul (naqd + nasiya)',
+      ReportsTab.plan => 'Nasiyadan tushgan pul',
+      ReportsTab.cash => 'Naqd sotuvlardan tushgan pul',
+    },
+    totalAmount: all == null ? null : received(all.cash),
+    heroSub: all == null
+        ? null
+        : switch (tab) {
+            ReportsTab.all => 'Naqd ${formatMoney(all.cash.cashSales.received)} · Nasiya ${formatMoney(all.cash.planSales.received)}',
+            ReportsTab.plan => '${all.cash.planSales.soldCount} ta nasiya sotuv',
+            ReportsTab.cash => '${all.cash.cashSales.soldCount} ta naqd sotuv',
+          },
+    todayAmount: today == null ? null : received(today.cash),
+    thisMonthAmount: all == null ? null : monthReceived(all.monthOf(now.year, now.month)),
+    bars: all == null
+        ? null
+        : [
+            for (final m in chartMonths(ProfitPeriod.monthOf(now), now))
+              MonthProfit(year: m.year, month: m.month, profit: monthReceived(all.monthOf(m.year, m.month))),
+          ],
     remaining: remaining,
     overdueAmount: overdueAmount,
     overdueCount: overdueCount,
-    bars: bars,
   );
 }
-

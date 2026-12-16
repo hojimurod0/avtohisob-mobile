@@ -8,6 +8,7 @@ import '../features/auth/domain/usecases/change_password.dart';
 import '../features/auth/domain/usecases/get_saved_phone.dart';
 import '../features/cars/domain/usecases/inventory_usecases.dart';
 import '../features/costs/domain/usecases/costs_usecases.dart';
+import '../features/reports/domain/usecases/get_profit_report.dart';
 import '../features/sales/domain/repositories/passport_image_repository.dart';
 import '../features/sales/domain/repositories/photo_repository.dart';
 import '../features/sales/domain/usecases/sales_usecases.dart';
@@ -46,6 +47,7 @@ class AppScope extends StatelessWidget {
       if (sl.isRegistered<GetOverheads>()) RepositoryProvider<GetOverheads>.value(value: sl<GetOverheads>()),
       if (sl.isRegistered<AddOverhead>()) RepositoryProvider<AddOverhead>.value(value: sl<AddOverhead>()),
       if (sl.isRegistered<DeleteOverhead>()) RepositoryProvider<DeleteOverhead>.value(value: sl<DeleteOverhead>()),
+      if (sl.isRegistered<GetProfitReport>()) RepositoryProvider<GetProfitReport>.value(value: sl<GetProfitReport>()),
       if (sl.isRegistered<SellCar>()) RepositoryProvider<SellCar>.value(value: sl<SellCar>()),
       if (sl.isRegistered<AddPayment>()) RepositoryProvider<AddPayment>.value(value: sl<AddPayment>()),
       if (sl.isRegistered<DeletePayment>()) RepositoryProvider<DeletePayment>.value(value: sl<DeletePayment>()),
